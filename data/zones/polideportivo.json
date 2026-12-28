@@ -1,0 +1,12 @@
+{
+  "id": "polideportivo",
+  "name": "Polideportivo Villa Allende",
+  "center_lat": -31.2888853,
+  "center_lon": -64.2934227,
+  "center_source": "Nominatim, OSM way 157802440 (leisure=park, name=Polideportivo Villa Allende)",
+  "size_m": 500,
+  "cell_m": 250,
+  "fetch_margin_m": 80,
+  "seed": 1,
+  "fill_empty_blocks": true
+}

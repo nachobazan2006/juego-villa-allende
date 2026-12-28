@@ -1,0 +1,113 @@
+"""Genera el mapa jugable desde OSM crudo + correcciones.
+
+Uso: python tools/osm/build.py --zone polideportivo
+Lee:     data/raw/<zona>/, data/corrections/<zona>/, data/zones/<zona>.json, data/building_types.json
+Escribe: game/generated/<zona>/ (se borra y regenera entero) y reports/<zona>_calidad.md
+Nunca escribe en data/.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from shapely.geometry import Point, box  # noqa: E402
+from shapely.ops import unary_union  # noqa: E402
+
+import areas  # noqa: E402
+import buildings as bmod  # noqa: E402
+import cells as cmod  # noqa: E402
+import corrections as cor  # noqa: E402
+import osm  # noqa: E402
+import roads  # noqa: E402
+from report import make_report  # noqa: E402
+from zone import ROOT, Projector, load_zone  # noqa: E402
+
+
+def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict:
+    zone = load_zone(zone_id) if root == ROOT else json.loads((root / "data/zones" / f"{zone_id}.json").read_text("utf-8"))
+    raw_dir = root / "data" / "raw" / zone_id
+    meta = json.loads((raw_dir / "meta.json").read_text(encoding="utf-8"))
+    data = json.loads((raw_dir / meta["file"]).read_text(encoding="utf-8"))
+    types = json.loads((root / "data" / "building_types.json").read_text(encoding="utf-8"))
+    corr = cor.load(root / "data" / "corrections" / zone_id / "corrections.json")
+
+    proj = Projector(zone["center_lat"], zone["center_lon"])
+    half = zone["size_m"] / 2
+    zone_box = box(-half, -half, half, half)
+
+    feats = cor.apply_to_features(osm.parse(data, proj), corr)
+    surfaces = roads.build_surfaces(feats)
+    graph = roads.build_graph(feats, half)
+    ground = areas.build_ground(feats)
+    paved = unary_union([surfaces["road"], surfaces["sidewalk"], surfaces["path"]])
+    for k in areas.GROUND_KINDS:
+        ground[k] = ground[k].difference(paved)
+
+    blds = cor.apply_to_buildings(bmod.osm_buildings(feats, types), corr, proj)
+    invented = []
+    if zone.get("fill_empty_blocks", True):
+        blocked = unary_union([paved.buffer(1.5), ground["_no_fill"]] + cor.no_fill_polys(corr, proj))
+        invented = bmod.fill_blocks(zone_box, blocked, blds, types, zone["seed"])
+    all_b = blds + invented
+
+    footprint = unary_union([b["poly"].buffer(2.0) for b in all_b]) if all_b else box(0, 0, 0, 0)
+    tree_nodes = [f.geom for f in feats if f.osm_id.startswith("node/") and f.tags.get("natural") == "tree"]
+    yards = zone_box.difference(paved.buffer(0.5)).difference(ground["_no_fill"])
+    trees = bmod.scatter_trees(tree_nodes, [ground["green"], ground["forest"]], unary_union([footprint, paved]),
+                               zone["seed"], 14.0)
+    trees += bmod.scatter_trees([], [yards], unary_union([footprint, paved.buffer(1.0)]), zone["seed"] + 1, 22.0)
+
+    layers = {"road": surfaces["road"], "sidewalk": surfaces["sidewalk"], "path": surfaces["path"]}
+    for k in areas.GROUND_KINDS:
+        layers[k] = ground[k]
+
+    out_dir = (out_root or (root / "game" / "generated")) / zone_id
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    cell_list = []
+    cell_dicts = []
+    for i, j, cbox in cmod.cell_grid(zone["size_m"], zone["cell_m"]):
+        c = cmod.build_cell(i, j, cbox, layers, all_b, trees)
+        name = f"cell_{i}_{j}.json"
+        (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
+        cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
+                          "buildings": len(c["buildings"]), "trees": len(c["trees"]) // 2})
+        cell_dicts.append(c)
+
+    spawn = min(graph["nodes"].values(), key=lambda p: p[0] ** 2 + p[1] ** 2) if graph["nodes"] else [0, 0]
+    manifest = {
+        "zone": zone["id"], "name": zone["name"], "size_m": zone["size_m"], "cell_m": zone["cell_m"],
+        "cells_per_side": int(round(zone["size_m"] / zone["cell_m"])), "cells": cell_list,
+        "spawn": spawn, "graph": graph,
+        "source": {"file": meta["file"], "downloaded_utc": meta["downloaded_utc"],
+                   "osm_base": meta["osm_base_timestamp"], "license": meta["license"]},
+    }
+    (out_dir / "zone.json").write_text(json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+
+    rep = make_report(zone, meta, feats, blds, invented, graph, cell_list, len(trees), surfaces, ground)
+    rep_dir = root / "reports"
+    rep_dir.mkdir(exist_ok=True)
+    (rep_dir / f"{zone_id}_calidad.md").write_text(rep, encoding="utf-8")
+    return {"manifest": manifest, "cells": cell_dicts, "osm_buildings": blds, "invented": invented,
+            "surfaces": surfaces, "graph": graph, "trees": trees, "out_dir": out_dir}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--zone", required=True)
+    args = ap.parse_args()
+    r = build(args.zone)
+    m = r["manifest"]
+    print(f"OK {m['zone']}: {len(m['cells'])} celdas, {len(r['osm_buildings'])} edificios OSM, "
+          f"{len(r['invented'])} inventados, {len(r['trees'])} árboles, {len(m['graph']['edges'])} tramos viales")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

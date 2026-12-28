@@ -1,0 +1,6 @@
+{
+  "_doc": "Correcciones manuales. Ningun script escribe este archivo. Ver docs/correcciones.md",
+  "remove": [],
+  "building_overrides": {},
+  "add_buildings": []
+}

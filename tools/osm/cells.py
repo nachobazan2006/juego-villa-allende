@@ -1,0 +1,86 @@
+"""Partición en celdas y triangulación. Coordenadas de salida: locales al centro de la celda."""
+from __future__ import annotations
+
+import shapely
+from shapely.geometry import box
+from shapely.ops import unary_union
+
+from osm import polygons_of
+
+
+def cell_grid(size_m: float, cell_m: float) -> list[tuple[int, int, object]]:
+    n = int(round(size_m / cell_m))
+    half = size_m / 2
+    cells = []
+    for j in range(n):
+        for i in range(n):
+            x0, z0 = -half + i * cell_m, -half + j * cell_m
+            cells.append((i, j, box(x0, z0, x0 + cell_m, z0 + cell_m)))
+    return cells
+
+
+def triangulate(geom, cx: float, cz: float) -> list[float]:
+    """Lista plana [x,z, x,z, x,z, ...] de triángulos (cada 6 números = 1 triángulo)."""
+    out: list[float] = []
+    for p in polygons_of(geom):
+        if p.area < 0.05:
+            continue
+        p = p.simplify(0.05)
+        if p.is_empty or not p.is_valid:
+            p = p.buffer(0)
+        for sub in polygons_of(p):
+            tris = shapely.constrained_delaunay_triangles(sub)
+            for t in tris.geoms:
+                cs = list(t.exterior.coords)[:3]
+                for x, z in cs:
+                    out.append(round(x - cx, 2))
+                    out.append(round(z - cz, 2))
+    return out
+
+
+def ring_local(poly, cx: float, cz: float) -> list[float]:
+    cs = list(poly.exterior.coords)[:-1]
+    out = []
+    for x, z in cs:
+        out += [round(x - cx, 2), round(z - cz, 2)]
+    return out
+
+
+def obb(poly, cx: float, cz: float) -> list[float]:
+    """Caja orientada [cx, cz, ancho, prof, angulo_rad] para colisión barata."""
+    import math
+    mrr = poly.minimum_rotated_rectangle
+    cs = list(mrr.exterior.coords)
+    e1 = (cs[1][0] - cs[0][0], cs[1][1] - cs[0][1])
+    e2 = (cs[2][0] - cs[1][0], cs[2][1] - cs[1][1])
+    c = mrr.centroid
+    return [round(c.x - cx, 2), round(c.y - cz, 2), round(math.hypot(*e1), 2), round(math.hypot(*e2), 2),
+            round(math.atan2(e1[1], e1[0]), 4)]
+
+
+def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees: list) -> dict:
+    cx, cz = cbox.centroid.x, cbox.centroid.y
+    ground = {}
+    used = []
+    for kind, geom in layers.items():
+        g = geom.intersection(cbox)
+        used.append(g)
+        ground[kind] = triangulate(g, cx, cz)
+    base = cbox.difference(unary_union(used))
+    ground["base"] = triangulate(base, cx, cz)
+    bl = []
+    for b in buildings:
+        rp = b["poly"].representative_point()
+        if cbox.contains(rp) or (cbox.touches(rp)):
+            bl.append({
+                "id": b["id"], "kind": b["kind"], "h": b["h"], "invented": b["invented"],
+                "ring": ring_local(b["poly"], cx, cz),
+                "roof": triangulate(b["poly"], cx, cz),
+                "box": obb(b["poly"], cx, cz),
+            })
+    tl = []
+    for x, z in trees:
+        if cbox.bounds[0] <= x < cbox.bounds[2] and cbox.bounds[1] <= z < cbox.bounds[3]:
+            tl += [round(x - cx, 2), round(z - cz, 2)]
+    return {"cell": [i, j], "center": [round(cx, 2), round(cz, 2)], "ground": ground,
+            "buildings": bl, "trees": tl}

@@ -1,0 +1,9 @@
+{
+  "file": "osm_20261228_021457.json",
+  "downloaded_utc": "2026-12-28T02:14:57+00:00",
+  "endpoint": "https://overpass-api.de/api/interpreter",
+  "query": "[out:json][timeout:120];\n(\n  way[\"highway\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  way[\"building\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  relation[\"building\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  way[\"leisure\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  way[\"landuse\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  way[\"natural\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  way[\"amenity\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  relation[\"leisure\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  relation[\"landuse\"](-31.291853,-64.296896,-31.285918,-64.289950);\n  node[\"natural\"=\"tree\"](-31.291853,-64.296896,-31.285918,-64.289950);\n);\nout body;\n>;\nout skel qt;\n",
+  "osm_base_timestamp": "2026-12-28T02:13:09Z",
+  "element_count": 972,
+  "license": "ODbL 1.0 - (c) OpenStreetMap contributors - https://www.openstreetmap.org/copyright"
+}
