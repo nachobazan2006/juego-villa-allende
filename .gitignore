@@ -1,0 +1,6 @@
+game/.godot/
+export/
+__pycache__/
+.pytest_cache/
+benchmarks/dev/
+*.tmp

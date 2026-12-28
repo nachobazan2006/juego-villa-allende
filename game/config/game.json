@@ -1,0 +1,8 @@
+{
+  "_doc": "Configuración del juego. Otra zona = cambiar 'zone' (y generar sus datos). world_mode: real | simulated.",
+  "zone": "polideportivo",
+  "world_mode": "real",
+  "sim_cells": [18, 17],
+  "load_radius_m": 420,
+  "unload_radius_m": 560
+}

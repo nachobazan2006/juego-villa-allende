@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BuildingStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://buildings/building_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = "roof"
+wall_colors = PackedColorArray(0.5, 0.5, 0.52, 1)
+roof_colors = PackedColorArray(0.6, 0.62, 0.64, 1)
+gable = false

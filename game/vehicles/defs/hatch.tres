@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CarDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/car_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Hatchback"
+max_speed = 25.0
+reverse_speed = 7.0
+acceleration = 9.5
+brake = 22.0
+drag = 1.5
+steer_rate = 2.3
+grip = 5.5
+size = Vector3(1.75, 1.45, 3.9)
+body_color = Color(0.8, 0.16, 0.12, 1)
+cabin_color = Color(0.18, 0.22, 0.28, 1)
