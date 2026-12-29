@@ -162,7 +162,7 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			bld.add_box(o + bs * Vector3(0, wh - 0.15, -ln * 0.5 + gl + rest * 0.5), Vector3(dp + 0.08, 0.3, rest + 0.08), Color(0.95, 0.95, 0.93), bs, L["plain"])
 			# galería hacia el parque (oeste): alero sobre columnas finas
 			var pz0 := -ln * 0.5 + gl
-			var pdep := 2.6
+			var pdep := float(p.get("porch", 2.6))
 			var ph := 3.0
 			bld.add_box(o + bs * Vector3(-dp * 0.5 - pdep * 0.5, ph, pz0 + rest * 0.5), Vector3(pdep, 0.12, rest), Color(0.9, 0.9, 0.88), bs * Basis(Vector3.FORWARD, 0.08), L["roof_flat"], 1.0)
 			var ncol := int(rest / 3.0)
@@ -170,28 +170,11 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 				var zz := pz0 + rest * float(k) / float(ncol)
 				bld.add_box(o + bs * Vector3(-dp * 0.5 - pdep + 0.15, ph * 0.5, zz), Vector3(0.14, ph, 0.14), Color(0.92, 0.92, 0.9), bs, L["plain"])
 			bld.add_box(o + bs * Vector3(-dp * 0.5 - pdep * 0.5, 0.06, pz0 + rest * 0.5), Vector3(pdep, 0.12, rest), Color(0.8, 0.79, 0.76), bs, L["concrete"], 1.0)
-			# casita blanca a dos aguas en la punta sur, con puerta verde y aire acondicionado
+			# casita blanca a dos aguas en la punta sur, con puerta verde y aire acondicionado (opcional)
+			var with_annex := str(p.get("annex", "south")) == "south"
 			var hc := o + bs * Vector3(0, 0, ln * 0.5 + 3.2)
-			bld.add_box(hc + Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 6.0), Color(0.96, 0.96, 0.95), bs, L["plaster"], 2.0)
-			var hn := bs * Vector3(0, 0, 1)
-			bld.add_box(hc + bs * Vector3(0.8, 1.05, 3.02), Vector3(1.0, 2.1, 0.04), Color(0.2, 0.5, 0.35), bs, L["plain"])
-			bld.add_box(hc + bs * Vector3(-1.6, 1.8, 3.02), Vector3(0.9, 0.9, 0.04), Color(0.25, 0.25, 0.27), bs, L["plain"])
-			bld.add_box(hc + bs * Vector3(2.2, 2.5, 3.2), Vector3(0.8, 0.5, 0.35), Color(0.92, 0.92, 0.92), bs, L["metal"], 1.0)
-			for sx: float in [-1.0, 1.0]:
-				var e0 := hc + bs * Vector3(sx * 3.4, 2.9, -3.3)
-				var e1 := hc + bs * Vector3(sx * 3.4, 2.9, 3.3)
-				var r0 := hc + bs * Vector3(0, 4.1, -3.3)
-				var r1 := hc + bs * Vector3(0, 4.1, 3.3)
-				var n2 := (bs * Vector3(sx * 1.2, 3.4, 0)).normalized()
-				bld.add_quad(e0, e1, r1, r0, n2, Color(0.95, 0.95, 0.94), L["roof_flat"])
-				bld.add_quad(r0, r1, e1, e0, n2, Color(0.95, 0.95, 0.94), L["roof_flat"])
-			for sz: float in [-1.0, 1.0]:
-				var g0 := hc + bs * Vector3(-3.0, 3.0, sz * 3.0)
-				var g1 := hc + bs * Vector3(3.0, 3.0, sz * 3.0)
-				var ga := hc + bs * Vector3(0, 4.0, sz * 3.0)
-				bld.add_tri(g0, g1, ga, hn * sz, Color(0.96, 0.96, 0.95), L["plain"])
-				bld.add_tri(ga, g1, g0, -hn * sz, Color(0.96, 0.96, 0.95), L["plain"])
-			boxes.append([hc + Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 6.0), atan2(-fwd.y, fwd.x)])
+			if with_annex:
+				_white_house(bld, boxes, hc, bs, fwd, 6.0, 6.0, 3.0, L)
 			for sx: float in [-1.0, 1.0]:
 				for k in 3:
 					var zz := -ln * 0.5 + gl + wl + (rest - wl) * (float(k) + 0.5) / 3.0
@@ -232,6 +215,9 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			var sideE := bs * Vector3(1, 0, 0)
 			labels.append({"pos": sp + Vector3(0, 1.45, 0) + sideE * 0.05, "basis": CellBuilder.basis_to(Vector2(sideE.x, sideE.z)),
 				"text": "ESTACIÓN", "size": 40, "px": 0.007, "color": Color(0.15, 0.15, 0.15)})
+		"white_house":
+			# casita blanca a dos aguas (cumbrera hacia el frente), puerta y ventanas verdes y aire acondicionado
+			_white_house(bld, boxes, o, bs, fwd, float(p.get("wid", 8.0)), float(p.get("len", 10.0)), float(p.get("h", 3.2)), L)
 		"railing":
 			# baranda de caño gris sobre la vereda (reja recortada + pasamanos)
 			var rr2: Array = p["ring"]
@@ -723,3 +709,33 @@ static func _steps(bld: Meshes.Builder, boxes: Array, p: Dictionary, center: Vec
 		else:
 			bld.add_box(Vector3(c.x, y + h * 0.5, c.y), Vector3(len, h, depth), Color(0.88, 0.87, 0.84), bs, L["concrete"], 2.0)
 		boxes.append([Vector3(c.x, y + h * 0.5, c.y), Vector3(depth, h, len), atan2(-tw.y, tw.x)])
+
+
+static func _white_house(bld: Meshes.Builder, boxes: Array, hc: Vector3, bs: Basis, fwd: Vector2, w: float, d: float, h: float, L: Dictionary) -> void:
+	var white := Color(0.96, 0.96, 0.95)
+	var green := Color(0.2, 0.5, 0.35)
+	var hw := w * 0.5
+	var hd := d * 0.5
+	var rise := w * 0.18
+	bld.add_box(hc + Vector3(0, h * 0.5, 0), Vector3(w, h, d), white, bs, L["plaster"], 2.0)
+	# frente (+Z): puerta verde al costado y dos ventanas verdes
+	bld.add_box(hc + bs * Vector3(hw * 0.3, 1.05, hd + 0.02), Vector3(1.0, 2.1, 0.04), green, bs, L["plain"])
+	for sx: float in [-0.55, 0.0]:
+		bld.add_box(hc + bs * Vector3(hw * sx - 0.6, 1.7, hd + 0.02), Vector3(0.9, 1.0, 0.04), green, bs, L["plain"])
+	bld.add_box(hc + bs * Vector3(hw * 0.75, h - 0.5, hd + 0.2), Vector3(0.8, 0.5, 0.35), Color(0.92, 0.92, 0.92), bs, L["metal"], 1.0)
+	var hn := bs * Vector3(0, 0, 1)
+	for sx: float in [-1.0, 1.0]:
+		var e0 := hc + bs * Vector3(sx * (hw + 0.4), h - 0.1, -hd - 0.3)
+		var e1 := hc + bs * Vector3(sx * (hw + 0.4), h - 0.1, hd + 0.3)
+		var r0 := hc + bs * Vector3(0, h + rise, -hd - 0.3)
+		var r1 := hc + bs * Vector3(0, h + rise, hd + 0.3)
+		var n2 := (bs * Vector3(sx * rise, hw, 0)).normalized()
+		bld.add_quad(e0, e1, r1, r0, n2, white, L["roof_flat"])
+		bld.add_quad(r0, r1, e1, e0, n2, white, L["roof_flat"])
+	for sz: float in [-1.0, 1.0]:
+		var g0 := hc + bs * Vector3(-hw, h, sz * hd)
+		var g1 := hc + bs * Vector3(hw, h, sz * hd)
+		var ga := hc + bs * Vector3(0, h + rise - 0.1, sz * hd)
+		bld.add_tri(g0, g1, ga, hn * sz, white, L["plain"])
+		bld.add_tri(ga, g1, g0, -hn * sz, white, L["plain"])
+	boxes.append([hc + Vector3(0, h * 0.5, 0), Vector3(w, h, d), atan2(-fwd.y, fwd.x)])

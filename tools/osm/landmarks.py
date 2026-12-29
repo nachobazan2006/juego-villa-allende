@@ -81,11 +81,11 @@ def resolve(spec: dict, features) -> dict:
             if it.get("lines"):
                 for p in polys:
                     out["markings"].append(p.exterior.buffer(0.08).intersection(p))
-                    # línea media transversal
+                    # línea media: transversal (por defecto) o a lo largo del predio ("mid_along")
                     cx, cz = fr.at(it["s"], it.get("t", 0.0))
-                    half = it["wid"] / 2
-                    mid = LineString([(cx - fr.perp[0] * half, cz - fr.perp[1] * half),
-                                      (cx + fr.perp[0] * half, cz + fr.perp[1] * half)])
+                    dv, half = (fr.ax, it["len"] / 2) if it.get("mid_along") else (fr.perp, it["wid"] / 2)
+                    mid = LineString([(cx - dv[0] * half, cz - dv[1] * half),
+                                      (cx + dv[0] * half, cz + dv[1] * half)])
                     out["markings"].append(mid.buffer(0.08).intersection(p))
         elif ty == "place":
             # edificio con nombre ubicado a mano (no está en OSM): w x d, frente hacia 'face' (n/s/e/o)
@@ -106,8 +106,9 @@ def resolve(spec: dict, features) -> dict:
             ln = (it["s1"] - it["s0"]) * fr.length
             hw, rad = it["half_w"], it.get("radius", 12.0)
             outer = _rounded(fr, s_mid, it.get("t", 0.0), ln, hw * 2, rad)
-            out["ground"].setdefault("dirt", []).append(outer)
             inner = outer.buffer(-it.get("ring", 5.0), join_style="round")
+            # sólo el anillo es de tierra: adentro queda el pasto del parque (foto aérea ene-2026)
+            out["ground"].setdefault("dirt", []).append(outer.difference(inner) if it.get("ring_only", True) else outer)
             out["markings"].append(inner.exterior.buffer(0.08).intersection(outer))
             if it.get("wall"):
                 ring = LineString(list(outer.exterior.coords))

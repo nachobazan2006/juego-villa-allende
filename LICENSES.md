@@ -15,3 +15,4 @@ No se usan tiles, APIs pagas ni datos de Google.
 
 ## Referencias visuales (no incluidas)
 - Capturas de Google Street View, fotos/videos del usuario y un video público de YouTube sobre el Polideportivo: usados sólo para ubicar y modelar a mano. Ninguna imagen ni cuadro entra al juego ni al repositorio.
+- Foto aérea Esri World Imagery (fuente Vantor/WorldView-2, toma del 29-01-2026, servicio services.arcgisonline.com): mirada en el navegador sólo para medir posiciones en el predio (2026-12-29). No se descargó ni se guarda ninguna tesela; el plano `docs/polideportivo/plano.*` se dibuja únicamente con datos OSM y `landmarks.json`.
