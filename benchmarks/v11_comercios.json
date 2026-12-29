@@ -1,0 +1,1891 @@
+﻿{
+    "cell_loads":  [
+                       {
+                           "attach_ms":  98.119,
+                           "build_ms":  41.91,
+                           "cell":  [
+                                        0,
+                                        1
+                                    ],
+                           "total_ms":  192.971,
+                           "tris":  10676
+                       },
+                       {
+                           "attach_ms":  26.299,
+                           "build_ms":  49.813,
+                           "cell":  [
+                                        0,
+                                        0
+                                    ],
+                           "total_ms":  220.873,
+                           "tris":  12086
+                       },
+                       {
+                           "attach_ms":  17.681,
+                           "build_ms":  51.349,
+                           "cell":  [
+                                        1,
+                                        1
+                                    ],
+                           "total_ms":  238.723,
+                           "tris":  12690
+                       },
+                       {
+                           "attach_ms":  6.072,
+                           "build_ms":  32.651,
+                           "cell":  [
+                                        1,
+                                        0
+                                    ],
+                           "total_ms":  246.152,
+                           "tris":  8670
+                       }
+                   ],
+    "samples":  [
+                    {
+                        "cells":  4,
+                        "draw_calls":  109.0,
+                        "fps":  93.0,
+                        "objects":  555.0,
+                        "primitives":  352916.0,
+                        "static_mb":  0.0,
+                        "t":  5.0,
+                        "video_mb":  42.9514398574829
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  108.0,
+                        "fps":  127.0,
+                        "objects":  554.0,
+                        "primitives":  352908.0,
+                        "static_mb":  0.0,
+                        "t":  6.0,
+                        "video_mb":  42.9514398574829
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  107.0,
+                        "fps":  100.0,
+                        "objects":  553.0,
+                        "primitives":  352820.0,
+                        "static_mb":  0.0,
+                        "t":  7.0,
+                        "video_mb":  42.9514398574829
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  107.0,
+                        "fps":  126.0,
+                        "objects":  553.0,
+                        "primitives":  352862.0,
+                        "static_mb":  0.0,
+                        "t":  8.2,
+                        "video_mb":  42.9514398574829
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  113.0,
+                        "fps":  95.0,
+                        "objects":  559.0,
+                        "primitives":  353508.0,
+                        "static_mb":  0.0,
+                        "t":  9.2,
+                        "video_mb":  42.9514398574829
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  114.0,
+                        "fps":  131.0,
+                        "objects":  562.0,
+                        "primitives":  353540.0,
+                        "static_mb":  0.0,
+                        "t":  10.2,
+                        "video_mb":  42.9514398574829
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  114.0,
+                        "fps":  127.0,
+                        "objects":  562.0,
+                        "primitives":  353540.0,
+                        "static_mb":  0.0,
+                        "t":  11.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  114.0,
+                        "fps":  100.0,
+                        "objects":  562.0,
+                        "primitives":  353514.0,
+                        "static_mb":  0.0,
+                        "t":  12.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  113.0,
+                        "fps":  97.0,
+                        "objects":  561.0,
+                        "primitives":  353482.0,
+                        "static_mb":  0.0,
+                        "t":  13.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  112.0,
+                        "fps":  94.0,
+                        "objects":  558.0,
+                        "primitives":  340296.0,
+                        "static_mb":  0.0,
+                        "t":  14.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  112.0,
+                        "fps":  67.0,
+                        "objects":  558.0,
+                        "primitives":  340296.0,
+                        "static_mb":  0.0,
+                        "t":  15.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  110.0,
+                        "fps":  130.0,
+                        "objects":  556.0,
+                        "primitives":  314649.0,
+                        "static_mb":  0.0,
+                        "t":  16.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  104.0,
+                        "fps":  123.0,
+                        "objects":  552.0,
+                        "primitives":  281177.0,
+                        "static_mb":  0.0,
+                        "t":  17.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  106.0,
+                        "fps":  126.0,
+                        "objects":  554.0,
+                        "primitives":  281992.0,
+                        "static_mb":  0.0,
+                        "t":  18.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  88.0,
+                        "fps":  129.0,
+                        "objects":  536.0,
+                        "primitives":  226596.0,
+                        "static_mb":  0.0,
+                        "t":  19.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  96.0,
+                        "fps":  135.0,
+                        "objects":  544.0,
+                        "primitives":  226814.0,
+                        "static_mb":  0.0,
+                        "t":  20.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  99.0,
+                        "fps":  137.0,
+                        "objects":  547.0,
+                        "primitives":  226870.0,
+                        "static_mb":  0.0,
+                        "t":  21.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  94.0,
+                        "fps":  145.0,
+                        "objects":  542.0,
+                        "primitives":  226774.0,
+                        "static_mb":  0.0,
+                        "t":  22.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  87.0,
+                        "fps":  154.0,
+                        "objects":  535.0,
+                        "primitives":  224305.0,
+                        "static_mb":  0.0,
+                        "t":  23.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  83.0,
+                        "fps":  163.0,
+                        "objects":  531.0,
+                        "primitives":  217153.0,
+                        "static_mb":  0.0,
+                        "t":  24.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  82.0,
+                        "fps":  165.0,
+                        "objects":  530.0,
+                        "primitives":  217143.0,
+                        "static_mb":  0.0,
+                        "t":  25.2,
+                        "video_mb":  43.2847719192505
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  163.0,
+                        "objects":  532.0,
+                        "primitives":  217687.0,
+                        "static_mb":  0.0,
+                        "t":  26.2,
+                        "video_mb":  43.1597738265991
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  81.0,
+                        "fps":  166.0,
+                        "objects":  529.0,
+                        "primitives":  209501.0,
+                        "static_mb":  0.0,
+                        "t":  27.2,
+                        "video_mb":  43.1597738265991
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  79.0,
+                        "fps":  172.0,
+                        "objects":  527.0,
+                        "primitives":  209461.0,
+                        "static_mb":  0.0,
+                        "t":  28.2,
+                        "video_mb":  43.1597738265991
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  75.0,
+                        "fps":  173.0,
+                        "objects":  523.0,
+                        "primitives":  193121.0,
+                        "static_mb":  0.0,
+                        "t":  29.2,
+                        "video_mb":  43.1597738265991
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  166.0,
+                        "objects":  526.0,
+                        "primitives":  245970.0,
+                        "static_mb":  0.0,
+                        "t":  30.2,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  77.0,
+                        "fps":  154.0,
+                        "objects":  525.0,
+                        "primitives":  245910.0,
+                        "static_mb":  0.0,
+                        "t":  31.2,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  76.0,
+                        "fps":  149.0,
+                        "objects":  524.0,
+                        "primitives":  245894.0,
+                        "static_mb":  0.0,
+                        "t":  32.2,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  77.0,
+                        "fps":  150.0,
+                        "objects":  525.0,
+                        "primitives":  255534.0,
+                        "static_mb":  0.0,
+                        "t":  33.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  79.0,
+                        "fps":  150.0,
+                        "objects":  527.0,
+                        "primitives":  296419.0,
+                        "static_mb":  0.0,
+                        "t":  34.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  147.0,
+                        "objects":  526.0,
+                        "primitives":  296399.0,
+                        "static_mb":  0.0,
+                        "t":  35.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  149.0,
+                        "objects":  532.0,
+                        "primitives":  299389.0,
+                        "static_mb":  0.0,
+                        "t":  36.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  139.0,
+                        "objects":  532.0,
+                        "primitives":  299389.0,
+                        "static_mb":  0.0,
+                        "t":  37.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  145.0,
+                        "objects":  532.0,
+                        "primitives":  299389.0,
+                        "static_mb":  0.0,
+                        "t":  38.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  149.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  39.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  151.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  40.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  143.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  41.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  151.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  42.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  151.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  43.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  150.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  44.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  150.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  45.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  84.0,
+                        "fps":  153.0,
+                        "objects":  534.0,
+                        "primitives":  299393.0,
+                        "static_mb":  0.0,
+                        "t":  46.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  167.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  47.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  182.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  48.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  166.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  49.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  171.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  50.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  163.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  51.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  175.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  52.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  182.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  53.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  180.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  54.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  183.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  55.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  71.0,
+                        "fps":  184.0,
+                        "objects":  521.0,
+                        "primitives":  191531.0,
+                        "static_mb":  0.0,
+                        "t":  56.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  73.0,
+                        "fps":  178.0,
+                        "objects":  523.0,
+                        "primitives":  192075.0,
+                        "static_mb":  0.0,
+                        "t":  57.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  93.0,
+                        "fps":  163.0,
+                        "objects":  543.0,
+                        "primitives":  248538.0,
+                        "static_mb":  0.0,
+                        "t":  58.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  93.0,
+                        "fps":  151.0,
+                        "objects":  543.0,
+                        "primitives":  248538.0,
+                        "static_mb":  0.0,
+                        "t":  59.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  82.0,
+                        "fps":  114.0,
+                        "objects":  486.0,
+                        "primitives":  248366.0,
+                        "static_mb":  0.0,
+                        "t":  60.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  81.0,
+                        "fps":  140.0,
+                        "objects":  485.0,
+                        "primitives":  244830.0,
+                        "static_mb":  0.0,
+                        "t":  61.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  82.0,
+                        "fps":  153.0,
+                        "objects":  486.0,
+                        "primitives":  244904.0,
+                        "static_mb":  0.0,
+                        "t":  62.3,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  60.0,
+                        "fps":  163.0,
+                        "objects":  464.0,
+                        "primitives":  191919.0,
+                        "static_mb":  0.0,
+                        "t":  63.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  60.0,
+                        "fps":  168.0,
+                        "objects":  464.0,
+                        "primitives":  191919.0,
+                        "static_mb":  0.0,
+                        "t":  64.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  58.0,
+                        "fps":  178.0,
+                        "objects":  462.0,
+                        "primitives":  191375.0,
+                        "static_mb":  0.0,
+                        "t":  65.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  58.0,
+                        "fps":  182.0,
+                        "objects":  462.0,
+                        "primitives":  191375.0,
+                        "static_mb":  0.0,
+                        "t":  66.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  58.0,
+                        "fps":  178.0,
+                        "objects":  462.0,
+                        "primitives":  191375.0,
+                        "static_mb":  0.0,
+                        "t":  67.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  58.0,
+                        "fps":  181.0,
+                        "objects":  462.0,
+                        "primitives":  191375.0,
+                        "static_mb":  0.0,
+                        "t":  68.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  180.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  69.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  180.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  70.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  167.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  71.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  181.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  72.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  185.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  73.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  185.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  74.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  184.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  75.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  185.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  76.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  187.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  77.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  182.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  78.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  176.0,
+                        "objects":  461.0,
+                        "primitives":  191287.0,
+                        "static_mb":  0.0,
+                        "t":  79.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  118.0,
+                        "fps":  148.0,
+                        "objects":  522.0,
+                        "primitives":  386498.0,
+                        "static_mb":  0.0,
+                        "t":  80.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  118.0,
+                        "fps":  120.0,
+                        "objects":  522.0,
+                        "primitives":  386498.0,
+                        "static_mb":  0.0,
+                        "t":  81.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  118.0,
+                        "fps":  121.0,
+                        "objects":  522.0,
+                        "primitives":  386498.0,
+                        "static_mb":  0.0,
+                        "t":  82.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  118.0,
+                        "fps":  118.0,
+                        "objects":  522.0,
+                        "primitives":  386498.0,
+                        "static_mb":  0.0,
+                        "t":  83.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  121.0,
+                        "fps":  119.0,
+                        "objects":  525.0,
+                        "primitives":  387130.0,
+                        "static_mb":  0.0,
+                        "t":  84.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  110.0,
+                        "fps":  120.0,
+                        "objects":  514.0,
+                        "primitives":  364798.0,
+                        "static_mb":  0.0,
+                        "t":  85.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  104.0,
+                        "fps":  127.0,
+                        "objects":  508.0,
+                        "primitives":  333401.0,
+                        "static_mb":  0.0,
+                        "t":  86.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  103.0,
+                        "fps":  133.0,
+                        "objects":  507.0,
+                        "primitives":  332931.0,
+                        "static_mb":  0.0,
+                        "t":  87.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  100.0,
+                        "fps":  132.0,
+                        "objects":  504.0,
+                        "primitives":  332781.0,
+                        "static_mb":  0.0,
+                        "t":  88.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  97.0,
+                        "fps":  126.0,
+                        "objects":  501.0,
+                        "primitives":  332573.0,
+                        "static_mb":  0.0,
+                        "t":  89.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  97.0,
+                        "fps":  133.0,
+                        "objects":  501.0,
+                        "primitives":  332573.0,
+                        "static_mb":  0.0,
+                        "t":  90.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  95.0,
+                        "fps":  131.0,
+                        "objects":  499.0,
+                        "primitives":  331883.0,
+                        "static_mb":  0.0,
+                        "t":  91.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  95.0,
+                        "fps":  133.0,
+                        "objects":  499.0,
+                        "primitives":  331883.0,
+                        "static_mb":  0.0,
+                        "t":  92.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  95.0,
+                        "fps":  133.0,
+                        "objects":  499.0,
+                        "primitives":  331883.0,
+                        "static_mb":  0.0,
+                        "t":  93.4,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  89.0,
+                        "fps":  134.0,
+                        "objects":  493.0,
+                        "primitives":  303287.0,
+                        "static_mb":  0.0,
+                        "t":  94.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  68.0,
+                        "fps":  141.0,
+                        "objects":  472.0,
+                        "primitives":  245866.0,
+                        "static_mb":  0.0,
+                        "t":  95.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  72.0,
+                        "fps":  157.0,
+                        "objects":  476.0,
+                        "primitives":  296423.0,
+                        "static_mb":  0.0,
+                        "t":  96.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  74.0,
+                        "fps":  153.0,
+                        "objects":  478.0,
+                        "primitives":  299309.0,
+                        "static_mb":  0.0,
+                        "t":  97.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  74.0,
+                        "fps":  144.0,
+                        "objects":  478.0,
+                        "primitives":  299309.0,
+                        "static_mb":  0.0,
+                        "t":  98.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  74.0,
+                        "fps":  135.0,
+                        "objects":  478.0,
+                        "primitives":  299309.0,
+                        "static_mb":  0.0,
+                        "t":  99.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  123.0,
+                        "fps":  119.0,
+                        "objects":  527.0,
+                        "primitives":  382654.0,
+                        "static_mb":  0.0,
+                        "t":  100.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  122.0,
+                        "fps":  100.0,
+                        "objects":  526.0,
+                        "primitives":  386602.0,
+                        "static_mb":  0.0,
+                        "t":  101.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  122.0,
+                        "fps":  117.0,
+                        "objects":  526.0,
+                        "primitives":  386602.0,
+                        "static_mb":  0.0,
+                        "t":  102.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  122.0,
+                        "fps":  116.0,
+                        "objects":  526.0,
+                        "primitives":  386602.0,
+                        "static_mb":  0.0,
+                        "t":  103.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  125.0,
+                        "fps":  116.0,
+                        "objects":  529.0,
+                        "primitives":  426824.0,
+                        "static_mb":  0.0,
+                        "t":  104.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  124.0,
+                        "fps":  107.0,
+                        "objects":  528.0,
+                        "primitives":  423288.0,
+                        "static_mb":  0.0,
+                        "t":  105.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  126.0,
+                        "fps":  104.0,
+                        "objects":  530.0,
+                        "primitives":  426174.0,
+                        "static_mb":  0.0,
+                        "t":  106.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  127.0,
+                        "fps":  95.0,
+                        "objects":  531.0,
+                        "primitives":  436509.0,
+                        "static_mb":  0.0,
+                        "t":  107.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  125.0,
+                        "fps":  93.0,
+                        "objects":  529.0,
+                        "primitives":  435965.0,
+                        "static_mb":  0.0,
+                        "t":  108.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  125.0,
+                        "fps":  105.0,
+                        "objects":  529.0,
+                        "primitives":  435965.0,
+                        "static_mb":  0.0,
+                        "t":  109.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  125.0,
+                        "fps":  100.0,
+                        "objects":  529.0,
+                        "primitives":  435965.0,
+                        "static_mb":  0.0,
+                        "t":  110.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  123.0,
+                        "fps":  106.0,
+                        "objects":  527.0,
+                        "primitives":  444031.0,
+                        "static_mb":  0.0,
+                        "t":  111.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  123.0,
+                        "fps":  110.0,
+                        "objects":  527.0,
+                        "primitives":  444031.0,
+                        "static_mb":  0.0,
+                        "t":  112.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  124.0,
+                        "fps":  114.0,
+                        "objects":  528.0,
+                        "primitives":  444826.0,
+                        "static_mb":  0.0,
+                        "t":  113.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  123.0,
+                        "fps":  116.0,
+                        "objects":  527.0,
+                        "primitives":  444031.0,
+                        "static_mb":  0.0,
+                        "t":  114.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  123.0,
+                        "fps":  113.0,
+                        "objects":  527.0,
+                        "primitives":  444031.0,
+                        "static_mb":  0.0,
+                        "t":  115.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  126.0,
+                        "fps":  110.0,
+                        "objects":  530.0,
+                        "primitives":  445191.0,
+                        "static_mb":  0.0,
+                        "t":  116.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  126.0,
+                        "fps":  110.0,
+                        "objects":  530.0,
+                        "primitives":  445191.0,
+                        "static_mb":  0.0,
+                        "t":  117.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  128.0,
+                        "fps":  108.0,
+                        "objects":  532.0,
+                        "primitives":  454863.0,
+                        "static_mb":  0.0,
+                        "t":  118.5,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  128.0,
+                        "fps":  112.0,
+                        "objects":  532.0,
+                        "primitives":  479683.0,
+                        "static_mb":  0.0,
+                        "t":  119.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  132.0,
+                        "fps":  112.0,
+                        "objects":  536.0,
+                        "primitives":  522986.0,
+                        "static_mb":  0.0,
+                        "t":  120.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  133.0,
+                        "fps":  108.0,
+                        "objects":  537.0,
+                        "primitives":  537296.0,
+                        "static_mb":  0.0,
+                        "t":  121.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  133.0,
+                        "fps":  109.0,
+                        "objects":  537.0,
+                        "primitives":  537296.0,
+                        "static_mb":  0.0,
+                        "t":  122.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  135.0,
+                        "fps":  106.0,
+                        "objects":  539.0,
+                        "primitives":  537366.0,
+                        "static_mb":  0.0,
+                        "t":  123.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  143.0,
+                        "fps":  104.0,
+                        "objects":  547.0,
+                        "primitives":  548522.0,
+                        "static_mb":  0.0,
+                        "t":  124.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  144.0,
+                        "fps":  105.0,
+                        "objects":  548.0,
+                        "primitives":  548532.0,
+                        "static_mb":  0.0,
+                        "t":  125.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  149.0,
+                        "fps":  99.0,
+                        "objects":  553.0,
+                        "primitives":  548686.0,
+                        "static_mb":  0.0,
+                        "t":  126.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  150.0,
+                        "fps":  101.0,
+                        "objects":  554.0,
+                        "primitives":  548694.0,
+                        "static_mb":  0.0,
+                        "t":  127.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  152.0,
+                        "fps":  101.0,
+                        "objects":  556.0,
+                        "primitives":  548752.0,
+                        "static_mb":  0.0,
+                        "t":  128.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  153.0,
+                        "fps":  107.0,
+                        "objects":  557.0,
+                        "primitives":  548774.0,
+                        "static_mb":  0.0,
+                        "t":  129.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  156.0,
+                        "fps":  108.0,
+                        "objects":  560.0,
+                        "primitives":  548856.0,
+                        "static_mb":  0.0,
+                        "t":  130.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  157.0,
+                        "fps":  106.0,
+                        "objects":  561.0,
+                        "primitives":  548894.0,
+                        "static_mb":  0.0,
+                        "t":  131.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  153.0,
+                        "fps":  108.0,
+                        "objects":  557.0,
+                        "primitives":  548101.0,
+                        "static_mb":  0.0,
+                        "t":  132.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  153.0,
+                        "fps":  106.0,
+                        "objects":  557.0,
+                        "primitives":  549033.0,
+                        "static_mb":  0.0,
+                        "t":  133.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  155.0,
+                        "fps":  107.0,
+                        "objects":  559.0,
+                        "primitives":  549174.0,
+                        "static_mb":  0.0,
+                        "t":  134.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  160.0,
+                        "fps":  108.0,
+                        "objects":  564.0,
+                        "primitives":  560375.0,
+                        "static_mb":  0.0,
+                        "t":  135.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  154.0,
+                        "fps":  104.0,
+                        "objects":  558.0,
+                        "primitives":  559619.0,
+                        "static_mb":  0.0,
+                        "t":  136.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  158.0,
+                        "fps":  107.0,
+                        "objects":  562.0,
+                        "primitives":  598403.0,
+                        "static_mb":  0.0,
+                        "t":  137.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  159.0,
+                        "fps":  106.0,
+                        "objects":  563.0,
+                        "primitives":  598419.0,
+                        "static_mb":  0.0,
+                        "t":  138.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  127.0,
+                        "fps":  105.0,
+                        "objects":  531.0,
+                        "primitives":  525764.0,
+                        "static_mb":  0.0,
+                        "t":  139.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  118.0,
+                        "fps":  103.0,
+                        "objects":  522.0,
+                        "primitives":  459659.0,
+                        "static_mb":  0.0,
+                        "t":  140.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  116.0,
+                        "fps":  112.0,
+                        "objects":  520.0,
+                        "primitives":  472382.0,
+                        "static_mb":  0.0,
+                        "t":  141.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  100.0,
+                        "fps":  106.0,
+                        "objects":  504.0,
+                        "primitives":  383623.0,
+                        "static_mb":  0.0,
+                        "t":  142.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  85.0,
+                        "fps":  103.0,
+                        "objects":  489.0,
+                        "primitives":  357627.0,
+                        "static_mb":  0.0,
+                        "t":  143.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  83.0,
+                        "fps":  121.0,
+                        "objects":  487.0,
+                        "primitives":  354059.0,
+                        "static_mb":  0.0,
+                        "t":  144.6,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  110.0,
+                        "objects":  482.0,
+                        "primitives":  353164.0,
+                        "static_mb":  0.0,
+                        "t":  145.7,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  95.0,
+                        "objects":  482.0,
+                        "primitives":  353164.0,
+                        "static_mb":  0.0,
+                        "t":  146.7,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  102.0,
+                        "objects":  482.0,
+                        "primitives":  353164.0,
+                        "static_mb":  0.0,
+                        "t":  147.7,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  96.0,
+                        "objects":  482.0,
+                        "primitives":  353164.0,
+                        "static_mb":  0.0,
+                        "t":  148.7,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  78.0,
+                        "fps":  128.0,
+                        "objects":  482.0,
+                        "primitives":  353164.0,
+                        "static_mb":  0.0,
+                        "t":  149.7,
+                        "video_mb":  43.4931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  61.0,
+                        "fps":  125.0,
+                        "objects":  497.0,
+                        "primitives":  310459.0,
+                        "static_mb":  0.0,
+                        "t":  150.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  50.0,
+                        "fps":  106.0,
+                        "objects":  486.0,
+                        "primitives":  189249.0,
+                        "static_mb":  0.0,
+                        "t":  151.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  50.0,
+                        "fps":  110.0,
+                        "objects":  486.0,
+                        "primitives":  189249.0,
+                        "static_mb":  0.0,
+                        "t":  152.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  50.0,
+                        "fps":  129.0,
+                        "objects":  486.0,
+                        "primitives":  189249.0,
+                        "static_mb":  0.0,
+                        "t":  153.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  122.0,
+                        "objects":  490.0,
+                        "primitives":  189353.0,
+                        "static_mb":  0.0,
+                        "t":  154.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  121.0,
+                        "objects":  490.0,
+                        "primitives":  189353.0,
+                        "static_mb":  0.0,
+                        "t":  155.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  133.0,
+                        "objects":  490.0,
+                        "primitives":  189353.0,
+                        "static_mb":  0.0,
+                        "t":  156.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  145.0,
+                        "objects":  494.0,
+                        "primitives":  189361.0,
+                        "static_mb":  0.0,
+                        "t":  157.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  150.0,
+                        "objects":  494.0,
+                        "primitives":  189389.0,
+                        "static_mb":  0.0,
+                        "t":  158.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  140.0,
+                        "objects":  494.0,
+                        "primitives":  189389.0,
+                        "static_mb":  0.0,
+                        "t":  159.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  136.0,
+                        "objects":  494.0,
+                        "primitives":  189389.0,
+                        "static_mb":  0.0,
+                        "t":  160.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  54.0,
+                        "fps":  139.0,
+                        "objects":  494.0,
+                        "primitives":  189389.0,
+                        "static_mb":  0.0,
+                        "t":  161.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  52.0,
+                        "fps":  131.0,
+                        "objects":  492.0,
+                        "primitives":  189809.0,
+                        "static_mb":  0.0,
+                        "t":  162.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  56.0,
+                        "fps":  145.0,
+                        "objects":  496.0,
+                        "primitives":  241138.0,
+                        "static_mb":  0.0,
+                        "t":  163.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  57.0,
+                        "fps":  123.0,
+                        "objects":  497.0,
+                        "primitives":  241212.0,
+                        "static_mb":  0.0,
+                        "t":  164.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  48.0,
+                        "fps":  144.0,
+                        "objects":  488.0,
+                        "primitives":  189655.0,
+                        "static_mb":  0.0,
+                        "t":  165.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  46.0,
+                        "fps":  188.0,
+                        "objects":  486.0,
+                        "primitives":  189111.0,
+                        "static_mb":  0.0,
+                        "t":  166.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  45.0,
+                        "fps":  183.0,
+                        "objects":  485.0,
+                        "primitives":  189023.0,
+                        "static_mb":  0.0,
+                        "t":  167.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  47.0,
+                        "fps":  186.0,
+                        "objects":  487.0,
+                        "primitives":  189164.0,
+                        "static_mb":  0.0,
+                        "t":  168.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  50.0,
+                        "fps":  187.0,
+                        "objects":  490.0,
+                        "primitives":  189257.0,
+                        "static_mb":  0.0,
+                        "t":  169.7,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  50.0,
+                        "fps":  182.0,
+                        "objects":  490.0,
+                        "primitives":  189257.0,
+                        "static_mb":  0.0,
+                        "t":  170.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  58.0,
+                        "fps":  165.0,
+                        "objects":  498.0,
+                        "primitives":  243792.0,
+                        "static_mb":  0.0,
+                        "t":  171.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  87.0,
+                        "fps":  173.0,
+                        "objects":  527.0,
+                        "primitives":  382612.0,
+                        "static_mb":  0.0,
+                        "t":  172.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  77.0,
+                        "fps":  123.0,
+                        "objects":  517.0,
+                        "primitives":  358900.0,
+                        "static_mb":  0.0,
+                        "t":  173.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  74.0,
+                        "fps":  127.0,
+                        "objects":  514.0,
+                        "primitives":  329001.0,
+                        "static_mb":  0.0,
+                        "t":  174.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  70.0,
+                        "fps":  131.0,
+                        "objects":  510.0,
+                        "primitives":  328191.0,
+                        "static_mb":  0.0,
+                        "t":  175.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  68.0,
+                        "fps":  132.0,
+                        "objects":  508.0,
+                        "primitives":  307799.0,
+                        "static_mb":  0.0,
+                        "t":  176.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  61.0,
+                        "fps":  139.0,
+                        "objects":  501.0,
+                        "primitives":  294269.0,
+                        "static_mb":  0.0,
+                        "t":  177.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  63.0,
+                        "fps":  159.0,
+                        "objects":  503.0,
+                        "primitives":  297155.0,
+                        "static_mb":  0.0,
+                        "t":  178.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  87.0,
+                        "fps":  157.0,
+                        "objects":  527.0,
+                        "primitives":  378548.0,
+                        "static_mb":  0.0,
+                        "t":  179.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  90.0,
+                        "fps":  121.0,
+                        "objects":  530.0,
+                        "primitives":  382628.0,
+                        "static_mb":  0.0,
+                        "t":  180.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  94.0,
+                        "fps":  77.0,
+                        "objects":  534.0,
+                        "primitives":  422200.0,
+                        "static_mb":  0.0,
+                        "t":  181.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  93.0,
+                        "fps":  112.0,
+                        "objects":  533.0,
+                        "primitives":  431991.0,
+                        "static_mb":  0.0,
+                        "t":  182.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  91.0,
+                        "fps":  98.0,
+                        "objects":  531.0,
+                        "primitives":  440057.0,
+                        "static_mb":  0.0,
+                        "t":  183.8,
+                        "video_mb":  43.9931058883667
+                    },
+                    {
+                        "cells":  4,
+                        "draw_calls":  91.0,
+                        "fps":  112.0,
+                        "objects":  531.0,
+                        "primitives":  440057.0,
+                        "static_mb":  0.0,
+                        "t":  184.8,
+                        "video_mb":  43.9931058883667
+                    }
+                ],
+    "summary":  {
+                    "cell_attach_ms_avg_main":  37.0,
+                    "cell_attach_ms_max_main":  98.1,
+                    "cell_build_ms_avg_thread":  43.9,
+                    "cell_load_ms_avg":  224.7,
+                    "cell_load_ms_max":  246.2,
+                    "cells_loaded_total":  4,
+                    "date":  "2026-12-29T17:57:01",
+                    "draw_calls_avg":  91.9,
+                    "draw_calls_max":  160.0,
+                    "duration_s":  180.0,
+                    "fps_avg":  135.5,
+                    "frame_ms_avg":  7.38,
+                    "frame_ms_max":  391.12,
+                    "frame_ms_p50":  7.04,
+                    "frame_ms_p95":  10.29,
+                    "frame_ms_p99":  12.09,
+                    "frames":  24489,
+                    "frames_over_33ms_pct":  0.03,
+                    "godot":  "4.8-stable (official)",
+                    "gpu":  "AMD Radeon(TM) Graphics",
+                    "grid_cells":  "(2, 2)",
+                    "initial_load_ms":  246.8,
+                    "label":  "v11_comercios",
+                    "load_radius_m":  420.0,
+                    "primitives_avg":  322019.0,
+                    "primitives_max":  598419.0,
+                    "renderer":  "gl_compatibility",
+                    "resolution":  "(1280.0, 720.0)",
+                    "startup_ms":  269.6,
+                    "static_mem_mb_end":  0.0,
+                    "static_mem_mb_peak":  0.0,
+                    "static_mem_mb_start":  0.0,
+                    "video_mem_mb_end":  44.0,
+                    "video_mem_mb_start":  44.0,
+                    "world_km2":  0.25,
+                    "world_mode":  "real",
+                    "zone":  "polideportivo",
+                    "proc_working_mb_start":  433.3,
+                    "proc_working_mb_end":  0,
+                    "proc_working_mb_peak":  480,
+                    "proc_private_mb_start":  426.7,
+                    "proc_private_mb_end":  0,
+                    "system_free_mb_at_start":  1175
+                }
+}

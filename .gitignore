@@ -4,3 +4,11 @@ __pycache__/
 .pytest_cache/
 benchmarks/dev/
 *.tmp
+*.exe
+*.pck
+.env
+.env.*
+*.env
+*.key
+*.pem
+.claude/
