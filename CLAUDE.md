@@ -13,6 +13,7 @@
   No agregar materiales sin motivo (excepción documentada: sierras sin niebla y letras del cartel).
 - Capas visuales y calidad (baja/media): `game/config/visual.json` (o `-- --calidad=baja`).
 - Hitos a mano de la zona: `data/corrections/<zona>/landmarks.json` (posiciones relativas al predio, s/t).
+- Frentes de comercios relevados: `data/corrections/<zona>/comercios.json` (dibujo en `game/world/facades.gd`; plano: `python tools/osm/plano_comercios.py --zone <zona>`).
 - Crédito OSM visible siempre (`ui/hud.gd`). Todo recurso nuevo va a `LICENSES.md`. Decisiones a `docs/decisiones.md`.
 - Mediciones: `run_bench.ps1` sobre el `.exe` exportado; resultados en `benchmarks/`. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
   Distinguir siempre medido / estimado / no probado.

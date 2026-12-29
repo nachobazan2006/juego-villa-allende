@@ -25,10 +25,10 @@
 
 ## Edificios
 
-- De OSM: **43** (densidad 172 por km² en el área de juego)
-- Altura de OSM: height=0, building:levels=0, por defecto según tipo=19, corrección manual=0
-- Tipos OSM: {'school': 1, 'yes': 16, 'roof': 1, 'commercial': 1, 'sport': 1, 'shop': 22, 'station': 1}
-- **Inventados** (relleno de manzanas vacías, `invented=true`): **369**
+- De OSM: **68** (densidad 272 por km² en el área de juego)
+- Altura de OSM: height=0, building:levels=0, por defecto según tipo=18, corrección manual=0
+- Tipos OSM: {'school': 1, 'yes': 15, 'roof': 1, 'commercial': 1, 'fachada': 36, 'sport': 1, 'shop': 13}
+- **Inventados** (relleno de manzanas vacías, `invented=true`): **353**
 
 ## Suelos
 
@@ -44,7 +44,7 @@
 - parking: 0.19 ha
 - forest: 0.00 ha
 - green: 1.17 ha
-- Árboles (OSM + dispersos): 890
+- Árboles (OSM + dispersos): 872
 
 ## Evaluación
 

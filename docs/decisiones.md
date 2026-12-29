@@ -57,3 +57,21 @@ Formato: decisión — motivo — alternativa descartada.
     - **Árboles** con copas de tres bultos redondeados con sombreado suave; **auto** con carrocería de hatchback por perfil (capot, parabrisas, techo, portón, vidrios laterales, paragolpes) en lugar de dos cajas.
     - **Crédito en pantalla:** se agregó "Medidas: IDECOR / CONAE".
     - Descartado: modelos o texturas descargados (licencias, peso), esqueleto importado con animaciones (requiere herramientas externas), post-proceso de pixelado o dithering (es lo que el usuario pidió evitar).
+
+39. **Comercios de Av. Sáenz Peña frente al Poli (v11)**. El usuario mandó 28 capturas numeradas de sur a norte (Street View), vistas sólo como referencia; no entran al juego ni al repositorio.
+    - **Ubicación y anchos.** Se cruzaron cuatro fuentes:
+      - el catastro municipal (parcelas y ejes del geoportal de la Municipalidad, que da el frente de cada lote al metro);
+      - los nodos de comercios de OSM (coinciden con ±10 m);
+      - la numeración de las capturas;
+      - el ancho estimado en cada foto.
+      La línea de edificación oficial queda a 51 m del eje del predio, a ±1 m del borde de vereda del juego.
+    - **Datos.** Están en `data/corrections/polideportivo/comercios.json`: 36 edificios y 53 locales, de Wonder (s 0,08) al Sport Club (s 1,09). Por cada edificio hay frente, fondo, alto, plantas, material, remate y locales, y por cada local vidriera, cartel, toldo y escalones. `tools/osm/comercios.py` arma huellas y fachadas, y saca los nodos OSM que reemplaza, para que no haya duplicados. El dibujo está en `game/world/facades.gd`, con un solo material compartido y cuatro capas de textura pintadas nuevas: chapa, listones, vidrio y cortina.
+    - **Nombres y colores.** Los nombres van en texto liso, sin logos ni tipografía de marca. Cuando el nombre no se lee completo, el cartel va sin texto. Se respetan los colores de pintura que se ven en las fachadas: es parte de la fidelidad del entorno que pidió el usuario y difiere de la decisión 27, que usaba la estación de servicio sin colores de marca.
+    - **Sin inventar.** No se modeló lo que no aparece en las capturas: al norte de Wonder (Pizza R, Vadín…) queda lo de antes. Los casos dudosos llevan `"dudoso": true` y salen en rojo en el plano:
+      - el orden de Panicafé;
+      - hasta dónde llega el Sport Club;
+      - los nombres cortados: Las Leñ…, …a Familia y Área Deportes.
+    - **Estación Villa Anita.** El edificio genérico de la decisión 28 se reemplaza por el real, de ladrillo con listones, techo verde, pasarela de reticulado, patio con palmera y canteros, y las letras de la marquesina.
+    - **Revisión.** El plano para revisar se genera con `python tools/osm/plano_comercios.py --zone polideportivo` y queda en `docs/polideportivo/comercios_plano.png`.
+    - **Descartado:** usar las capturas como textura, y los anchos "a ojo" sin el catastro.
+

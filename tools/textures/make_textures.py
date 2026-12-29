@@ -468,8 +468,70 @@ def sneaker():
     return _wrap_blur(im, 0.7)
 
 
+# ---------- capas de fachada (dibujadas a 128, para los comercios relevados) ----------
+
+def corrugated():
+    """Chapa acanalada: ondas verticales con luz y sombra suaves (el color lo da el vértice)."""
+    im = _canvas((200, 200, 200))
+    px = im.load()
+    nz = _tile_noise(OUT, 3, 41)
+    for y in range(OUT):
+        for x in range(OUT):
+            w = math.sin(x / OUT * math.tau * 8)          # 8 ondas por capa
+            v = 205 + 32 * w + 8 * nz[y][x]
+            v = int(max(0, min(255, v)))
+            px[x, y] = (v, v, v + 2 if v < 253 else 255, 255)
+    return _wrap_blur(im, 0.6)
+
+
+def slats():
+    """Listones verticales de madera con juntas oscuras y veta suave."""
+    im = _canvas((190, 150, 110))
+    d = ImageDraw.Draw(im)
+    r = random.Random(43)
+    for x in range(0, OUT, 16):
+        c = r.randint(-18, 18)
+        d.rectangle([x + 1, 0, x + 13, OUT], fill=(185 + c, 145 + c, 105 + c, 255))
+        for k in range(6):
+            gx = x + 2 + r.randint(0, 10)
+            d.line([(gx, 0), (gx + r.randint(-2, 2), OUT)], fill=(165 + c, 125 + c, 90 + c, 255), width=1)
+        d.rectangle([x + 13, 0, x + 15, OUT], fill=(70, 50, 35, 255))
+    return _wrap_blur(im, 0.6)
+
+
+def glass():
+    """Vidriera: vidrio con reflejo de cielo en degradé, interior en sombra y marco fino arriba y abajo."""
+    im = _canvas((120, 135, 150))
+    px = im.load()
+    for y in range(OUT):
+        for x in range(OUT):
+            t = y / OUT
+            refl = max(0.0, 1.0 - abs((x + y * 0.6) % OUT - OUT * 0.35) / (OUT * 0.18))
+            r_ = 150 - 70 * t + 50 * refl
+            g_ = 170 - 70 * t + 50 * refl
+            b_ = 190 - 60 * t + 45 * refl
+            px[x, y] = (int(min(255, r_)), int(min(255, g_)), int(min(255, b_)), 255)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, OUT, 4], fill=(60, 62, 66, 255))
+    d.rectangle([0, OUT - 5, OUT, OUT], fill=(60, 62, 66, 255))
+    d.rectangle([0, 0, 3, OUT], fill=(60, 62, 66, 255))
+    return _wrap_blur(im, 0.8)
+
+
+def shutter():
+    """Cortina metálica de enrollar: listones horizontales con sombra."""
+    im = _canvas((210, 210, 212))
+    px = im.load()
+    for y in range(OUT):
+        k = (y % 8) / 8.0
+        v = int(215 - 45 * k + (12 if y % 8 == 0 else 0))
+        for x in range(OUT):
+            px[x, y] = (v, v, v + 2, 255)
+    return _wrap_blur(im, 0.5)
+
+
 CHAR_LAYERS = [("skin", skin), ("face", face), ("hair", hair), ("denim", denim), ("shirt", shirt),
-               ("sneaker", sneaker)]
+               ("sneaker", sneaker), ("corrugated", corrugated), ("slats", slats), ("glass", glass), ("shutter", shutter)]
 CUTOUT = {"reja", "palm_leaf"}
 
 LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfront", shopfront), ("door", door),

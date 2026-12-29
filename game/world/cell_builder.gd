@@ -98,7 +98,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 				Vector3(n2.x, 0, n2.y), Color(0.85, 0.85, 0.85), styles.L["concrete"], 1.0)
 
 	for bv: Variant in d["buildings"]:
-		_add_building(bld, boxes, labels, bv as Dictionary, styles, center, m)
+		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m)
 	for fv: Variant in d.get("fences", []):
 		_add_fence(bld, cut, fv as Array, styles, center, m)
 	for pv: Variant in d.get("props", []):
@@ -155,7 +155,7 @@ static func basis_to(fwd: Vector2) -> Basis:
 	return Basis(x, Vector3.UP, z)
 
 
-static func _add_building(bld: Meshes.Builder, boxes: Array, labels: Array, b: Dictionary, styles: Styles,
+static func _add_building(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: Array, b: Dictionary, styles: Styles,
 		center: Vector2, m: Vector2) -> void:
 	var id := str(b["id"])
 	var kind := str(b["kind"])
@@ -172,6 +172,9 @@ static func _add_building(bld: Meshes.Builder, boxes: Array, labels: Array, b: D
 		base = minf(base, Terrain.height_at(w.x, w.y))
 		i += 2
 	if ring.size() < 3:
+		return
+	if kind == "fachada" and b.has("facade"):
+		Facades.add(bld, cut, boxes, labels, b, center, m, styles.L)
 		return
 	var st := styles.style(kind, invented)
 	if kind == "roof":

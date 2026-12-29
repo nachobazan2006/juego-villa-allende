@@ -1,0 +1,431 @@
+class_name Facades
+extends RefCounted
+## Fachadas de comercios relevados (kind "fachada", datos de data/corrections/<zona>/comercios.json vía build.py).
+## Cada edificio: frente de 'a' (sur) a 'b' (norte) sobre la línea de edificación, mirando a 'n', con 'fondo' metros
+## hacia adentro. Cada local ocupa [u0, u1] metros del frente y define su planta baja (vidriera, cortina, reja...),
+## cartel con texto liso, toldo y escalones. Todo va a la malla compartida de la celda; los textos son Label3D/TextMesh.
+
+const GROUND_H := 3.4   ## alto de la planta baja de un local de una planta (el resto es frente/marquesina)
+
+
+## Ejes del frente: punto a 'um' metros a lo largo, 'back' metros hacia adentro, altura y.
+class Fr:
+	var a: Vector2
+	var u: Vector2
+	var w: Vector2
+
+	func p(um: float, back: float, y: float) -> Vector3:
+		var q := a + u * um + w * back
+		return Vector3(q.x, y, q.y)
+
+
+static func _c(v: Variant, fallback: Color = Color(0.85, 0.85, 0.85)) -> Color:
+	if v == null:
+		return fallback
+	return Color.html(str(v))
+
+
+static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: Array, b: Dictionary,
+		center: Vector2, m: Vector2, L: Dictionary) -> void:
+	var fa: Dictionary = b["facade"]
+	var aa: Array = fa["a"]
+	var ba: Array = fa["b"]
+	var na: Array = fa["n"]
+	var a := Vector2(float(aa[0]), float(aa[1])) * m
+	var bb := Vector2(float(ba[0]), float(ba[1])) * m
+	var n := (Vector2(float(na[0]), float(na[1])) * m).normalized()
+	var length := a.distance_to(bb)
+	if length < 0.5:
+		return
+	var u := (bb - a) / length
+	var w := -n
+	var base := Terrain.height_at(a.x + center.x, a.y + center.y)
+	var h := float(b["h"])
+	var top := base + h
+	var fondo := float(fa.get("fondo", 14.0))
+	var plantas := int(fa.get("plantas", 1))
+	var wall := _c(fa.get("pared"))
+	var mat := str(fa.get("material", "revoque"))
+	var wl := _wall_layer(mat, L)
+	var wcol := Color.WHITE.lerp(wall, 0.25) if mat == "ladrillo" else wall
+	var n3 := Vector3(n.x, 0, n.y)
+	var yaw := atan2(-u.y, u.x)
+	var bs := CellBuilder.basis_to(n)
+	var locs: Array = fa["locales"]
+	var yg := base + (h / 2.0 if plantas >= 2 else minf(h, GROUND_H))
+	var front_back := 1.5 if bool(fa.get("murito", false)) else 0.0
+
+	var P := Fr.new()
+	P.a = a
+	P.u = u
+	P.w = w
+
+	# --- cuerpo: techo, fondo, costados y retornos entre locales con distinto retiro ---
+	var roof_col := Color(0.62, 0.6, 0.57)
+	var prev_ret := -1.0
+	for i in locs.size():
+		var lo: Dictionary = locs[i]
+		var u0 := float(lo["u0"])
+		var u1 := float(lo["u1"])
+		var ret := maxf(float(lo.get("retiro", 0.0)), front_back)
+		var hh := h if str(lo.get("frente", "")) != "patio" else minf(h, 4.2)
+		var y_top := base + hh
+		bld.add_quad(P.p(u0, ret, y_top), P.p(u1, ret, y_top), P.p(u1, fondo, y_top), P.p(u0, fondo, y_top),
+			Vector3.UP, roof_col, L["roof_flat"], 3.0)
+		if prev_ret >= 0.0 and not is_equal_approx(prev_ret, ret):
+			var r0 := minf(prev_ret, ret)
+			var r1 := maxf(prev_ret, ret)
+			var side := Vector3(-u.x, 0, -u.y) if ret > prev_ret else Vector3(u.x, 0, u.y)
+			var yh := base + (h if ret > prev_ret else hh)
+			bld.add_quad(P.p(u0, r0, base), P.p(u0, r1, base), P.p(u0, r1, yh), P.p(u0, r0, yh), side, wcol * 0.95, wl, 2.5)
+		prev_ret = ret
+		var c := (P.p(u0, ret, base) + P.p(u1, fondo, base)) * 0.5
+		boxes.append([c + Vector3(0, hh * 0.5, 0), Vector3(u1 - u0, hh, fondo - ret), yaw])
+	# fondo y costados
+	bld.add_quad(P.p(0.0, fondo, base), P.p(length, fondo, base), P.p(length, fondo, top), P.p(0.0, fondo, top),
+		Vector3(w.x, 0, w.y), wcol * 0.9, L["plaster"] if mat != "ladrillo" else L["brick"], 3.0)
+	var r_first := maxf(float((locs[0] as Dictionary).get("retiro", 0.0)), front_back)
+	var r_last := maxf(float((locs[locs.size() - 1] as Dictionary).get("retiro", 0.0)), front_back)
+	bld.add_quad(P.p(0.0, r_first, base), P.p(0.0, fondo, base), P.p(0.0, fondo, top), P.p(0.0, r_first, top),
+		Vector3(-u.x, 0, -u.y), wcol * 0.92, wl if mat != "chapa" else L["plaster"], 2.5)
+	bld.add_quad(P.p(length, r_last, base), P.p(length, fondo, base), P.p(length, fondo, top), P.p(length, r_last, top),
+		Vector3(u.x, 0, u.y), wcol * 0.92, wl if mat != "chapa" else L["plaster"], 2.5)
+
+	# --- frente de cada local ---
+	for lv: Variant in locs:
+		var lo: Dictionary = lv
+		var u0 := float(lo["u0"])
+		var u1 := float(lo["u1"])
+		var fr := str(lo.get("frente", "vidriera"))
+		var ret := maxf(float(lo.get("retiro", 0.0)), front_back)
+		var lw := _c(lo.get("pared"), wcol) if lo.has("pared") else wcol
+		var span := u1 - u0
+		var hh := h if fr != "patio" else minf(h, 4.2)
+		var ylo := yg if fr != "patio" else base + minf(hh, GROUND_H)
+		# planta baja
+		_ground(bld, cut, labels, P, u0, u1, ret, base, ylo, fr, lw, wl, n3, L, lo)
+		# por encima de la planta baja: pared (o lo que pida 'arriba')
+		_upper(bld, cut, P, u0, u1, ret, ylo, base + hh, plantas, fa, lw, wl, n3, L, fr == "patio")
+		var mid := (a + u * ((u0 + u1) * 0.5)) + w * ret
+		# cartel
+		var cs: Variant = lo.get("cartel")
+		if cs is Dictionary or lo.has("cartel_sin_texto"):
+			var cd: Dictionary = cs if cs is Dictionary else {}
+			var chico := bool(cd.get("chico", false))
+			var sw := minf(span * 0.9, 3.2) if chico else span * 0.92
+			var sh := 0.55 if chico else 0.8
+			var sy := ylo + 0.62
+			if bool(cd.get("alto", false)) and base + hh - ylo > 1.6:
+				sy = ylo + (base + hh - ylo) * 0.55
+			if chico:
+				sy = ylo - 0.5
+			var bg := _c(cd.get("bg", lo.get("cartel_sin_texto", "#333333")))
+			var sp := Vector3(mid.x, sy, mid.y) + n3 * 0.1
+			bld.add_box(sp, Vector3(sw, sh, 0.12), bg, bs, L["plain"])
+			if cd.has("t"):
+				var txt := str(cd["t"])
+				var px := clampf(sw * 0.86 / (0.56 * 48.0 * maxf(1.0, txt.length())), 0.004, 0.016 if not chico else 0.009)
+				labels.append({"pos": sp + n3 * 0.07, "basis": bs, "text": txt, "size": 48, "px": px, "color": _c(cd.get("fg", "#ffffff"))})
+		# toldo
+		if lo.has("toldo"):
+			var tv: Variant = lo["toldo"]
+			var tc := _c((tv as Dictionary).get("c") if tv is Dictionary else tv)
+			var stripes: Variant = (tv as Dictionary).get("rayas") if tv is Dictionary else null
+			var ty := ylo - 0.25
+			var tw := span * 0.94
+			var tilt := bs * Basis(Vector3.RIGHT, -0.32)
+			if stripes == null:
+				bld.add_box(Vector3(mid.x, ty, mid.y) + n3 * 0.75, Vector3(tw, 0.06, 1.5), tc, tilt, L["plain"])
+			else:
+				var k := maxi(2, int(tw / 0.5))
+				for s in k:
+					var off := (float(s) + 0.5) / k * tw - tw * 0.5
+					var sp2 := Vector3(mid.x, ty, mid.y) + n3 * 0.75 + Vector3(u.x, 0, u.y) * off
+					bld.add_box(sp2, Vector3(tw / k, 0.06, 1.5), tc if s % 2 == 0 else _c(stripes), tilt, L["plain"])
+			# faldón
+			bld.add_box(Vector3(mid.x, ty - 0.45, mid.y) + n3 * 1.45, Vector3(tw, 0.28, 0.04), tc, bs, L["plain"])
+		# escalones (con nariz amarilla, como en la vereda de las capturas)
+		if bool(lo.get("escalones", false)) or (bool(fa.get("escalones", false)) and fr != "pared"):
+			var e1 := Vector3(mid.x, base + 0.09, mid.y) + n3 * 0.35
+			bld.add_box(e1, Vector3(span * 0.8, 0.18, 0.7), Color(0.72, 0.7, 0.66), bs, L["concrete"], 1.0)
+			bld.add_box(e1 + n3 * 0.33 + Vector3(0, 0.07, 0), Vector3(span * 0.8, 0.05, 0.06), Color(0.95, 0.78, 0.15), bs, L["plain"])
+		# cruz verde de farmacia (símbolo genérico) a bandera
+		if bool(lo.get("cruz", false)):
+			var cp := P.p(u1 - 0.4, ret, ylo + 0.6) + n3 * 0.6
+			var fb := CellBuilder.basis_to(Vector2(u.x, u.y))
+			bld.add_box(cp, Vector3(0.08, 0.7, 0.24), Color(0.2, 0.75, 0.3), fb, L["plain"])
+			bld.add_box(cp, Vector3(0.08, 0.24, 0.7), Color(0.2, 0.75, 0.3), fb, L["plain"])
+			bld.add_box(cp - n3 * 0.35, Vector3(0.05, 0.05, 0.4), Color(0.4, 0.4, 0.42), fb, L["metal"])
+
+	# --- remates y extras del edificio (las letras y el techo verde van sobre la parte construida, no sobre el patio) ---
+	var fmid := a + u * (length * 0.5)
+	var nu0 := length
+	var nu1 := 0.0
+	for lv: Variant in locs:
+		var lo: Dictionary = lv
+		if str(lo.get("frente", "")) != "patio":
+			nu0 = minf(nu0, float(lo["u0"]))
+			nu1 = maxf(nu1, float(lo["u1"]))
+	var bmid := a + u * ((nu0 + nu1) * 0.5)
+	var blen := maxf(nu1 - nu0, 1.0)
+	var remate := str(fa.get("remate", "recto"))
+	if remate == "cornisa" or remate == "ornamento":
+		bld.add_box(Vector3(fmid.x, top - 0.25, fmid.y) + n3 * 0.15, Vector3(length + 0.2, 0.3, 0.35), wcol.lightened(0.15), bs, wl, 3.0)
+		bld.add_box(Vector3(fmid.x, yg + 0.1, fmid.y) + n3 * 0.08, Vector3(length, 0.18, 0.2), wcol.lightened(0.1), bs, wl, 3.0)
+	if remate == "ornamento":
+		bld.add_box(Vector3(fmid.x, top + 0.35, fmid.y) + n3 * 0.05, Vector3(minf(length * 0.3, 4.0), 0.7, 0.25), wcol, bs, wl, 3.0)
+		bld.add_box(Vector3(fmid.x, top + 0.75, fmid.y) + n3 * 0.05, Vector3(minf(length * 0.18, 2.4), 0.3, 0.25), wcol.lightened(0.1), bs, wl, 3.0)
+		for um: float in [0.2, length - 0.2]:
+			var pp := P.p(um, 0.0, (base + top) * 0.5) + n3 * 0.08
+			bld.add_box(pp, Vector3(0.4, h, 0.16), wcol.lightened(0.08), bs, wl, 3.0)
+	if remate == "esquina_curva":
+		# esquina redondeada del lado sur (u = 0), con el frente apenas más alto
+		bld.add_cylinder(P.p(1.0, 1.0, base), 1.05, h + 0.3, 10, wcol, wl, Color(0.6, 0.6, 0.6))
+		boxes.append([P.p(1.0, 1.0, base + h * 0.5), Vector3(2.0, h, 2.0), yaw])
+		bld.add_box(Vector3(fmid.x, top + 0.15, fmid.y) + n3 * 0.1, Vector3(length, 0.3, 0.3), wcol.lightened(0.12), bs, wl, 3.0)
+		# chimenea
+		var ch := P.p(length * 0.75, fondo * 0.6, top)
+		bld.add_box(ch + Vector3(0, 0.9, 0), Vector3(0.6, 1.8, 0.6), wcol.darkened(0.1), Basis.IDENTITY, L["plaster"], 1.0)
+	if bool(fa.get("alero_tejas", false)):
+		bld.add_box(Vector3(fmid.x, top - 0.15, fmid.y) + n3 * (0.55 + front_back * 0.0), Vector3(length + 0.3, 0.12, 1.4),
+			Color(0.95, 0.9, 0.85), bs * Basis(Vector3.RIGHT, 0.35), L["roof_tiles"], 1.0)
+	if bool(fa.get("murito", false)):
+		var m0 := P.p(0.3, 0.15, base)
+		var m1 := P.p(length - 0.3, 0.15, base)
+		var mm := (m0 + m1) * 0.5
+		bld.add_box(mm + Vector3(0, 0.35, 0), Vector3(length - 0.6, 0.7, 0.25), wall, bs, L["plaster"], 2.0)
+		cut.add_quad_uv(m0 + Vector3(0, 0.7, 0), m1 + Vector3(0, 0.7, 0), m1 + Vector3(0, 1.6, 0), m0 + Vector3(0, 1.6, 0), n3,
+			Color(0.25, 0.35, 0.28), L["reja"], 0.0, length - 0.6, 0.0, 1.0)
+		for um: float in [0.3, length * 0.5, length - 0.3]:
+			bld.add_box(P.p(um, 0.15, base + 0.8), Vector3(0.4, 1.6, 0.4), wall, bs, L["plaster"], 2.0)
+		boxes.append([mm + Vector3(0, 0.8, 0), Vector3(length - 0.6, 1.6, 0.3), yaw])
+	if bool(fa.get("baranda_techo", false)):
+		var r0 := P.p(0.0, 0.1, top)
+		var r1 := P.p(length, 0.1, top)
+		cut.add_quad_uv(r0, r1, r1 + Vector3.UP, r0 + Vector3.UP, n3, Color(0.4, 0.4, 0.42), L["reja"], 0.0, length, 0.0, 1.0)
+		bld.add_box((r0 + r1) * 0.5 + Vector3(0, 1.0, 0), Vector3(length, 0.06, 0.06), Color(0.45, 0.45, 0.47), bs, L["metal"], 1.0)
+	if bool(fa.get("techo_verde", false)):
+		var k := maxi(3, int(blen / 1.6))
+		for s in k:
+			var pp := P.p(nu0 + (float(s) + 0.5) / k * blen, 0.8, top)
+			bld.add_cylinder(pp, 0.45, 0.7, 6, Color(0.42, 0.6, 0.32), L["leaves"], Color(0.5, 0.68, 0.38))
+	if fa.has("franja"):
+		var fz: Dictionary = fa["franja"]
+		var fy := top - 0.65
+		var fp := Vector3(fmid.x, fy, fmid.y) + n3 * 0.1
+		bld.add_box(fp, Vector3(length + 0.1, 1.1, 0.18), _c(fz.get("c")), bs, L["plain"])
+		if fz.has("linea"):
+			bld.add_box(Vector3(fmid.x, yg + 0.05, fmid.y) + n3 * 0.12, Vector3(length, 0.16, 0.2), _c(fz["linea"]), bs, L["plain"])
+		var txt := str(fz.get("t", ""))
+		if txt != "":
+			labels.append({"pos": fp + n3 * 0.1, "basis": bs, "text": txt, "size": 64,
+				"px": clampf(length * 0.45 / (0.56 * 64.0 * txt.length()), 0.006, 0.014), "color": _c(fz.get("fg", "#ffffff"))})
+	if fa.has("letras"):
+		var lt: Dictionary = fa["letras"]
+		var txt := str(lt["t"])
+		var px := clampf(blen * 0.85 / (0.62 * 96.0 * txt.length()), 0.005, 0.016)
+		labels.append({"kind": "text3d", "pos": Vector3(bmid.x, top - 0.75, bmid.y) + n3 * 0.2, "basis": bs, "text": txt,
+			"size": 96, "px": px, "depth": 0.12, "color": _c(lt.get("c", "#ffffff"))})
+	if fa.has("lona"):
+		var ln: Dictionary = fa["lona"]
+		var lp := Vector3(fmid.x, yg + (top - yg) * 0.55, fmid.y) + n3 * 1.05
+		bld.add_box(lp, Vector3(length * 0.92, 1.3, 0.04), _c(ln.get("bg")), bs, L["plain"])
+		var t2 := str(ln.get("t", ""))
+		labels.append({"pos": lp + n3 * 0.03, "basis": bs, "text": t2, "size": 48,
+			"px": clampf(length * 0.8 / (0.56 * 48.0 * t2.length()), 0.004, 0.014), "color": _c(ln.get("fg", "#ffffff"))})
+	if bool(fa.get("puente", false)):
+		_bridge(bld, P, locs, base, L)
+
+
+static func _wall_layer(mat: String, L: Dictionary) -> int:
+	match mat:
+		"ladrillo":
+			return L["brick"]
+		"chapa":
+			return Meshes.layer("corrugated")
+		"madera":
+			return Meshes.layer("slats")
+		"panel":
+			return L["plain"]
+	return L["plaster"]
+
+
+## Una banda de pared entre y0 e y1 en el frente del local (con la textura del material).
+static func _band(bld: Meshes.Builder, P: Fr, u0: float, u1: float, ret: float, y0: float, y1: float,
+		col: Color, lay: int, n3: Vector3) -> void:
+	if y1 - y0 < 0.02 or u1 - u0 < 0.02:
+		return
+	bld.add_quad(P.p(u0, ret, y0), P.p(u1, ret, y0), P.p(u1, ret, y1), P.p(u0, ret, y1), n3, col, lay, 2.5)
+
+
+## Un paño con textura propia (vidrio, cortina, puerta...) apenas adelantado del muro.
+static func _panel(bld: Meshes.Builder, P: Fr, u0: float, u1: float, ret: float, y0: float, y1: float,
+		col: Color, lay: int, n3: Vector3, rep_u: float = 0.0) -> void:
+	var off := ret - 0.03
+	var ru := rep_u if rep_u > 0.0 else 1.0
+	bld.add_quad_uv(P.p(u0, off, y0), P.p(u1, off, y0), P.p(u1, off, y1), P.p(u0, off, y1), n3, col, lay, 0.0, ru, 0.0, 1.0)
+
+
+static func _ground(bld: Meshes.Builder, cut: Meshes.Builder, labels: Array, P: Fr, u0: float, u1: float, ret: float,
+		base: float, yg: float, fr: String, col: Color, wl: int, n3: Vector3, L: Dictionary, lo: Dictionary) -> void:
+	var span := u1 - u0
+	var glass := Meshes.layer("glass")
+	var gh := minf(yg - base - 0.35, 2.9)
+	match fr:
+		"pared":
+			_band(bld, P, u0, u1, ret, base, yg, col, wl, n3)
+		"vidriera", "vidriera_oscura", "puerta_vidrio", "patio":
+			var dark := fr == "vidriera_oscura" or fr == "patio"
+			var tint := Color(0.5, 0.56, 0.62) if dark else Color(0.92, 0.96, 1.0)
+			var pier := minf(0.35, span * 0.08)
+			var sill := 0.0 if fr == "puerta_vidrio" else 0.35
+			_band(bld, P, u0, u0 + pier, ret, base, yg, col, wl, n3)
+			_band(bld, P, u1 - pier, u1, ret, base, yg, col, wl, n3)
+			_band(bld, P, u0 + pier, u1 - pier, ret, base, base + sill, col.darkened(0.15), wl, n3)
+			_band(bld, P, u0 + pier, u1 - pier, ret, base + sill + gh, yg, col, wl, n3)
+			_panel(bld, P, u0 + pier, u1 - pier, ret, base + sill, base + sill + gh, tint, glass, n3, maxf(1.0, (span - 2 * pier) / 2.5))
+			# puerta: marco oscuro en el medio
+			var dm := (u0 + u1) * 0.5
+			bld.add_quad(P.p(dm - 0.5, ret - 0.05, base), P.p(dm + 0.5, ret - 0.05, base), P.p(dm + 0.5, ret - 0.05, base + 0.06),
+				P.p(dm - 0.5, ret - 0.05, base + 0.06), Vector3.UP, Color(0.3, 0.3, 0.3), L["plain"])
+			for um: float in [dm - 0.55, dm + 0.55]:
+				bld.add_quad(P.p(um - 0.04, ret - 0.06, base), P.p(um + 0.04, ret - 0.06, base), P.p(um + 0.04, ret - 0.06, base + 2.3),
+					P.p(um - 0.04, ret - 0.06, base + 2.3), n3, Color(0.25, 0.25, 0.27), L["plain"])
+		"cortina":
+			var pier := 0.3
+			_band(bld, P, u0, u0 + pier, ret, base, yg, col, wl, n3)
+			_band(bld, P, u1 - pier, u1, ret, base, yg, col, wl, n3)
+			_band(bld, P, u0 + pier, u1 - pier, ret, base + 2.7, yg, col, wl, n3)
+			_panel(bld, P, u0 + pier, u1 - pier, ret, base, base + 2.7, _c(lo.get("pared_bajo"), Color(0.8, 0.8, 0.82)), Meshes.layer("shutter"), n3, 1.0)
+		"reja":
+			_band(bld, P, u0, u1, ret, base + 2.8, yg, col, wl, n3)
+			_band(bld, P, u0, u0 + 0.3, ret, base, base + 2.8, col, wl, n3)
+			_band(bld, P, u1 - 0.3, u1, ret, base, base + 2.8, col, wl, n3)
+			_panel(bld, P, u0 + 0.3, u1 - 0.3, ret, base, base + 2.8, Color(0.55, 0.6, 0.65), glass, n3, maxf(1.0, span / 2.5))
+			var off := ret - 0.12
+			cut.add_quad_uv(P.p(u0 + 0.3, off, base), P.p(u1 - 0.3, off, base), P.p(u1 - 0.3, off, base + 2.8), P.p(u0 + 0.3, off, base + 2.8),
+				n3, Color(0.92, 0.92, 0.92), L["reja"], 0.0, (span - 0.6) * 1.2, 0.0, 2.0)
+		"puerta", "arco":
+			var dw := minf(1.3, span * 0.4)
+			var dm := u0 + span * (0.35 if fr == "arco" else 0.5)
+			_band(bld, P, u0, dm - dw * 0.5, ret, base, yg, col, wl, n3)
+			_band(bld, P, dm + dw * 0.5, u1, ret, base, yg, col, wl, n3)
+			_band(bld, P, dm - dw * 0.5, dm + dw * 0.5, ret, base + 2.5, yg, col, wl, n3)
+			_panel(bld, P, dm - dw * 0.5, dm + dw * 0.5, ret, base, base + 2.5, Color(0.95, 0.85, 0.75), L["door"], n3)
+			if fr == "arco":
+				# arco de medio punto sobre la puerta y ventana con reja al costado
+				var r := dw * 0.5
+				var c := P.p(dm, ret - 0.04, base + 2.5)
+				var su: Vector3 = P.p(1.0, 0.0, 0.0) - P.p(0.0, 0.0, 0.0)
+				for k in 6:
+					var a0 := PI * k / 6.0
+					var a1 := PI * (k + 1) / 6.0
+					bld.add_tri(c, c + su * cos(a0) * r + Vector3.UP * sin(a0) * r, c + su * cos(a1) * r + Vector3.UP * sin(a1) * r,
+						n3, Color(0.45, 0.3, 0.2), L["plain"])
+				var wu0 := dm + dw * 0.5 + 0.6
+				var wu1 := minf(u1 - 0.4, wu0 + 1.6)
+				if wu1 - wu0 > 0.6:
+					_panel(bld, P, wu0, wu1, ret, base + 0.9, base + 2.6, Color(0.7, 0.75, 0.8), Meshes.layer("glass"), n3)
+					cut.add_quad_uv(P.p(wu0, ret - 0.1, base + 0.9), P.p(wu1, ret - 0.1, base + 0.9), P.p(wu1, ret - 0.1, base + 2.6),
+						P.p(wu0, ret - 0.1, base + 2.6), n3, Color(0.3, 0.22, 0.18), L["reja"], 0.0, (wu1 - wu0), 0.0, 1.0)
+		"casa":
+			# casa antigua: aberturas altas de madera (puerta al medio, ventanas a los lados) con zócalo
+			_band(bld, P, u0, u1, ret, base, yg, col, wl, n3)
+			_band(bld, P, u0, u1, ret - 0.02, base, base + 0.6, col.darkened(0.12), wl, n3)
+			var k := maxi(2, int(span / 3.2))
+			for i in k:
+				var cu := u0 + span * (float(i) + 0.5) / k
+				var ow := 1.15
+				var y1 := base + minf(2.9, yg - base - 0.3)
+				_panel(bld, P, cu - ow * 0.5, cu + ow * 0.5, ret, base + (0.0 if i == k / 2 else 0.6), y1,
+					Color(0.85, 0.7, 0.55), L["door"], n3)
+				bld.add_quad(P.p(cu - ow * 0.6, ret - 0.06, y1), P.p(cu + ow * 0.6, ret - 0.06, y1),
+					P.p(cu + ow * 0.6, ret - 0.06, y1 + 0.25), P.p(cu - ow * 0.6, ret - 0.06, y1 + 0.25), n3, col.lightened(0.18), wl, 2.5)
+		"ventanas":
+			_band(bld, P, u0, u1, ret, base, yg, col, wl, n3)
+			var k := maxi(1, int(span / 3.0))
+			for i in k:
+				var cu := u0 + span * (float(i) + 0.5) / k
+				var ow := minf(2.2, span / k - 0.6)
+				_panel(bld, P, cu - ow * 0.5, cu + ow * 0.5, ret, base + 0.9, base + 2.6, Color(0.6, 0.66, 0.72), Meshes.layer("glass"), n3)
+		_:
+			_band(bld, P, u0, u1, ret, base, yg, col, wl, n3)
+
+
+static func _upper(bld: Meshes.Builder, cut: Meshes.Builder, P: Fr, u0: float, u1: float, ret: float, y0: float, y1: float,
+		plantas: int, fa: Dictionary, col: Color, wl: int, n3: Vector3, L: Dictionary, patio: bool) -> void:
+	if y1 - y0 < 0.05:
+		return
+	var arriba := str(fa.get("arriba", "")) if plantas >= 2 and not patio else ""
+	var span := u1 - u0
+	match arriba:
+		"cinta":
+			_band(bld, P, u0, u1, ret, y0, y0 + 0.9, col, wl, n3)
+			_band(bld, P, u0, u1, ret, y0 + 2.5, y1, col, wl, n3)
+			_panel(bld, P, u0, u1, ret, y0 + 0.9, y0 + 2.5, Color(0.6, 0.66, 0.72), Meshes.layer("glass"), n3, maxf(1.0, span / 3.0))
+		"ventanas", "balcon":
+			_band(bld, P, u0, u1, ret, y0, y1, col, wl, n3)
+			var k := maxi(1, int(span / 3.0))
+			for i in k:
+				var cu := u0 + span * (float(i) + 0.5) / k
+				var ow := minf(1.6, span / k - 0.6)
+				if arriba == "balcon":
+					_panel(bld, P, cu - ow * 0.5, cu + ow * 0.5, ret, y0 + 0.15, y0 + 2.4, Color(0.85, 0.72, 0.6), L["door"], n3)
+				else:
+					_panel(bld, P, cu - ow * 0.5, cu + ow * 0.5, ret, y0 + 0.9, y0 + 2.3, Color(0.65, 0.7, 0.75), Meshes.layer("glass"), n3)
+			if arriba == "balcon":
+				var mid := (P.p(u0, ret, y0) + P.p(u1, ret, y0)) * 0.5
+				var bs := CellBuilder.basis_to(Vector2(n3.x, n3.z))
+				bld.add_box(mid + n3 * 0.55 + Vector3(0, 0.08, 0), Vector3(span * 0.9, 0.16, 1.1), col.lightened(0.1), bs, wl, 2.5)
+				var r0 := P.p(u0 + span * 0.05, ret, y0 + 0.16) + n3 * 1.05
+				var r1 := P.p(u1 - span * 0.05, ret, y0 + 0.16) + n3 * 1.05
+				cut.add_quad_uv(r0, r1, r1 + Vector3.UP * 0.95, r0 + Vector3.UP * 0.95, n3, Color(0.3, 0.3, 0.32), L["reja"], 0.0, span * 0.9, 0.0, 1.0)
+		"listones":
+			var sc := _c(fa.get("arriba_color"), Color(0.8, 0.65, 0.45))
+			_band(bld, P, u0, u1, ret, y0, y1, col, wl, n3)
+			_panel(bld, P, u0, u1, ret - 0.1, y0 + 0.25, y1 - 0.35, sc, Meshes.layer("slats"), n3, maxf(1.0, span / 2.0))
+		_:
+			_band(bld, P, u0, u1, ret, y0, y1, col, wl, n3)
+
+
+## Pasarela de reticulado metálico (Estación Villa Anita): cruza sobre el patio, a lo largo del frente.
+static func _bridge(bld: Meshes.Builder, P: Fr, locs: Array, base: float, L: Dictionary) -> void:
+	for lv: Variant in locs:
+		var lo: Dictionary = lv
+		if str(lo.get("frente", "")) != "patio":
+			continue
+		var u0 := float(lo["u0"]) - 0.5
+		var u1 := float(lo["u1"]) + 0.5
+		var back := float(lo.get("retiro", 6.0)) + 2.0
+		var y0 := base + 5.0
+		var y1 := base + 6.6
+		var grey := Color(0.42, 0.44, 0.46)
+		var a0 := P.p(u0, back, 0.0)
+		var a1 := P.p(u1, back, 0.0)
+		var dir := a1 - a0
+		var ln := dir.length()
+		var fwd := Vector2(dir.x, dir.z) / ln
+		var bs := CellBuilder.basis_to(Vector2(-fwd.y, fwd.x))
+		var mid := (a0 + a1) * 0.5
+		var across := Vector3(-fwd.y, 0, fwd.x)
+		bld.add_box(Vector3(mid.x, y0, mid.z), Vector3(ln, 0.2, 2.4), grey.darkened(0.2), bs, L["metal"], 1.0)
+		for side: float in [-1.15, 1.15]:
+			var o := across * side
+			bld.add_box(Vector3(mid.x, y0 + 0.1, mid.z) + o, Vector3(ln, 0.14, 0.14), grey, bs, L["metal"], 1.0)
+			bld.add_box(Vector3(mid.x, y1, mid.z) + o, Vector3(ln, 0.14, 0.14), grey, bs, L["metal"], 1.0)
+			var k := maxi(3, int(ln / 1.6))
+			for i in k:
+				var t0 := float(i) / k
+				var t1 := float(i + 1) / k
+				var p0 := a0.lerp(a1, t0) + o
+				var p1 := a0.lerp(a1, t1) + o
+				var lo2 := Vector3(p0.x, y0 + 0.1, p0.z)
+				var hi2 := Vector3(p1.x, y1, p1.z)
+				if i % 2 == 1:
+					lo2 = Vector3(p1.x, y0 + 0.1, p1.z)
+					hi2 = Vector3(p0.x, y1, p0.z)
+				var dv := hi2 - lo2
+				var cen := (lo2 + hi2) * 0.5
+				var bx := Basis.looking_at(dv.normalized(), across.cross(dv).normalized() if absf(dv.normalized().dot(Vector3.UP)) < 0.99 else Vector3.FORWARD)
+				bld.add_box(cen, Vector3(0.1, 0.1, dv.length()), grey, bx, L["metal"], 1.0)
+				bld.add_box(Vector3(p0.x, (y0 + y1) * 0.5, p0.z), Vector3(0.1, y1 - y0, 0.1), grey, Basis.IDENTITY, L["metal"], 1.0)

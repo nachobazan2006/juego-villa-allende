@@ -29,6 +29,10 @@
   "hair": 25,
   "denim": 26,
   "shirt": 27,
-  "sneaker": 28
+  "sneaker": 28,
+  "corrugated": 29,
+  "slats": 30,
+  "glass": 31,
+  "shutter": 32
  }
 }

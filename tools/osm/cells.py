@@ -88,6 +88,11 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             for k in ("front", "tank", "name", "fuel"):
                 if b.get(k) not in (None, False):
                     e[k] = b[k]
+            if "facade" in b:
+                fa = dict(b["facade"])
+                for key in ("a", "b"):
+                    fa[key] = [round(fa[key][0] - cx, 2), round(fa[key][1] - cz, 2)]
+                e["facade"] = fa
             bl.append(e)
     tl = {}
     for x, z, ty in trees:

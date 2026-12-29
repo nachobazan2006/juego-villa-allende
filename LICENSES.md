@@ -20,3 +20,9 @@ No se usan tiles, APIs pagas ni datos de Google.
 - Catastro de la Municipalidad de Villa Allende (https://mapas.villaallende.gov.ar, capas `parcelas` y `ejes_calles` del servidor `mvtserver.villaallende.gov.ar`, "© Mun. Villa Allende"): consultado sólo para comparar el contorno del predio (parcela 01-02-181-001) y los ejes de Sáenz Peña y Río de Janeiro (2026-12-29). Licencia no publicada: no se guarda ninguna geometría; en el repo quedan sólo dos medidas derivadas (ancho y corrimiento de calle) en `data/corrections/polideportivo/corrections.json`, con su fuente.
 - Las correcciones medidas con la imagen CONAE/IDECOR se atribuyen en ese archivo. El crédito en pantalla incluye "Medidas: IDECOR / CONAE" (`game/ui/hud.gd`).
 
+## Frentes de comercios de Av. Sáenz Peña (v11)
+- Capturas de Street View enviadas por el usuario: usadas sólo como referencia visual para modelar a mano. No se guardan en el repositorio ni se usan como textura.
+- Anchos de lote y línea de edificación: catastro del geoportal de la Municipalidad de Villa Allende (mvtserver.villaallende.gov.ar), usado como medida. No se redistribuye la geometría.
+- Nombres de comercios: texto liso tal como se lee en la vía pública, sin logos ni tipografías de marca.
+- Texturas nuevas (`corrugated`, `slats`, `glass`, `shutter`): pintadas por código en `tools/textures/make_textures.py`; son de producción propia.
+

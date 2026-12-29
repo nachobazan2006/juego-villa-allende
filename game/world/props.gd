@@ -638,6 +638,36 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			labels.append({"pos": o + Vector3(0, h * 0.5, 0) - Vector3(-fwd.y, 0, fwd.x) * 0.17, "basis": CellBuilder.basis_to(Vector2(fwd.y, -fwd.x)),
 				"text": str(p.get("text", "")), "size": 48, "px": 0.012, "color": Color(0.35, 0.2, 0.55)})
 			boxes.append([o + Vector3(0, h * 0.5, 0), Vector3(ln, h, 0.3), atan2(-side.z, side.x)])
+		"cafe_table":
+			# mesa de bar con cuatro sillas rojas (patios de los comercios de Sáenz Peña)
+			bld.add_cylinder(o, 0.06, 0.74, 6, Color(0.2, 0.2, 0.22), L["metal"])
+			bld.add_cylinder(o + Vector3(0, 0.72, 0), 0.42, 0.04, 10, Color(0.75, 0.73, 0.7), L["plain"])
+			for k in 4:
+				var ang := TAU * k / 4.0 + 0.4
+				var cp := o + Vector3(cos(ang) * 0.7, 0, sin(ang) * 0.7)
+				var cb := CellBuilder.basis_to(Vector2(-cos(ang), -sin(ang)))
+				var red := Color(0.72, 0.16, 0.14)
+				bld.add_box(cp + Vector3(0, 0.45, 0), Vector3(0.42, 0.05, 0.42), red, cb, L["plain"])
+				bld.add_box(cp + Vector3(0, 0.72, 0) - Vector3(-cos(ang), 0, -sin(ang)) * 0.2, Vector3(0.42, 0.5, 0.05), red, cb, L["plain"])
+				bld.add_box(cp + Vector3(0, 0.22, 0), Vector3(0.36, 0.44, 0.36), Color(0.25, 0.25, 0.27), cb, L["metal"], 1.0)
+			boxes.append([o + Vector3(0, 0.4, 0), Vector3(1.6, 0.8, 1.6), 0.0])
+		"kiosk_hut":
+			# kiosco del patio: base de mampostería, vidrio y techito a cuatro aguas de tejas
+			var kb := Color(0.88, 0.86, 0.82)
+			bld.add_box(o + Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 2.2), kb, bs, L["plaster"], 2.0)
+			bld.add_box(o + Vector3(0, 1.6, 0), Vector3(2.1, 1.2, 2.1), Color(0.35, 0.4, 0.45), bs, Meshes.layer("glass"), 2.0)
+			var r := 1.6
+			var apex := o + Vector3(0, 3.2, 0)
+			for k in 4:
+				var a0 := TAU * k / 4.0 + PI * 0.25
+				var a1 := TAU * (k + 1) / 4.0 + PI * 0.25
+				var p0 := o + bs * Vector3(cos(a0) * r, 2.2, sin(a0) * r)
+				var p1 := o + bs * Vector3(cos(a1) * r, 2.2, sin(a1) * r)
+				var nn := (p1 - p0).cross(apex - p0).normalized()
+				if nn.y < 0:
+					nn = -nn
+				bld.add_tri(p0, p1, apex, nn, Color(0.85, 0.75, 0.7), L["roof_tiles"], 1.0)
+			boxes.append([o + Vector3(0, 1.1, 0), Vector3(2.2, 2.2, 2.2), atan2(-fwd.y, fwd.x)])
 		"bench":
 			var cc := Color(0.8, 0.79, 0.76)
 			bld.add_box(o + Vector3(0, 0.42, 0), Vector3(1.8, 0.12, 0.5), cc, bs * Basis(Vector3.UP, PI * 0.5), L["concrete"], 1.0)

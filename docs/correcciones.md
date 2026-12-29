@@ -21,3 +21,21 @@ Archivo: `data/corrections/<zona>/corrections.json`. Ningún script lo escribe; 
 - Las claves que empiezan con `_` son comentarios; ahí va la fuente de cada medida.
 
 Después de editar: `python tools/osm/build.py --zone <zona>` y volver a exportar.
+
+## `comercios.json` — frentes de comercios relevados
+
+Cada elemento de `"edificios"` ocupa el tramo `s0` (sur) → `s1` (norte) de la línea de edificación (`linea_m`, en metros al oeste del eje del predio) y tiene estos campos:
+
+- `fondo`, `h`, `plantas`;
+- `pared` (color hex) y `material`: `revoque`, `ladrillo`, `chapa`, `panel` o `madera`;
+- opcionales: `remate` (`cornisa`, `ornamento` o `esquina_curva`), `arriba` (`cinta`, `ventanas`, `balcon` o `listones`), `franja`, `letras`, `lona`, `alero_tejas`, `murito`, `baranda_techo`, `techo_verde`, `puente`, `escalones`, `patio`, `dudoso` y `nota`.
+
+`locales` reparte el frente en proporción a cada `w`. Cada local tiene un `frente` (`vidriera`, `vidriera_oscura`, `puerta_vidrio`, `cortina`, `reja`, `puerta`, `arco`, `casa`, `ventanas`, `pared` o `patio`) y, opcionalmente:
+
+- `cartel`: un diccionario con `t`, `bg`, `fg`, `chico` y `alto`;
+- `cartel_sin_texto`;
+- `toldo`: un color, o `{c, rayas}` para un toldo a rayas;
+- `cruz`, `escalones` y `pared`.
+
+`reemplaza_osm` lista los rasgos de OSM que el frente reemplaza, para que no queden duplicados. Para revisar el resultado, el plano se genera con `python tools/osm/plano_comercios.py --zone polideportivo`.
+

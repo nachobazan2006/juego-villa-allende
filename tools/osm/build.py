@@ -23,6 +23,7 @@ import buildings as bmod  # noqa: E402
 import cells as cmod  # noqa: E402
 import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
+import comercios as com  # noqa: E402
 import streets  # noqa: E402
 import osm  # noqa: E402
 import roads  # noqa: E402
@@ -48,6 +49,12 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     # los hitos ven los rasgos OSM antes de las correcciones: pueden reusar la forma de uno quitado
     lm = lmk.resolve(lm_spec, all_feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": [], "places": []}
 
+    com_spec = com.load(root / "data" / "corrections" / zone_id / "comercios.json")
+    cm = com.resolve(com_spec, all_feats) if com_spec else {"buildings": [], "props": [], "trees": [], "zone": box(0, 0, 0, 0),
+                                                            "replaces": set()}
+    # los comercios relevados reemplazan a los nodos/edificios OSM de esa franja (no se duplican)
+    feats = [f for f in feats if f.osm_id not in cm["replaces"]]
+
     surfaces = roads.build_surfaces(feats)
     graph = roads.build_graph(feats, half)
     junctions = roads.junction_points(feats)
@@ -67,7 +74,8 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     surfaces["road"] = surfaces["road"].difference(road_marks)
 
     blds = cor.apply_to_buildings(bmod.osm_buildings(feats, types), corr, proj)
-    no_fill = unary_union([ground["_no_fill"]] + islands + cor.no_fill_polys(corr, proj))
+    no_fill = unary_union([ground["_no_fill"]] + islands + cor.no_fill_polys(corr, proj) + [cm["zone"]])
+    blds = [b for b in blds if not b["poly"].intersects(cm["zone"])] + cm["buildings"]
     blds += lm["places"]
     blds += bmod.shops_from_pois(feats, surfaces["road"], blds, unary_union([paved, no_fill]))
     # estacionamientos: cajones pintados y autos estacionados
@@ -102,7 +110,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     trees += bmod.scatter_trees([], [yards], unary_union([footprint, paved.buffer(1.0), lm_paved]), zone["seed"] + 1, 24.0)
     jz = unary_union([Point(p).buffer(9.0) for p in junctions]) if junctions else box(0, 0, 0, 0)
     trees += streets.street_trees(feats, unary_union([surfaces["road"].buffer(0.6), footprint, jz]), half)
-    trees += lm["trees"]
+    trees += lm["trees"] + cm["trees"]
     signs = streets.corner_signs(feats, surfaces["road"], half)
     tree_pts = unary_union([Point(t[0], t[1]).buffer(2.0) for t in trees])
     trees += streets.street_lamps(feats, unary_union([surfaces["road"].buffer(0.2), footprint, jz, tree_pts]), half)
@@ -123,7 +131,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     cell_list = []
     cell_dicts = []
     for i, j, cbox in cmod.cell_grid(zone["size_m"], zone["cell_m"]):
-        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"] + parked, signs, fences, half)
+        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"] + cm["props"] + parked, signs, fences, half)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
