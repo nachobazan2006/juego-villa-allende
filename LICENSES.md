@@ -12,3 +12,6 @@
 | Herramientas (no se distribuyen con el juego) | Python 3.12, shapely 2.2 (BSD-3), pytest 9 (MIT), Pillow (MIT-CMU) | — | Sólo para preparar el mapa y las texturas. |
 
 No se usan tiles, APIs pagas ni datos de Google.
+
+## Referencias visuales (no incluidas)
+- Capturas de Google Street View, fotos/videos del usuario y un video público de YouTube sobre el Polideportivo: usados sólo para ubicar y modelar a mano. Ninguna imagen ni cuadro entra al juego ni al repositorio.

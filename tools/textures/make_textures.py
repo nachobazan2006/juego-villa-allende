@@ -262,11 +262,27 @@ def mural():
     return noise(im, 6, 1)
 
 
+def blossom():
+    """Copa de jacarandá en flor: lila con manchas más oscuras y algo de verde."""
+    im = base((160, 130, 215))
+    px = im.load()
+    for y in range(S):
+        for x in range(S):
+            r = rng.random()
+            if r < 0.3:
+                px[x, y] = (115, 90, 175, 255)
+            elif r < 0.38:
+                px[x, y] = (90, 120, 70, 255)
+            elif r < 0.45:
+                px[x, y] = (195, 170, 235, 255)
+    return im
+
+
 LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfront", shopfront), ("door", door),
           ("brick", brick), ("roof_tiles", roof_tiles), ("roof_flat", roof_flat), ("asphalt", asphalt),
           ("pavers", pavers), ("grass", grass), ("dirt", dirt), ("concrete", concrete), ("rubber", rubber),
           ("bark", bark), ("leaves", leaves), ("metal", metal), ("water", water), ("garage", garage),
-          ("reja", reja), ("palm_leaf", palm_leaf), ("mural", mural)]
+          ("reja", reja), ("palm_leaf", palm_leaf), ("mural", mural), ("blossom", blossom)]
 
 
 def main() -> None:

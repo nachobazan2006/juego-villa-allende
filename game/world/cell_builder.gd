@@ -25,7 +25,7 @@ class Styles:
 			s.bstyle[st.kind] = {"walls": st.wall_colors, "roofs": st.roof_colors, "gable": st.gable_height if st.gable else 0.0,
 				"brick": st.brick_ratio, "shopfront": st.shopfront, "parapet": st.parapet}
 		for n: String in ["plain", "plaster", "window", "shopfront", "door", "brick", "roof_tiles", "roof_flat", "asphalt",
-				"pavers", "grass", "dirt", "concrete", "rubber", "bark", "leaves", "metal", "water", "garage", "reja", "palm_leaf", "mural"]:
+				"pavers", "grass", "dirt", "concrete", "rubber", "bark", "leaves", "metal", "water", "garage", "reja", "palm_leaf", "mural", "blossom"]:
 			s.L[n] = Meshes.layer(n)
 		return s
 

@@ -109,19 +109,33 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			# cancha de bochas: piso de tierra compactada hundido a la vista, bordes de cemento y cabeceras en rampa
 			var ln := float(p.get("len", 22.0))
 			var wd := float(p.get("wid", 4.5))
-			var cc := Color(0.82, 0.81, 0.78)
-			bld.add_box(o + Vector3(0, 0.02, 0), Vector3(wd, 0.04, ln), Color(0.62, 0.6, 0.58), bs, L["dirt"], 1.5)
+			var cc := Color(0.88, 0.88, 0.86)
+			bld.add_box(o + Vector3(0, 0.02, 0), Vector3(wd, 0.04, ln), Color(0.42, 0.42, 0.44), bs, L["asphalt"], 1.0)
+			for k in 5:
+				var zz := -ln * 0.5 + ln * float(k + 1) / 6.0
+				bld.add_box(o + bs * Vector3(0, 0.045, zz), Vector3(wd, 0.01, 0.06), Color(0.95, 0.95, 0.95), bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 0.45, -ln * 0.5 + 0.08), Vector3(wd, 0.9, 0.12), Color(0.6, 0.42, 0.28), bs, L["bark"], 1.0)
 			for sx: float in [-1.0, 1.0]:
-				bld.add_box(o + bs * Vector3(sx * (wd * 0.5 + 0.2), 0.25, 0), Vector3(0.4, 0.5, ln), cc, bs, L["concrete"], 1.5)
-				boxes.append([o + bs * Vector3(sx * (wd * 0.5 + 0.2), 0.25, 0), Vector3(0.4, 0.5, ln), atan2(-fwd.y, fwd.x)])
+				# lateral en bisel: cara inclinada hacia la cancha + tapa
+				var a0 := o + bs * Vector3(sx * wd * 0.5, 0.04, -ln * 0.5)
+				var a1 := o + bs * Vector3(sx * wd * 0.5, 0.04, ln * 0.5)
+				var b0 := o + bs * Vector3(sx * (wd * 0.5 + 0.5), 0.55, -ln * 0.5)
+				var b1 := o + bs * Vector3(sx * (wd * 0.5 + 0.5), 0.55, ln * 0.5)
+				var nn := (bs * Vector3(-sx * 0.5, 0.5, 0)).normalized()
+				bld.add_quad(a0, a1, b1, b0, nn, cc, L["concrete"])
+				bld.add_quad(b0, b1, a1, a0, nn, cc, L["concrete"])
+				bld.add_box(o + bs * Vector3(sx * (wd * 0.5 + 0.7), 0.28, 0), Vector3(0.4, 0.56, ln), cc, bs, L["concrete"], 1.5)
+				boxes.append([o + bs * Vector3(sx * (wd * 0.5 + 0.5), 0.28, 0), Vector3(0.8, 0.56, ln), atan2(-fwd.y, fwd.x)])
+				if sx < 0:
+					continue  # la punta norte tiene tabla de madera
 				# cabecera inclinada (como en la foto)
 				var e0 := o + bs * Vector3(-wd * 0.5 - 0.4, 0.0, sx * ln * 0.5)
 				var e1 := o + bs * Vector3(wd * 0.5 + 0.4, 0.0, sx * ln * 0.5)
 				var e2 := o + bs * Vector3(wd * 0.5 + 0.4, 1.0, sx * (ln * 0.5 + 1.6))
 				var e3 := o + bs * Vector3(-wd * 0.5 - 0.4, 1.0, sx * (ln * 0.5 + 1.6))
-				var nn := (bs * Vector3(0, 1.6, -sx * 1.0)).normalized()
-				bld.add_quad(e0, e1, e2, e3, nn, cc, L["concrete"])
-				bld.add_quad(e3, e2, e1, e0, nn, cc, L["concrete"])
+				var nr := (bs * Vector3(0, 1.6, -sx * 1.0)).normalized()
+				bld.add_quad(e0, e1, e2, e3, nr, cc, L["concrete"])
+				bld.add_quad(e3, e2, e1, e0, nr, cc, L["concrete"])
 				bld.add_box(o + bs * Vector3(0, 0.5, sx * (ln * 0.5 + 1.75)), Vector3(wd + 0.8, 1.0, 0.3), cc, bs, L["concrete"], 1.5)
 		"old_station":
 			# vieja estación: largo bajo, una punta con salón vidriado de hierro negro, el resto blanco y ladrillo,
@@ -143,14 +157,46 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 					bld.add_box(o + bs * Vector3(sx * dp * 0.5, yy, -ln * 0.5 + gl * 0.5), Vector3(0.08, 0.08, gl), blk, bs, L["metal"], 1.0)
 			# resto: mitad blanco, mitad ladrillo
 			var rest := ln - gl
-			var wl := rest * 0.45
-			bld.add_box(o + bs * Vector3(0, wh * 0.5, -ln * 0.5 + gl + wl * 0.5), Vector3(dp, wh, wl), Color(0.95, 0.94, 0.92), bs, L["plaster"], 2.0)
-			bld.add_box(o + bs * Vector3(0, wh * 0.5, -ln * 0.5 + gl + wl + (rest - wl) * 0.5), Vector3(dp, wh, rest - wl), Color(0.9, 0.62, 0.5), bs, L["brick"], 2.0)
+			var wl := rest * 0.0
+			bld.add_box(o + bs * Vector3(0, wh * 0.5, -ln * 0.5 + gl + rest * 0.5), Vector3(dp, wh, rest), Color(0.7, 0.52, 0.46), bs, L["brick"], 2.0)
+			bld.add_box(o + bs * Vector3(0, wh - 0.15, -ln * 0.5 + gl + rest * 0.5), Vector3(dp + 0.08, 0.3, rest + 0.08), Color(0.95, 0.95, 0.93), bs, L["plain"])
+			# galería hacia el parque (oeste): alero sobre columnas finas
+			var pz0 := -ln * 0.5 + gl
+			var pdep := 2.6
+			var ph := 3.0
+			bld.add_box(o + bs * Vector3(-dp * 0.5 - pdep * 0.5, ph, pz0 + rest * 0.5), Vector3(pdep, 0.12, rest), Color(0.9, 0.9, 0.88), bs * Basis(Vector3.FORWARD, 0.08), L["roof_flat"], 1.0)
+			var ncol := int(rest / 3.0)
+			for k in ncol + 1:
+				var zz := pz0 + rest * float(k) / float(ncol)
+				bld.add_box(o + bs * Vector3(-dp * 0.5 - pdep + 0.15, ph * 0.5, zz), Vector3(0.14, ph, 0.14), Color(0.92, 0.92, 0.9), bs, L["plain"])
+			bld.add_box(o + bs * Vector3(-dp * 0.5 - pdep * 0.5, 0.06, pz0 + rest * 0.5), Vector3(pdep, 0.12, rest), Color(0.8, 0.79, 0.76), bs, L["concrete"], 1.0)
+			# casita blanca a dos aguas en la punta sur, con puerta verde y aire acondicionado
+			var hc := o + bs * Vector3(0, 0, ln * 0.5 + 3.2)
+			bld.add_box(hc + Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 6.0), Color(0.96, 0.96, 0.95), bs, L["plaster"], 2.0)
+			var hn := bs * Vector3(0, 0, 1)
+			bld.add_box(hc + bs * Vector3(0.8, 1.05, 3.02), Vector3(1.0, 2.1, 0.04), Color(0.2, 0.5, 0.35), bs, L["plain"])
+			bld.add_box(hc + bs * Vector3(-1.6, 1.8, 3.02), Vector3(0.9, 0.9, 0.04), Color(0.25, 0.25, 0.27), bs, L["plain"])
+			bld.add_box(hc + bs * Vector3(2.2, 2.5, 3.2), Vector3(0.8, 0.5, 0.35), Color(0.92, 0.92, 0.92), bs, L["metal"], 1.0)
+			for sx: float in [-1.0, 1.0]:
+				var e0 := hc + bs * Vector3(sx * 3.4, 2.9, -3.3)
+				var e1 := hc + bs * Vector3(sx * 3.4, 2.9, 3.3)
+				var r0 := hc + bs * Vector3(0, 4.1, -3.3)
+				var r1 := hc + bs * Vector3(0, 4.1, 3.3)
+				var n2 := (bs * Vector3(sx * 1.2, 3.4, 0)).normalized()
+				bld.add_quad(e0, e1, r1, r0, n2, Color(0.95, 0.95, 0.94), L["roof_flat"])
+				bld.add_quad(r0, r1, e1, e0, n2, Color(0.95, 0.95, 0.94), L["roof_flat"])
+			for sz: float in [-1.0, 1.0]:
+				var g0 := hc + bs * Vector3(-3.0, 3.0, sz * 3.0)
+				var g1 := hc + bs * Vector3(3.0, 3.0, sz * 3.0)
+				var ga := hc + bs * Vector3(0, 4.0, sz * 3.0)
+				bld.add_tri(g0, g1, ga, hn * sz, Color(0.96, 0.96, 0.95), L["plain"])
+				bld.add_tri(ga, g1, g0, -hn * sz, Color(0.96, 0.96, 0.95), L["plain"])
+			boxes.append([hc + Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 6.0), atan2(-fwd.y, fwd.x)])
 			for sx: float in [-1.0, 1.0]:
 				for k in 3:
 					var zz := -ln * 0.5 + gl + wl + (rest - wl) * (float(k) + 0.5) / 3.0
 					bld.add_box(o + bs * Vector3(sx * (dp * 0.5 + 0.02), 1.6, zz), Vector3(0.04, 1.6, 0.9), Color(0.2, 0.2, 0.22), bs, L["plain"])
-				bld.add_box(o + bs * Vector3(sx * (dp * 0.5 + 0.02), 1.05, -ln * 0.5 + gl + wl * 0.5), Vector3(0.04, 2.1, 1.1), Color(0.25, 0.25, 0.27), bs, L["plain"])
+				bld.add_box(o + bs * Vector3(sx * (dp * 0.5 + 0.02), 1.05, -ln * 0.5 + gl + rest * 0.1), Vector3(0.04, 2.1, 1.1), Color(0.3, 0.22, 0.16), bs, L["plain"])
 			# techo blanco a dos aguas (cumbrera a lo largo), alero 0,8
 			var ex := dp * 0.5 + 0.8
 			var ez := ln * 0.5 + 0.4
@@ -186,6 +232,137 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			var sideE := bs * Vector3(1, 0, 0)
 			labels.append({"pos": sp + Vector3(0, 1.45, 0) + sideE * 0.05, "basis": CellBuilder.basis_to(Vector2(sideE.x, sideE.z)),
 				"text": "ESTACIÓN", "size": 40, "px": 0.007, "color": Color(0.15, 0.15, 0.15)})
+		"railing":
+			# baranda de caño gris sobre la vereda (reja recortada + pasamanos)
+			var rr2: Array = p["ring"]
+			for k in rr2.size() - 1:
+				var a: Array = rr2[k]
+				var b2: Array = rr2[k + 1]
+				var pa2 := Vector2(float(a[0]), float(a[1])) * m
+				var pb2 := Vector2(float(b2[0]), float(b2[1])) * m
+				var dd := pb2 - pa2
+				var nseg := maxi(1, int(dd.length() / 2.5))
+				for j in nseg:
+					var q0 := pa2 + dd * (float(j) / nseg)
+					var q1 := pa2 + dd * (float(j + 1) / nseg)
+					var v0 := Vector3(q0.x, y, q0.y)
+					var v1 := Vector3(q1.x, y, q1.y)
+					var nn := Vector3(-dd.y, 0, dd.x).normalized()
+					cut.add_quad_uv(v0, v1, v1 + Vector3.UP * 1.0, v0 + Vector3.UP * 1.0, nn, Color(0.55, 0.57, 0.6), L["reja"],
+						0.0, v0.distance_to(v1), 0.0, 1.0)
+					bld.add_box(v0 + Vector3.UP * 0.55, Vector3(0.07, 1.1, 0.07), Color(0.5, 0.52, 0.55), Basis.IDENTITY, L["metal"], 1.0)
+				var mid := (pa2 + pb2) * 0.5
+				bld.add_box(Vector3(mid.x, y + 1.05, mid.y), Vector3(dd.length(), 0.06, 0.06), Color(0.5, 0.52, 0.55),
+					Basis(Vector3.UP, atan2(-dd.y, dd.x)), L["metal"], 1.0)
+				boxes.append([Vector3(mid.x, y + 0.55, mid.y), Vector3(dd.length(), 1.1, 0.12), atan2(-dd.y, dd.x)])
+		"volley_net":
+			var wn := float(p.get("width", 10.0))
+			for sx: float in [-1.0, 1.0]:
+				bld.add_box(o + bs * Vector3(sx * wn * 0.5, 1.2, 0), Vector3(0.1, 2.4, 0.1), Color(0.9, 0.9, 0.9), bs, L["metal"], 1.0)
+			var n0 := o + bs * Vector3(-wn * 0.5, 1.5, 0)
+			var n1 := o + bs * Vector3(wn * 0.5, 1.5, 0)
+			cut.add_quad_uv(n0, n1, n1 + Vector3.UP * 0.9, n0 + Vector3.UP * 0.9, bs * Vector3(0, 0, 1), Color(0.2, 0.2, 0.22), L["reja"],
+				0.0, wn * 2.0, 0.0, 1.8)
+			bld.add_box(o + bs * Vector3(0, 2.4, 0), Vector3(wn, 0.05, 0.03), Color(0.95, 0.95, 0.95), bs, L["plain"])
+		"tube_rail":
+			# baranda baja de caño (dos tubos) como la del borde de la cancha de tierra
+			var rr3: Array = p["ring"]
+			for k in rr3.size() - 1:
+				var a: Array = rr3[k]
+				var b2: Array = rr3[k + 1]
+				var pa2 := Vector2(float(a[0]), float(a[1])) * m
+				var pb2 := Vector2(float(b2[0]), float(b2[1])) * m
+				var dd := pb2 - pa2
+				var mid := (pa2 + pb2) * 0.5
+				var rb2 := Basis(Vector3.UP, atan2(-dd.y, dd.x))
+				for yy: float in [0.5, 0.9]:
+					bld.add_box(Vector3(mid.x, y + yy, mid.y), Vector3(dd.length(), 0.07, 0.07), Color(0.45, 0.48, 0.5), rb2, L["metal"], 1.0)
+				var np := maxi(1, int(dd.length() / 3.0))
+				for j in np + 1:
+					var q := pa2 + dd * (float(j) / np)
+					bld.add_box(Vector3(q.x, y + 0.47, q.y), Vector3(0.1, 0.94, 0.1), Color(0.45, 0.48, 0.5), Basis.IDENTITY, L["metal"], 1.0)
+		"court_lines":
+			# líneas de color de la cancha multiuso (rojo y azul), sobre las blancas
+			var red := Color(0.8, 0.2, 0.18)
+			var blu := Color(0.25, 0.45, 0.85)
+			var lw := 0.08
+			for sx: float in [-1.0, 1.0]:
+				bld.add_box(o + bs * Vector3(sx * 4.5, 0.025, 0), Vector3(lw, 0.02, 18.0), red, bs, L["plain"])
+				bld.add_box(o + bs * Vector3(0, 0.025, sx * 9.0), Vector3(9.0, 0.02, lw), red, bs, L["plain"])
+				bld.add_box(o + bs * Vector3(sx * 2.4, 0.025, sx * 10.5), Vector3(lw, 0.02, 4.0), blu, bs, L["plain"])
+				bld.add_box(o + bs * Vector3(-sx * 2.4, 0.025, sx * 10.5), Vector3(lw, 0.02, 4.0), blu, bs, L["plain"])
+		"calisthenics":
+			# barras de ejercicio sobre ripio, rodeadas de pircas bajas (piedra)
+			var gr := Color(0.38, 0.4, 0.42)
+			var stone := Color(0.78, 0.74, 0.68)
+			for k in 7:
+				var a0 := PI * 0.15 + PI * 0.7 * float(k) / 7.0
+				var a1 := PI * 0.15 + PI * 0.7 * float(k + 1) / 7.0
+				for sx: float in [-1.0, 1.0]:
+					var q0 := o + bs * Vector3(cos(a0) * 6.5 * sx, 0, sin(a0) * 4.5 - 1.0)
+					var q1 := o + bs * Vector3(cos(a1) * 6.5 * sx, 0, sin(a1) * 4.5 - 1.0)
+					var dd := q1 - q0
+					bld.add_box((q0 + q1) * 0.5 + Vector3.UP * 0.25, Vector3(dd.length() + 0.2, 0.5, 0.5), stone,
+						Basis(Vector3.UP, atan2(-dd.z, dd.x)), L["concrete"], 0.7)
+			# barras altas (dominadas), paralelas y barras bajas
+			for k in 9:
+				bld.add_box(o + bs * Vector3(-0.0, 2.45, -1.0 + float(k) * 0.45 - 0.8), Vector3(0.95, 0.05, 0.05), gr, bs, L["metal"], 1.0)
+			for sx: float in [-0.5, 0.5]:
+				bld.add_box(o + bs * Vector3(sx, 2.5, 0.0), Vector3(0.06, 0.06, 4.2), gr, bs, L["metal"], 1.0)
+				for sz: float in [-2.0, 2.0]:
+					bld.add_box(o + bs * Vector3(sx, 1.25, sz), Vector3(0.09, 2.5, 0.09), gr, bs, L["metal"], 1.0)
+			for bx: float in [-3.5, 3.5]:
+				for sz: float in [-0.9, 0.9]:
+					bld.add_box(o + bs * Vector3(bx + sz, 1.25, 0.5), Vector3(0.09, 2.5, 0.09), gr, bs, L["metal"], 1.0)
+				bld.add_box(o + bs * Vector3(bx, 2.45, 0.5), Vector3(1.9, 0.06, 0.06), gr, bs, L["metal"], 1.0)
+			for sx: float in [-0.3, 0.3]:
+				for sz: float in [-1.0, 1.0]:
+					bld.add_box(o + bs * Vector3(-5.0 + sx, 0.6, -1.5 + sz), Vector3(0.08, 1.2, 0.08), gr, bs, L["metal"], 1.0)
+				bld.add_box(o + bs * Vector3(-5.0 + sx, 1.18, -1.5), Vector3(0.06, 0.06, 2.1), gr, bs, L["metal"], 1.0)
+			for sz: float in [-1.0, 1.0]:
+				bld.add_box(o + bs * Vector3(5.0, 0.45, -1.5 + sz), Vector3(0.08, 0.9, 0.08), gr, bs, L["metal"], 1.0)
+			bld.add_box(o + bs * Vector3(5.0, 0.88, -1.5), Vector3(0.06, 0.06, 2.1), gr, bs, L["metal"], 1.0)
+		"pergola":
+			# pérgola blanca: dos filas de columnas y vigas
+			var ln := float(p.get("len", 8.0))
+			var cw := Color(0.95, 0.95, 0.93)
+			var n := int(ln / 2.0) + 1
+			for k in n:
+				var zz := -ln * 0.5 + ln * float(k) / float(n - 1)
+				for sx: float in [-1.2, 1.2]:
+					bld.add_box(o + bs * Vector3(sx, 1.3, zz), Vector3(0.3, 2.6, 0.3), cw, bs, L["plaster"], 1.0)
+				bld.add_box(o + bs * Vector3(0, 2.7, zz), Vector3(3.0, 0.2, 0.18), cw, bs, L["plain"])
+			for sx: float in [-1.2, 1.2]:
+				bld.add_box(o + bs * Vector3(sx, 2.85, 0), Vector3(0.2, 0.2, ln + 0.6), cw, bs, L["plain"])
+		"planting":
+			# matas ornamentales (pastos altos y arbustos redondos) repartidas en un rectángulo, con semilla fija
+			var ln := float(p.get("len", 10.0))
+			var wd := float(p.get("wid", 10.0))
+			var cnt := int(p.get("count", 20))
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(p.get("seed", 7))
+			for k in cnt:
+				var c := o + bs * Vector3(rng.randf_range(-wd, wd) * 0.5, 0, rng.randf_range(-ln, ln) * 0.5)
+				if rng.randf() < 0.5:
+					# pasto alto (cortadera): cono pajizo
+					var r := rng.randf_range(0.4, 0.7)
+					bld.add_cylinder(c, r, 0.1, 6, Color(0.8, 0.78, 0.6), L["leaves"], Color(0.85, 0.82, 0.62))
+					for e in 6:
+						var a0 := TAU * e / 6.0
+						var a1 := TAU * (e + 1) / 6.0
+						var p0 := c + Vector3(cos(a0) * r, 0.1, sin(a0) * r)
+						var p1 := c + Vector3(cos(a1) * r, 0.1, sin(a1) * r)
+						var tip := c + Vector3(0, r * 2.4, 0)
+						var nn := (p1 - p0).cross(tip - p0).normalized()
+						if nn.y < 0:
+							nn = -nn
+						bld.add_tri(p0, p1, tip, nn, Color(0.9, 0.88, 0.62), L["leaves"])
+				else:
+					var r := rng.randf_range(0.5, 0.9)
+					bld.add_cylinder(c, r, r * 1.2, 6, Color(0.55, 0.75, 0.45), L["leaves"], Color(0.6, 0.8, 0.5))
+		"bin":
+			bld.add_box(o + Vector3(0, 0.6, 0), Vector3(0.08, 1.2, 0.08), Color(0.12, 0.12, 0.12), bs, L["metal"], 1.0)
+			bld.add_cylinder(o + bs * Vector3(0, 0.45, 0.22), 0.24, 0.65, 8, Color(0.92, 0.85, 0.2), L["plain"], Color(0.15, 0.15, 0.15))
 		"paint_ring":
 			var rr: Array = p["ring"]
 			var pc := Color(0.95, 0.8, 0.2) if bool(p.get("yellow", false)) else Color(0.95, 0.95, 0.92)
@@ -281,7 +458,8 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 						atan2(-(q1 - q0).z, (q1 - q0).x)])
 				# casilla de la calesita, afuera de la reja
 				var bp := o + bs * Vector3(fr + 1.6, 0, 1.5)
-				bld.add_box(bp + Vector3(0, 1.1, 0), Vector3(2.0, 2.2, 1.6), Color(0.55, 0.75, 0.62), bs, L["plaster"], 1.0)
+				bld.add_box(bp + Vector3(0, 1.25, 0), Vector3(2.4, 2.5, 2.2), Color(0.62, 0.82, 0.78), bs, L["mural"], 0.8)
+				bld.add_box(o + bs * Vector3(fr + 1.4, 1.0, -3.5), Vector3(1.4, 2.0, 0.8), Color(0.3, 0.31, 0.33), bs, L["metal"], 1.0)
 				boxes.append([bp + Vector3(0, 1.1, 0), Vector3(2.0, 2.2, 1.6), atan2(-fwd.y, fwd.x)])
 			else:
 				boxes.append([o + Vector3(0, 1.5, 0), Vector3(r * 1.6, 3.0, r * 1.6), 0.0])
@@ -356,6 +534,13 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 					_wall(bld, pa2, pa2 + dir * (len - g) * 0.5, y, h, L, brk)
 					s0 = (len + g) * 0.5
 				_wall(bld, pa2 + dir * s0, pa2 + dir * s1, y, h, L, brk)
+				if bool(p.get("rail", false)):
+					var midr := (pa2 + pb2) * 0.5
+					var v0 := Vector3(pa2.x, y + h, pa2.y)
+					var v1 := Vector3(pb2.x, y + h, pb2.y)
+					cut.add_quad_uv(v0, v1, v1 + Vector3.UP * 0.9, v0 + Vector3.UP * 0.9, Vector3(-dir.y, 0, dir.x), Color(0.55, 0.57, 0.6), L["reja"],
+						0.0, len, 0.0, 1.0)
+					bld.add_box(Vector3(midr.x, y + h + 0.88, midr.y), Vector3(len, 0.06, 0.06), Color(0.5, 0.52, 0.55), Basis(Vector3.UP, atan2(-dir.y, dir.x)), L["metal"], 1.0)
 				if brk:
 					var mid3 := (pa2 + dir * s0 + pb2) * 0.5
 					boxes.append([Vector3(mid3.x, y + h * 0.5, mid3.y), Vector3(s1 - s0, h, 0.3), atan2(-dir.y, dir.x)])

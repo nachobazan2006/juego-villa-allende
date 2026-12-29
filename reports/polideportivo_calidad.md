@@ -36,15 +36,15 @@
 - water: 0.00 ha
 - rubber: 0.11 ha
 - concrete: 0.15 ha
-- dirt: 0.45 ha
-- gravel: 0.03 ha
-- plaza: 0.01 ha
+- dirt: 0.38 ha
+- gravel: 0.04 ha
+- plaza: 0.02 ha
 - walkway: 0.20 ha
 - pitch: 0.00 ha
 - parking: 0.20 ha
 - forest: 0.00 ha
-- green: 1.20 ha
-- Árboles (OSM + dispersos): 903
+- green: 1.23 ha
+- Árboles (OSM + dispersos): 909
 
 ## Evaluación
 

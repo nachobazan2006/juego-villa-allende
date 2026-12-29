@@ -183,8 +183,8 @@ class Builder:
 
 
 ## Copa low-poly (doble pirámide de 'sides' lados) con textura de hojas.
-static func _crown(b: Builder, bot: Vector3, mid_y: float, top: Vector3, r: float, sides: int, col: Color) -> void:
-	var lay := layer("leaves")
+static func _crown(b: Builder, bot: Vector3, mid_y: float, top: Vector3, r: float, sides: int, col: Color, lay_name := "leaves") -> void:
+	var lay := layer(lay_name)
 	var y1 := lerpf(bot.y, mid_y, 0.55)
 	var y2 := lerpf(mid_y, top.y, 0.5)
 	var r1: Array[Vector3] = []
@@ -234,6 +234,11 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 	b.add_cylinder(Vector3.ZERO, 0.16, 2.2, 5, Color.WHITE, bark)
 	_crown(b, Vector3(0, 1.9, 0), 3.4, Vector3(0, 5.2, 0), 2.0, 6, Color(1.0, 1.0, 0.8))
 	out["street"] = b.to_mesh()
+	# jacarandá en flor: tronco torcido corto y copa ancha y chata, lila
+	b = Builder.new()
+	b.add_cylinder(Vector3.ZERO, 0.2, 2.8, 5, Color(0.9, 0.85, 0.8), bark)
+	_crown(b, Vector3(0, 2.4, 0), 4.6, Vector3(0, 6.6, 0), 3.4, 7, Color.WHITE, "blossom")
+	out["jacaranda"] = b.to_mesh()
 	b = Builder.new()
 	b.add_cylinder(Vector3.ZERO, 0.3, 7.0, 5, Color(1.1, 1.05, 1.0), bark)
 	_crown(b, Vector3(0, 5.0, 0), 10.0, Vector3(0, 15.5, 0), 3.0, 6, Color(0.75, 0.9, 0.8))

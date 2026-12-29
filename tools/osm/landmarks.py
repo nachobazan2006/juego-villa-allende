@@ -121,6 +121,18 @@ def resolve(spec: dict, features) -> dict:
                     piece = substring(ring, a, b)
                     cs = [[round(c[0], 2), round(c[1], 2)] for c in piece.coords]
                     out["props"].append({"type": "low_wall", "pos": cs[0], "ring": cs, "h": it["wall"], "gap": 0.0, "brick": True})
+            if it.get("terrace"):
+                # muro de contención de ladrillo que sigue la curva norte de la pista (terraza de pasto del cartel arriba)
+                tr = it["terrace"]
+                arc = outer.buffer(tr.get("off", 4.0), quad_segs=8).exterior
+                cut_s = it["s0"] + (hw + tr.get("off", 4.0)) / fr.length
+                north = fr.rect(cut_s / 2 - 0.05, 0.0, (cut_s + 0.1) * fr.length, fr.width * 3)
+                part = arc.intersection(north)
+                for piece in getattr(part, "geoms", [part]):
+                    if piece.length < 2:
+                        continue
+                    cs = [[round(c[0], 2), round(c[1], 2)] for c in piece.coords]
+                    out["props"].append({"type": "low_wall", "pos": cs[0], "ring": cs, "h": tr.get("h", 0.9), "gap": 0.0, "brick": True})
         elif ty == "paint_oval":
             base = _rounded(fr, it["s"], it.get("t", 0.0), it["len"], it["wid"], it["wid"] / 2 - 0.01)
             for k, ln_spec in enumerate(it.get("lines", [{"off": 0.0, "yellow": True}])):
@@ -139,7 +151,17 @@ def resolve(spec: dict, features) -> dict:
             b = fr.at(it["s1"], it["t1"])
             out["props"].append({"type": "low_wall", "pos": [round(a[0], 2), round(a[1], 2)],
                                  "ring": [[round(a[0], 2), round(a[1], 2)], [round(b[0], 2), round(b[1], 2)]],
-                                 "h": it.get("h", 0.6), "gap": 0.0, "brick": it.get("brick", True)})
+                                 "h": it.get("h", 0.6), "gap": 0.0, "brick": it.get("brick", True), "rail": it.get("rail", False)})
+        elif ty == "tube_rail_line":
+            a = fr.at(it["s0"], it["t0"])
+            b = fr.at(it["s1"], it["t1"])
+            out["props"].append({"type": "tube_rail", "pos": [round(a[0], 2), round(a[1], 2)],
+                                 "ring": [[round(a[0], 2), round(a[1], 2)], [round(b[0], 2), round(b[1], 2)]]})
+        elif ty == "railing_line":
+            a = fr.at(it["s0"], it["t0"])
+            b = fr.at(it["s1"], it["t1"])
+            out["props"].append({"type": "railing", "pos": [round(a[0], 2), round(a[1], 2)],
+                                 "ring": [[round(a[0], 2), round(a[1], 2)], [round(b[0], 2), round(b[1], 2)]]})
         elif ty == "track_lines":
             # pista pintada sobre el pasto: anillos concéntricos amarillo/blanco dentro del polígono OSM
             poly = polygons_of(by_id[it["osm"]].geom)[0]
@@ -150,9 +172,9 @@ def resolve(spec: dict, features) -> dict:
                 cs = [[round(c[0], 2), round(c[1], 2)] for c in inner.exterior.coords]
                 out["props"].append({"type": "paint_ring", "pos": [round(inner.centroid.x, 2), round(inner.centroid.y, 2)],
                                      "ring": cs, "yellow": k % 2 == 0})
-        elif ty in ("palm", "flood"):
+        elif ty in ("palm", "flood", "tree"):
             x, z = fr.at(it["s"], it["t"])
-            out["trees"].append((x, z, ty))
+            out["trees"].append((x, z, it.get("kind", "round") if ty == "tree" else ty))
         elif ty == "walk_loop":
             ring = area.buffer(-it["inset"]).exterior
             # recorta la parte que va de s0 a s1 (los puntos del anillo con s en rango)
