@@ -1,6 +1,11 @@
 {
   "_doc": "Correcciones manuales. Ningun script escribe este archivo. Ver docs/correcciones.md",
-  "remove": [],
+  "remove": [
+    "way/157802432"
+  ],
   "building_overrides": {},
-  "add_buildings": []
+  "add_buildings": [],
+  "_remove_notes": {
+    "way/157802432": "leisure=track al sur de la cancha de cemento: en realidad son lineas pintadas sobre el pasto (videos del usuario 2026-12-29); se dibuja desde landmarks.json como track_lines"
+  }
 }

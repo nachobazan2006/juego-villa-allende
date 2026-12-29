@@ -110,7 +110,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	var td: Variant = d["trees"]
 	if td is Dictionary:
 		for ty: String in td:
-			trees[ty] = _tree_xforms(td[ty], center, m, ty != "lamp")
+			trees[ty] = _tree_xforms(td[ty], center, m, not ty in ["lamp", "flood"])
 	return {
 		"ground": ground.arrays(), "buildings": bld.arrays() if not bld.is_empty() else [],
 		"cutout": cut.arrays() if not cut.is_empty() else [],

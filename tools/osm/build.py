@@ -42,9 +42,11 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     half = zone["size_m"] / 2
     zone_box = box(-half, -half, half, half)
 
-    feats = cor.apply_to_features(osm.parse(data, proj), corr)
+    all_feats = osm.parse(data, proj)
+    feats = cor.apply_to_features(all_feats, corr)
     lm_spec = lmk.load(root / "data" / "corrections" / zone_id / "landmarks.json")
-    lm = lmk.resolve(lm_spec, feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": [], "places": []}
+    # los hitos ven los rasgos OSM antes de las correcciones: pueden reusar la forma de uno quitado
+    lm = lmk.resolve(lm_spec, all_feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": [], "places": []}
 
     surfaces = roads.build_surfaces(feats)
     graph = roads.build_graph(feats, half)

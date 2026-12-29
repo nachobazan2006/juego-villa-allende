@@ -92,9 +92,19 @@ def resolve(spec: dict, features) -> dict:
             out["places"].append({"id": "place/" + it["name"], "kind": it.get("kind", "shop"), "h": float(it.get("h", 5.0)),
                                   "h_src": "manual", "invented": False, "poly": poly, "front": list(fdir),
                                   "name": it["name"], "tank": False})
-        elif ty == "palm":
+        elif ty == "track_lines":
+            # pista pintada sobre el pasto: anillos concéntricos amarillo/blanco dentro del polígono OSM
+            poly = polygons_of(by_id[it["osm"]].geom)[0]
+            for k in range(it.get("count", 4)):
+                inner = poly.buffer(-(0.4 + k * it.get("spacing", 1.2)), join_style="mitre")
+                if inner.is_empty or inner.geom_type != "Polygon":
+                    continue
+                cs = [[round(c[0], 2), round(c[1], 2)] for c in inner.exterior.coords]
+                out["props"].append({"type": "paint_ring", "pos": [round(inner.centroid.x, 2), round(inner.centroid.y, 2)],
+                                     "ring": cs, "yellow": k % 2 == 0})
+        elif ty in ("palm", "flood"):
             x, z = fr.at(it["s"], it["t"])
-            out["trees"].append((x, z, "palm"))
+            out["trees"].append((x, z, ty))
         elif ty == "walk_loop":
             ring = area.buffer(-it["inset"]).exterior
             # recorta la parte que va de s0 a s1 (los puntos del anillo con s en rango)
@@ -120,6 +130,7 @@ def resolve(spec: dict, features) -> dict:
             b = fr.at(it["s1"], it["t"])
             out["props"].append({"type": "steps", "a": [round(a[0], 2), round(a[1], 2)], "b": [round(b[0], 2), round(b[1], 2)],
                                  "count": it["count"], "depth": it["depth"], "rise": it["rise"],
+                                 "brick": bool(it.get("brick", False)),
                                  "toward": [round(fr.perp[0], 4), round(fr.perp[1], 4)]})
         else:
             x, z = fr.at(it["s"], it.get("t", 0.0))

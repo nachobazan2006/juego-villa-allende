@@ -268,4 +268,24 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head.arrays())
 		lm.surface_set_material(lm.get_surface_count() - 1, emissive_material(Color(1.0, 0.85, 0.6), 3.0))
 		out["lamp"] = lm
+	# Torre de luz de cancha: poste alto gris con un marco de 4 reflectores (simétrico: sirve sin rotar).
+	b = Builder.new()
+	var met2 := layer("metal")
+	var g2 := Color(0.9, 0.92, 0.95)
+	b.add_cylinder(Vector3.ZERO, 0.22, 15.0, 6, g2, met2)
+	b.add_box(Vector3(0, 15.1, 0), Vector3(2.4, 0.12, 0.12), g2, Basis.IDENTITY, met2, 1.0)
+	b.add_box(Vector3(0, 15.1, 0), Vector3(0.12, 0.12, 2.4), g2, Basis.IDENTITY, met2, 1.0)
+	var fh := Builder.new()
+	for k in 4:
+		var a := PI * 0.5 * k
+		var c := Vector3(cos(a) * 1.0, 15.45, sin(a) * 1.0)
+		var tilt := Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, -0.6)
+		b.add_box(c, Vector3(0.75, 0.6, 0.25), Color(0.75, 0.77, 0.8), tilt, met2, 1.0)
+		var face := c + Vector3(cos(a), -0.35, sin(a)) * 0.15
+		(fh if lamps else b).add_box(face, Vector3(0.6, 0.48, 0.06), Color.WHITE if lamps else Color(0.95, 0.95, 0.9), tilt)
+	var fm := b.to_mesh()
+	if lamps:
+		fm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fh.arrays())
+		fm.surface_set_material(fm.get_surface_count() - 1, emissive_material(Color(0.95, 0.97, 1.0), 2.5))
+	out["flood"] = fm
 	return out

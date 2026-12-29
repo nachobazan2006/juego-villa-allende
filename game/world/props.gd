@@ -30,10 +30,21 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			bld.add_box(o + bs * Vector3(0, h, 0), Vector3(w + 0.12, 0.12, 0.12), white, bs, L["metal"], 1.0)
 		"hoop":
 			# poste detrás del tablero, brazo y tablero blanco con aro naranja (como en la foto)
-			bld.add_box(o + bs * Vector3(0, 1.6, -1.3), Vector3(0.18, 3.2, 0.18), white, bs, L["metal"], 1.0)
-			bld.add_box(o + bs * Vector3(0, 3.1, -0.65), Vector3(0.12, 0.12, 1.3), white, bs, L["metal"], 1.0)
-			bld.add_box(o + bs * Vector3(0, 3.35, 0), Vector3(1.8, 1.05, 0.06), white, bs, L["plain"])
-			bld.add_box(o + bs * Vector3(0, 3.2, 0.04), Vector3(0.6, 0.45, 0.02), Color(0.2, 0.2, 0.2), bs, L["plain"])
+			# poste ancho calado (dos largueros con travesaños) + brazo inclinado hacia el tablero (como en los videos)
+			for sx: float in [-0.2, 0.2]:
+				bld.add_box(o + bs * Vector3(sx, 1.5, -1.7), Vector3(0.1, 3.0, 0.3), white, bs, L["plain"])
+			for yy: float in [0.4, 1.0, 1.6, 2.2, 2.8]:
+				bld.add_box(o + bs * Vector3(0, yy, -1.7), Vector3(0.4, 0.12, 0.3), white, bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 3.2, -1.1), Vector3(0.36, 0.2, 1.45), white, bs * Basis(Vector3.RIGHT, 0.5), L["plain"])
+			bld.add_box(o + bs * Vector3(0, 3.45, -0.25), Vector3(0.3, 0.16, 0.5), white, bs, L["plain"])
+			# tablero de acrílico: marco blanco y paño gris azulado claro
+			for sx: float in [-0.88, 0.88]:
+				bld.add_box(o + bs * Vector3(sx, 3.4, 0), Vector3(0.06, 1.05, 0.06), white, bs, L["plain"])
+			for yy: float in [2.9, 3.9]:
+				bld.add_box(o + bs * Vector3(0, yy, 0), Vector3(1.8, 0.06, 0.06), white, bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 3.4, 0), Vector3(1.7, 0.95, 0.02), Color(0.7, 0.76, 0.8), bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 3.2, 0.03), Vector3(0.6, 0.45, 0.02), white, bs, L["plain"])
+			boxes.append([o + bs * Vector3(0, 1.5, -1.7), Vector3(0.5, 3.0, 0.4), atan2(-fwd.y, fwd.x)])
 			var r := o + bs * Vector3(0, 3.05, 0.3)
 			for k in 4:
 				var a := TAU * k / 4.0
@@ -50,6 +61,89 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 				var b2 := CellBuilder.basis_to(dir)
 				labels.append({"pos": o + Vector3(0, h - 0.6, 0) + Vector3(dir.x, 0, dir.y) * 0.92, "basis": b2,
 					"text": txt.replace(" ", "\n"), "size": 40, "px": 0.008, "color": Color.WHITE})
+		"sports_office":
+			# planta baja blanca con lonas; planta alta vidriada con marco blanco; techo de chapa a dos aguas que vuela
+			var wd := 4.4
+			var dp := 4.0
+			bld.add_box(o + Vector3(0, 1.4, 0), Vector3(wd, 2.8, dp), Color(0.93, 0.93, 0.92), bs, L["plaster"], 2.0)
+			bld.add_box(o + Vector3(0, 2.95, 0), Vector3(wd + 0.3, 0.3, dp + 0.3), Color(0.95, 0.95, 0.95), bs, L["plain"])
+			bld.add_box(o + Vector3(0, 4.3, 0), Vector3(wd, 2.4, dp), Color(0.95, 0.95, 0.95), bs, L["plain"])
+			for k in 4:
+				var dir := fwd.rotated(PI * 0.5 * k)
+				var half := (dp if k % 2 == 0 else wd) * 0.5 + 0.02
+				var wide := (wd if k % 2 == 0 else dp) - 0.5
+				var b2 := CellBuilder.basis_to(dir)
+				bld.add_box(o + Vector3(dir.x, 0, dir.y) * half + Vector3(0, 4.3, 0), Vector3(wide, 1.8, 0.04),
+					Color(0.55, 0.65, 0.72), b2, L["window"], 1.0)
+				# lona azul con letras en planta baja (frente y lado de la pista)
+				if k < 2:
+					bld.add_box(o + Vector3(dir.x, 0, dir.y) * (half + 0.02) + Vector3(0, 2.2, 0), Vector3(wide, 0.6, 0.03),
+						Color(0.92, 0.94, 0.97), b2, L["plain"])
+					labels.append({"pos": o + Vector3(dir.x, 0, dir.y) * (half + 0.06) + Vector3(0, 2.2, 0), "basis": b2,
+						"text": str(p.get("text", "")), "size": 40, "px": 0.0075, "color": Color(0.1, 0.25, 0.6)})
+			bld.add_box(o + bs * Vector3(0, 1.05, dp * 0.5 + 0.02), Vector3(0.9, 2.1, 0.04), Color(0.3, 0.3, 0.32), bs, L["plain"])
+			# techo a dos aguas (cumbrera a lo largo de 'fwd'), alero de 0,5 m
+			var rh := 1.2
+			var ex := wd * 0.5 + 0.5
+			var ez := dp * 0.5 + 0.5
+			var base := o + Vector3(0, 5.5, 0)
+			var gray := Color(0.62, 0.64, 0.66)
+			for sx: float in [-1.0, 1.0]:
+				var e0 := base + bs * Vector3(sx * ex, 0, -ez)
+				var e1 := base + bs * Vector3(sx * ex, 0, ez)
+				var r0 := base + bs * Vector3(0, rh, -ez)
+				var r1 := base + bs * Vector3(0, rh, ez)
+				var n := (bs * Vector3(sx * rh, ex, 0)).normalized()
+				bld.add_quad(e0, e1, r1, r0, n, gray, L["metal"])
+				bld.add_quad(r0, r1, e1, e0, -n, gray, L["metal"])
+			for sz: float in [-1.0, 1.0]:
+				var g0 := base + bs * Vector3(-wd * 0.5, 0, sz * dp * 0.5)
+				var g1 := base + bs * Vector3(wd * 0.5, 0, sz * dp * 0.5)
+				var ga := base + bs * Vector3(0, rh * (wd * 0.5) / ex, sz * dp * 0.5)
+				var gn := bs * Vector3(0, 0, sz)
+				bld.add_tri(g0, g1, ga, gn, Color(0.95, 0.95, 0.95), L["plain"])
+				bld.add_tri(ga, g1, g0, -gn, Color(0.95, 0.95, 0.95), L["plain"])
+			bld.add_box(o + bs * Vector3(wd * 0.5 + 0.25, 4.0, 1.0), Vector3(0.4, 0.6, 0.8), Color(0.9, 0.9, 0.9), bs, L["metal"], 1.0)
+			boxes.append([o + Vector3(0, 2.8, 0), Vector3(wd, 5.6, dp), atan2(-fwd.y, fwd.x)])
+		"paint_ring":
+			var rr: Array = p["ring"]
+			var pc := Color(0.95, 0.8, 0.2) if bool(p.get("yellow", false)) else Color(0.95, 0.95, 0.92)
+			for k in rr.size() - 1:
+				var a: Array = rr[k]
+				var b2: Array = rr[k + 1]
+				var pa2 := Vector2(float(a[0]), float(a[1])) * m
+				var pb2 := Vector2(float(b2[0]), float(b2[1])) * m
+				var dd := pb2 - pa2
+				if dd.length() < 0.05:
+					continue
+				var mid := (pa2 + pb2) * 0.5
+				bld.add_box(Vector3(mid.x, y + 0.015, mid.y), Vector3(dd.length() + 0.1, 0.03, 0.1), pc,
+					Basis(Vector3.UP, atan2(-dd.y, dd.x)), L["plain"])
+		"lanes":
+			# carriles pintados sobre el pasto, alternando amarillo y blanco, a lo largo de 'fwd'
+			var ln := float(p.get("len", 40.0))
+			var cnt := int(p.get("count", 6))
+			var sp := float(p.get("spacing", 1.25))
+			for k in cnt:
+				var off := (float(k) - (cnt - 1) * 0.5) * sp
+				var col := Color(0.95, 0.8, 0.2) if k % 2 == 0 else Color(0.95, 0.95, 0.92)
+				bld.add_box(o + bs * Vector3(off, 0.015, 0), Vector3(0.1, 0.03, ln), col, bs, L["plain"])
+		"sandpit":
+			var ln := float(p.get("len", 9.0))
+			var wd := float(p.get("wid", 3.0))
+			bld.add_box(o + Vector3(0, 0.03, 0), Vector3(wd, 0.06, ln), Color(0.92, 0.84, 0.68), bs, L["dirt"], 1.5)
+			for sx: float in [-1.0, 1.0]:
+				bld.add_box(o + bs * Vector3(sx * (wd * 0.5 + 0.06), 0.06, 0), Vector3(0.12, 0.12, ln + 0.24), white, bs, L["concrete"], 1.0)
+				bld.add_box(o + bs * Vector3(0, 0.06, sx * (ln * 0.5 + 0.06)), Vector3(wd, 0.12, 0.12), white, bs, L["concrete"], 1.0)
+			# rastrillo naranja
+			bld.add_box(o + bs * Vector3(0.6, 0.1, 1.2), Vector3(0.04, 0.04, 1.4), Color(0.95, 0.4, 0.15), bs * Basis(Vector3.UP, 0.5), L["plain"])
+			bld.add_box(o + bs * Vector3(0.95, 0.1, 1.8), Vector3(0.5, 0.06, 0.06), Color(0.95, 0.4, 0.15), bs * Basis(Vector3.UP, 0.5), L["plain"])
+		"court_bench":
+			# banco de metal azul con asiento de listones (al borde de la cancha)
+			var blu := Color(0.2, 0.35, 0.75)
+			bld.add_box(o + Vector3(0, 0.45, 0), Vector3(0.4, 0.05, 1.8), Color(0.75, 0.78, 0.82), bs, L["metal"], 1.0)
+			for sz: float in [-0.8, 0.8]:
+				bld.add_box(o + bs * Vector3(0, 0.22, sz), Vector3(0.4, 0.44, 0.05), blu, bs, L["metal"], 1.0)
 		"water_tower":
 			var h := float(p.get("h", 6.0))
 			var leg_h := h - 1.8
@@ -350,5 +444,9 @@ static func _steps(bld: Meshes.Builder, boxes: Array, p: Dictionary, center: Vec
 	for k in count:
 		var h := (count - k) * rise
 		var c := (a + b) * 0.5 + tw * ((k + 0.5) * depth)
-		bld.add_box(Vector3(c.x, y + h * 0.5, c.y), Vector3(len, h, depth), Color(0.88, 0.87, 0.84), bs, L["concrete"], 2.0)
+		if bool(p.get("brick", false)):
+			bld.add_box(Vector3(c.x, y + (h - 0.06) * 0.5, c.y), Vector3(len, h - 0.06, depth), Color(0.85, 0.62, 0.5), bs, L["brick"], 2.0)
+			bld.add_box(Vector3(c.x, y + h - 0.03, c.y), Vector3(len, 0.06, depth + 0.04), Color(0.78, 0.77, 0.74), bs, L["concrete"], 2.0)
+		else:
+			bld.add_box(Vector3(c.x, y + h * 0.5, c.y), Vector3(len, h, depth), Color(0.88, 0.87, 0.84), bs, L["concrete"], 2.0)
 		boxes.append([Vector3(c.x, y + h * 0.5, c.y), Vector3(depth, h, len), atan2(-tw.y, tw.x)])
