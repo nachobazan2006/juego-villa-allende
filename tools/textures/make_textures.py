@@ -137,7 +137,7 @@ def grass():
 
 
 def dirt():
-    im = noise(base((200, 160, 115)), 20, 2)
+    im = noise(base((172, 150, 122)), 20, 2)
     px = im.load()
     for _ in range(60):
         x, y = rng.randrange(S), rng.randrange(S)
@@ -155,10 +155,10 @@ def concrete():
 
 def rubber():
     """Piso de goma de juegos: manchas de colores (turquesa, coral, azul, amarillo) con granulado."""
-    im = base((60, 175, 180))
+    im = base((70, 125, 205))
     d = ImageDraw.Draw(im)
-    for c, box in [((235, 125, 105), (0, 0, 30, 26)), ((75, 125, 215), (34, 8, 63, 40)),
-                   ((240, 215, 110), (6, 34, 36, 63)), ((235, 125, 105), (40, 46, 63, 63))]:
+    for c, box in [((225, 130, 110), (0, 0, 26, 20)), ((40, 95, 80), (36, 30, 63, 54)),
+                   ((90, 150, 220), (8, 36, 30, 63))]:
         d.ellipse(box, fill=(*c, 255))
     px = im.load()
     for y in range(S):
@@ -249,11 +249,24 @@ def garage():
     return im
 
 
+def mural():
+    """Murito pintado: fondo claro con trazos de colores (estilo grafiti barrial, genérico)."""
+    im = base((235, 232, 225))
+    d = ImageDraw.Draw(im)
+    cols = [(70, 90, 200), (150, 70, 170), (235, 140, 60), (60, 160, 120), (220, 70, 90)]
+    for k in range(9):
+        c = cols[k % len(cols)]
+        x0, y0 = rng.randrange(-10, 60), rng.randrange(0, 60)
+        pts = [(x0 + i * 6, y0 + int(8 * __import__("math").sin(i + k))) for i in range(10)]
+        d.line(pts, fill=(*c, 255), width=3)
+    return noise(im, 6, 1)
+
+
 LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfront", shopfront), ("door", door),
           ("brick", brick), ("roof_tiles", roof_tiles), ("roof_flat", roof_flat), ("asphalt", asphalt),
           ("pavers", pavers), ("grass", grass), ("dirt", dirt), ("concrete", concrete), ("rubber", rubber),
           ("bark", bark), ("leaves", leaves), ("metal", metal), ("water", water), ("garage", garage),
-          ("reja", reja), ("palm_leaf", palm_leaf)]
+          ("reja", reja), ("palm_leaf", palm_leaf), ("mural", mural)]
 
 
 def main() -> None:

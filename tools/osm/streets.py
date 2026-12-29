@@ -73,7 +73,7 @@ def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
             while d < line.length:
                 q = line.interpolate(d)
                 if -half < q.x < half and -half < q.y < half and not pav.contains(q):
-                    pts.append((q.x, q.y, "street"))
+                    pts.append((q.x, q.y, "palm" if "Derqui" in f.tags.get("name", "") else "street"))
                 d += spacing
     return pts
 

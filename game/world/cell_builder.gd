@@ -25,7 +25,7 @@ class Styles:
 			s.bstyle[st.kind] = {"walls": st.wall_colors, "roofs": st.roof_colors, "gable": st.gable_height if st.gable else 0.0,
 				"brick": st.brick_ratio, "shopfront": st.shopfront, "parapet": st.parapet}
 		for n: String in ["plain", "plaster", "window", "shopfront", "door", "brick", "roof_tiles", "roof_flat", "asphalt",
-				"pavers", "grass", "dirt", "concrete", "rubber", "bark", "leaves", "metal", "water", "garage", "reja", "palm_leaf"]:
+				"pavers", "grass", "dirt", "concrete", "rubber", "bark", "leaves", "metal", "water", "garage", "reja", "palm_leaf", "mural"]:
 			s.L[n] = Meshes.layer(n)
 		return s
 
@@ -60,7 +60,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		var lay: int = gs[0]
 		var col: Color = gs[1]
 		var sc: float = gs[2]
-		var lift := styles.curb if kind == "sidewalk" else (0.02 if kind == "marking" else 0.0)
+		var lift := styles.curb if kind == "sidewalk" else (0.02 if kind == "marking" else (0.1 if kind == "yellow" else 0.0))
 		var edges := {}
 		var k := 0
 		while k + 5 < tris.size():

@@ -105,7 +105,12 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     tree_pts = unary_union([Point(t[0], t[1]).buffer(2.0) for t in trees])
     trees += streets.street_lamps(feats, unary_union([surfaces["road"].buffer(0.2), footprint, jz, tree_pts]), half)
 
-    layers = {"road": surfaces["road"], "sidewalk": surfaces["sidewalk"], "path": surfaces["path"]}
+    # cordón pintado de amarillo donde la calzada toca canteros verdes (isletas y borde del Poli)
+    greens = unary_union([ground["green"], ground["plaza"], ground["dirt"], ground["walkway"]])
+    yellow = surfaces["road"].buffer(0.35).difference(surfaces["road"]).intersection(greens)
+    for k in ("green", "plaza", "dirt", "walkway"):
+        ground[k] = ground[k].difference(yellow)
+    layers = {"road": surfaces["road"], "sidewalk": surfaces["sidewalk"], "path": surfaces["path"], "yellow": yellow}
     for k in areas.GROUND_KINDS:
         layers[k] = ground[k]
 

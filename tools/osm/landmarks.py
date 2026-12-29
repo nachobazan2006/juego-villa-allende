@@ -63,6 +63,13 @@ def resolve(spec: dict, features) -> dict:
             else:
                 polys = [fr.rect(it["s"], it.get("t", 0.0), it["len"], it["wid"], it.get("rot", 0.0))]
             out["ground"].setdefault(it["kind"], []).extend(polys)
+            if it.get("wall"):
+                # murito bajo de cemento alrededor (con una abertura de 2,5 m en el primer lado)
+                for p in polys:
+                    cs = [list(map(lambda v: round(v, 2), c)) for c in list(p.exterior.coords)]
+                    cx, cz = p.centroid.x, p.centroid.y
+                    out["props"].append({"type": "low_wall", "pos": [round(cx, 2), round(cz, 2)], "ring": cs,
+                                         "h": it["wall"], "gap": 2.5})
             if it.get("lines"):
                 for p in polys:
                     out["markings"].append(p.exterior.buffer(0.08).intersection(p))
@@ -94,6 +101,20 @@ def resolve(spec: dict, features) -> dict:
             band = fr.rect((it["s0"] + it["s1"]) / 2, 0.0, (it["s1"] - it["s0"]) * fr.length, fr.width * 2)
             path = ring.intersection(band).buffer(it["width"] / 2, cap_style="flat")
             out["ground"].setdefault("walkway", []).append(path)
+        elif ty == "benches":
+            # bancos de cemento al costado interno de la pista para caminar
+            ring = area.buffer(-(it["inset"] + it["width"] + 0.9)).exterior
+            band = fr.rect((it["s0"] + it["s1"]) / 2, 0.0, (it["s1"] - it["s0"]) * fr.length, fr.width * 2)
+            pathl = ring.intersection(band)
+            parts = list(getattr(pathl, "geoms", [pathl]))
+            for part in parts:
+                d = it["spacing"] * 0.5
+                while d < part.length:
+                    q = part.interpolate(d)
+                    q2 = part.interpolate(min(d + 1.0, part.length))
+                    yaw2 = math.atan2(q2.y - q.y, q2.x - q.x)
+                    out["props"].append({"type": "bench", "pos": [round(q.x, 2), round(q.y, 2)], "yaw": round(yaw2 + math.pi / 2, 4)})
+                    d += it["spacing"]
         elif ty == "steps":
             a = fr.at(it["s0"], it["t"])
             b = fr.at(it["s1"], it["t"])

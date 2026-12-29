@@ -101,6 +101,8 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             for key in ("pos", "a", "b"):
                 if key in q:
                     q[key] = [round(q[key][0] - cx, 2), round(q[key][1] - cz, 2)]
+            if "ring" in q:
+                q["ring"] = [[round(v[0] - cx, 2), round(v[1] - cz, 2)] for v in q["ring"]]
             pl.append(q)
     sl = []
     for sg in signs or []:

@@ -67,7 +67,7 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			bld.add_cylinder(o, r, 0.4, 12, Color(0.9, 0.8, 0.6), L["concrete"])
 			bld.add_cylinder(o + Vector3(0, 0.4, 0), 0.25, 3.2, 6, Color(0.95, 0.85, 0.3), L["metal"])
 			var top := o + Vector3(0, 5.2, 0)
-			var cols := [Color(0.9, 0.2, 0.2), Color(1, 1, 1), Color(0.95, 0.8, 0.2), Color(1, 1, 1)]
+			var cols := [Color(0.82, 0.82, 0.8), Color(0.88, 0.88, 0.86), Color(0.82, 0.82, 0.8), Color(0.88, 0.88, 0.86)]
 			for k in 12:
 				var a0 := TAU * k / 12.0
 				var a1 := TAU * (k + 1) / 12.0
@@ -77,15 +77,39 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 				if n.y < 0:
 					n = -n
 				bld.add_tri(top, p0, p1, n, cols[k % 4], L["plain"])
-				bld.add_quad(p0, p1, p1 + Vector3.DOWN * 0.5, p0 + Vector3.DOWN * 0.5,
-					Vector3(cos((a0 + a1) / 2), 0, sin((a0 + a1) / 2)), cols[(k + 1) % 4], L["plain"])
+				# borde festoneado rojo
+				var am := (a0 + a1) / 2
+				var pm := o + Vector3(cos(am) * (r + 0.3), 2.95, sin(am) * (r + 0.3))
+				bld.add_tri(p0, p1, pm, Vector3(cos(am), 0, sin(am)), Color(0.8, 0.12, 0.12), L["plain"])
 			for k in 6:
 				var a := TAU * k / 6.0
 				var hp := o + Vector3(cos(a) * r * 0.7, 0.4, sin(a) * r * 0.7)
 				bld.add_box(hp + Vector3(0, 1.6, 0), Vector3(0.06, 3.2, 0.06), Color(0.95, 0.85, 0.3), Basis.IDENTITY, L["metal"], 1.0)
 				var hb := CellBuilder.basis_to(Vector2(-sin(a), cos(a)))
 				bld.add_box(hp + Vector3(0, 1.0, 0), Vector3(0.3, 0.55, 1.1), [Color(0.95, 0.95, 0.9), Color(0.5, 0.3, 0.2), Color(0.3, 0.3, 0.3)][k % 3], hb, L["plain"])
-			boxes.append([o + Vector3(0, 1.5, 0), Vector3(r * 1.6, 3.0, r * 1.6), 0.0])
+			if bool(p.get("fence", false)):
+				var fr := r + 2.8
+				var n := 12
+				for k in n:
+					if k == 0:
+						continue  # puerta
+					var a0 := TAU * k / n
+					var a1 := TAU * (k + 1) / n
+					var q0 := o + Vector3(cos(a0) * fr, 0, sin(a0) * fr)
+					var q1 := o + Vector3(cos(a1) * fr, 0, sin(a1) * fr)
+					var nn := Vector3(cos((a0 + a1) / 2), 0, sin((a0 + a1) / 2))
+					cut.add_quad_uv(q0, q1, q1 + Vector3.UP * 1.6, q0 + Vector3.UP * 1.6, nn, Color(0.35, 0.35, 0.38), L["reja"],
+						0.0, q0.distance_to(q1), 0.0, 1.0)
+					bld.add_box(q0 + Vector3.UP * 0.85, Vector3(0.08, 1.7, 0.08), Color(0.12, 0.12, 0.13), Basis.IDENTITY, L["metal"], 1.0)
+					var mid := (q0 + q1) * 0.5
+					boxes.append([mid + Vector3.UP * 0.8, Vector3(q0.distance_to(q1), 1.6, 0.15),
+						atan2(-(q1 - q0).z, (q1 - q0).x)])
+				# casilla de la calesita, afuera de la reja
+				var bp := o + bs * Vector3(fr + 1.6, 0, 1.5)
+				bld.add_box(bp + Vector3(0, 1.1, 0), Vector3(2.0, 2.2, 1.6), Color(0.55, 0.75, 0.62), bs, L["plaster"], 1.0)
+				boxes.append([bp + Vector3(0, 1.1, 0), Vector3(2.0, 2.2, 1.6), atan2(-fwd.y, fwd.x)])
+			else:
+				boxes.append([o + Vector3(0, 1.5, 0), Vector3(r * 1.6, 3.0, r * 1.6), 0.0])
 		"playground_set":
 			var yel := Color(0.98, 0.82, 0.15)
 			var grn := Color(0.25, 0.7, 0.45)
@@ -128,11 +152,147 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			var fd: Array = p.get("face_dir", [0.0, -1.0])
 			var face := Vector2(float(fd[0]), float(fd[1])) * m
 			var fb := CellBuilder.basis_to(face)
-			bld.add_box(o + Vector3(0, 0.3, 0), Vector3(15.0, 0.6, 2.4), Color(0.85, 0.85, 0.85), fb, L["concrete"], 2.0)
-			bld.add_box(o + Vector3(0, 0.75, 0), Vector3(13.0, 0.3, 1.2), Color(0.3, 0.3, 0.32), fb, L["plain"])
-			labels.append({"kind": "text3d", "pos": o + Vector3(0, 1.85, 0), "basis": fb, "text": str(p.get("text", "")),
-				"size": 128, "px": 0.016, "depth": 0.35, "color": Color(0.97, 0.97, 0.95)})
-			boxes.append([o + Vector3(0, 0.6, 0), Vector3(15.0, 1.2, 2.4), atan2(-face.y, face.x)])
+			bld.add_box(o + Vector3(0, 0.12, 0), Vector3(15.5, 0.24, 0.7), Color(0.95, 0.95, 0.93), fb, L["concrete"], 2.0)
+			for k in 3:
+				var sp := o + fb * Vector3(float(k - 1) * 4.5, 0.2, 2.2)
+				bld.add_box(sp, Vector3(0.5, 0.4, 0.4), Color(0.6, 0.6, 0.62), fb * Basis(Vector3.RIGHT, -0.5), L["metal"], 1.0)
+			labels.append({"kind": "text3d", "pos": o + Vector3(0, 1.25, 0), "basis": fb, "text": str(p.get("text", "")),
+				"size": 128, "px": 0.019, "depth": 0.4, "color": Color(0.97, 0.97, 0.95)})
+			boxes.append([o + Vector3(0, 1.1, 0), Vector3(15.0, 2.2, 0.6), atan2(-face.y, face.x)])
+		"low_wall":
+			var ra: Array = p["ring"]
+			var h := float(p.get("h", 0.45))
+			for k in ra.size() - 1:
+				var a: Array = ra[k]
+				var b2: Array = ra[k + 1]
+				var pa2 := Vector2(float(a[0]), float(a[1])) * m
+				var pb2 := Vector2(float(b2[0]), float(b2[1])) * m
+				var seg := pb2 - pa2
+				var len := seg.length()
+				if len < 0.2:
+					continue
+				var dir := seg / len
+				var s0 := 0.0
+				var s1 := len
+				if k == 0 and len > 4.0:
+					# abertura de entrada en el medio del primer lado
+					var g := float(p.get("gap", 2.5))
+					_wall(bld, pa2, pa2 + dir * (len - g) * 0.5, y, h, L)
+					s0 = (len + g) * 0.5
+				_wall(bld, pa2 + dir * s0, pa2 + dir * s1, y, h, L)
+		"play_tower":
+			var yel := Color(0.98, 0.82, 0.18)
+			var red := Color(0.85, 0.2, 0.15)
+			var blue := Color(0.2, 0.4, 0.85)
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					bld.add_box(o + bs * Vector3(sx, 1.6, sz), Vector3(0.14, 3.2, 0.14), red, bs, L["metal"], 1.0)
+			bld.add_box(o + bs * Vector3(0, 1.4, 0), Vector3(2.2, 0.14, 2.2), blue, bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 1.9, 1.05), Vector3(2.0, 0.9, 0.06), yel, bs, L["plain"])
+			_pyramid(bld, o + Vector3(0, 3.2, 0), 1.6, 1.0, yel, bs, L)
+			# segundo módulo más bajo con techo
+			var o2 := o + bs * Vector3(2.6, 0, 0)
+			for sx: float in [-0.7, 0.7]:
+				for sz: float in [-0.7, 0.7]:
+					bld.add_box(o2 + bs * Vector3(sx, 1.2, sz), Vector3(0.12, 2.4, 0.12), blue, bs, L["metal"], 1.0)
+			bld.add_box(o2 + bs * Vector3(0, 0.9, 0), Vector3(1.6, 0.12, 1.6), red, bs, L["plain"])
+			_pyramid(bld, o2 + Vector3(0, 2.4, 0), 1.2, 0.8, yel, bs, L)
+			# tobogán y escalera
+			var s0 := o + bs * Vector3(-1.1, 1.4, 0)
+			var s1 := o + bs * Vector3(-3.8, 0.15, 0)
+			var sw := bs * Vector3(0, 0, 0.45)
+			var sn := (s1 - s0).cross(sw).normalized()
+			if sn.y < 0:
+				sn = -sn
+			bld.add_quad(s0 - sw, s1 - sw, s1 + sw, s0 + sw, sn, yel, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 0.7, -1.6), Vector3(0.7, 0.08, 1.2), red, bs * Basis(Vector3.RIGHT, 0.8), L["metal"], 1.0)
+			boxes.append([o + Vector3(0, 1.6, 0), Vector3(2.3, 3.2, 2.3), atan2(-fwd.y, fwd.x)])
+		"tube_slide":
+			var grn := Color(0.55, 0.8, 0.2)
+			for k in 6:
+				var t0 := float(k) / 6.0
+				var c0 := o + bs * Vector3(0, lerpf(2.2, 0.4, t0), lerpf(0.0, 4.5, t0))
+				bld.add_box(c0, Vector3(0.9, 0.9, 0.85), grn, bs * Basis(Vector3.RIGHT, 0.35), L["plain"])
+			for sx: float in [-0.5, 0.5]:
+				bld.add_box(o + bs * Vector3(sx, 1.1, -0.4), Vector3(0.1, 2.2, 0.1), Color(0.2, 0.45, 0.8), bs, L["metal"], 1.0)
+		"climb_net":
+			var yg := Color(0.75, 0.85, 0.2)
+			var apex := o + Vector3(0, 3.2, 0)
+			for k in 4:
+				var a := TAU * k / 4.0 + PI * 0.25
+				var foot := o + bs * Vector3(cos(a) * 2.2, 0, sin(a) * 2.2)
+				var mid := (apex + foot) * 0.5
+				var dir := (apex - foot)
+				bld.add_box(mid, Vector3(0.1, dir.length(), 0.1), yg, Basis(Vector3.UP.cross(dir.normalized()).normalized() if absf(dir.normalized().y) < 0.999 else Vector3.RIGHT,
+					Vector3.UP.angle_to(dir.normalized())), L["metal"], 1.0)
+				# cuerdas (red) como líneas finas entre patas
+				var a2 := a + PI * 0.5
+				var foot2 := o + bs * Vector3(cos(a2) * 2.2, 0, sin(a2) * 2.2)
+				for hh: float in [0.25, 0.5, 0.75]:
+					var p0 := foot.lerp(apex, hh)
+					var p1 := foot2.lerp(apex, hh)
+					var dd := p1 - p0
+					bld.add_box((p0 + p1) * 0.5, Vector3(dd.length(), 0.04, 0.04), Color(0.2, 0.3, 0.75),
+						Basis(Vector3.UP, atan2(-dd.z, dd.x)), L["plain"])
+		"spring_rider":
+			bld.add_box(o + Vector3(0, 0.25, 0), Vector3(0.12, 0.5, 0.12), Color(0.3, 0.3, 0.3), bs, L["metal"], 1.0)
+			bld.add_box(o + Vector3(0, 0.7, 0), Vector3(0.35, 0.45, 0.9), Color(0.95, 0.75, 0.2), bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 1.0, 0.35), Vector3(0.3, 0.35, 0.3), Color(0.2, 0.6, 0.3), bs, L["plain"])
+		"tunnels":
+			var vio := Color(0.55, 0.35, 0.8)
+			for k in 3:
+				var c := o + bs * Vector3(float(k - 1) * 2.4, 0.5, float(k % 2) * 0.8)
+				var tb := bs * Basis(Vector3.UP, 0.3 * float(k - 1))
+				# tubo octogonal abierto (gatear por adentro)
+				for e in 8:
+					var a0 := TAU * e / 8.0
+					var a1 := TAU * (e + 1) / 8.0
+					var n3 := tb * Vector3(cos((a0 + a1) / 2), sin((a0 + a1) / 2), 0)
+					var q0 := c + tb * Vector3(cos(a0) * 0.5, sin(a0) * 0.5, -1.0)
+					var q1 := c + tb * Vector3(cos(a1) * 0.5, sin(a1) * 0.5, -1.0)
+					var q2 := c + tb * Vector3(cos(a1) * 0.5, sin(a1) * 0.5, 1.0)
+					var q3 := c + tb * Vector3(cos(a0) * 0.5, sin(a0) * 0.5, 1.0)
+					bld.add_quad(q0, q1, q2, q3, n3, vio * (0.9 + 0.1 * float(e % 2)), L["plain"])
+					bld.add_quad(q3, q2, q1, q0, -n3, vio * 0.6, L["plain"])
+		"swings":
+			var yel := Color(0.98, 0.82, 0.18)
+			for sx: float in [-2.0, 2.0]:
+				for sz: float in [-0.6, 0.6]:
+					bld.add_box(o + bs * Vector3(sx, 1.25, sz), Vector3(0.1, 2.5, 0.1), yel, bs * Basis(Vector3.RIGHT, -sz * 0.35), L["metal"], 1.0)
+			bld.add_box(o + bs * Vector3(0, 2.45, 0), Vector3(4.2, 0.12, 0.12), yel, bs, L["metal"], 1.0)
+			for sx: float in [-1.0, 1.0]:
+				for cx2: float in [-0.25, 0.25]:
+					bld.add_box(o + bs * Vector3(sx + cx2, 1.5, 0), Vector3(0.03, 1.9, 0.03), Color(0.3, 0.3, 0.3), bs, L["plain"])
+				bld.add_box(o + bs * Vector3(sx, 0.55, 0), Vector3(0.55, 0.06, 0.25), Color(0.15, 0.15, 0.15), bs, L["plain"])
+		"planters":
+			for k in 3:
+				var c := o + bs * Vector3(float(k - 1) * 1.6, 0, float(k % 2) * 0.9)
+				bld.add_cylinder(c, 0.55, 0.9, 8, Color(0.93, 0.93, 0.9), L["concrete"], Color(0.45, 0.35, 0.25))
+				bld.add_cylinder(c + Vector3(0, 0.9, 0), 0.35, 0.6, 6, Color(0.35, 0.55, 0.3), L["leaves"])
+			bld.add_box(o + bs * Vector3(2.6, 2.5, 0), Vector3(0.14, 5.0, 0.14), Color(0.35, 0.35, 0.37), bs, L["metal"], 1.0)
+		"picnic_table":
+			var cc := Color(0.78, 0.77, 0.74)
+			bld.add_box(o + Vector3(0, 0.38, 0), Vector3(0.6, 0.76, 0.5), cc, bs, L["concrete"], 1.0)
+			bld.add_box(o + Vector3(0, 0.8, 0), Vector3(1.0, 0.08, 1.8), cc, bs, L["concrete"], 1.0)
+			for sx: float in [-0.95, 0.95]:
+				bld.add_box(o + bs * Vector3(sx, 0.22, 0), Vector3(0.35, 0.44, 1.8), cc, bs, L["concrete"], 1.0)
+			boxes.append([o + Vector3(0, 0.4, 0), Vector3(1.8, 0.8, 2.2), atan2(-fwd.y, fwd.x)])
+		"mural":
+			var ln := float(p.get("len", 6.0))
+			var h := float(p.get("h", 1.2))
+			bld.add_box(o + Vector3(0, h * 0.5, 0), Vector3(ln, h, 0.3), Color.WHITE, bs * Basis(Vector3.UP, PI * 0.5), L["mural"], 1.5)
+			var side := Vector3(fwd.x, 0, fwd.y)
+			var nb := CellBuilder.basis_to(Vector2(-fwd.y, fwd.x))
+			labels.append({"pos": o + Vector3(0, h * 0.5, 0) + Vector3(-fwd.y, 0, fwd.x) * 0.17, "basis": nb,
+				"text": str(p.get("text", "")), "size": 48, "px": 0.012, "color": Color(0.35, 0.2, 0.55)})
+			labels.append({"pos": o + Vector3(0, h * 0.5, 0) - Vector3(-fwd.y, 0, fwd.x) * 0.17, "basis": CellBuilder.basis_to(Vector2(fwd.y, -fwd.x)),
+				"text": str(p.get("text", "")), "size": 48, "px": 0.012, "color": Color(0.35, 0.2, 0.55)})
+			boxes.append([o + Vector3(0, h * 0.5, 0), Vector3(ln, h, 0.3), atan2(-side.z, side.x)])
+		"bench":
+			var cc := Color(0.8, 0.79, 0.76)
+			bld.add_box(o + Vector3(0, 0.42, 0), Vector3(1.8, 0.12, 0.5), cc, bs * Basis(Vector3.UP, PI * 0.5), L["concrete"], 1.0)
+			for sx: float in [-0.7, 0.7]:
+				bld.add_box(o + bs * Vector3(0, 0.18, sx), Vector3(0.45, 0.36, 0.15), cc, bs, L["concrete"], 1.0)
 		"parked_car":
 			var cols := {"blanco": Color(0.95, 0.95, 0.95), "gris": Color(0.6, 0.62, 0.65), "rojo": Color(0.75, 0.12, 0.1),
 				"azul": Color(0.15, 0.25, 0.55), "negro": Color(0.12, 0.12, 0.14)}
@@ -146,6 +306,31 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			boxes.append([o + Vector3(0, 0.75, 0), Vector3(1.75, 1.5, 4.1), atan2(-fwd.y, fwd.x) + PI * 0.5])
 		_:
 			bld.add_box(o + Vector3(0, 0.5, 0), Vector3(1, 1, 1), Color.MAGENTA, bs, L["plain"])
+
+
+static func _wall(bld: Meshes.Builder, a: Vector2, b: Vector2, y: float, h: float, L: Dictionary) -> void:
+	var d := b - a
+	var len := d.length()
+	if len < 0.2:
+		return
+	var mid := (a + b) * 0.5
+	var bs := CellBuilder.basis_to(Vector2(-d.y, d.x) / len)
+	bld.add_box(Vector3(mid.x, y + h * 0.5, mid.y), Vector3(len, h, 0.25), Color(0.82, 0.8, 0.76), bs, L["concrete"], 1.5)
+
+
+## Techo piramidal de 4 aguas (base cuadrada de lado 2*r, alto h), centrado en 'base'.
+static func _pyramid(bld: Meshes.Builder, base: Vector3, r: float, h: float, col: Color, bs: Basis, L: Dictionary) -> void:
+	var apex := base + Vector3.UP * h
+	for k in 4:
+		var a0 := PI * 0.5 * k + PI * 0.25
+		var a1 := a0 + PI * 0.5
+		var p0 := base + bs * Vector3(cos(a0) * r * 1.414, 0, sin(a0) * r * 1.414)
+		var p1 := base + bs * Vector3(cos(a1) * r * 1.414, 0, sin(a1) * r * 1.414)
+		var n := (p1 - apex).cross(p0 - apex).normalized()
+		if n.y < 0:
+			n = -n
+		bld.add_tri(apex, p0, p1, n, col, L["plain"])
+		bld.add_tri(p0, p1, apex, -n, col * 0.7, L["plain"])
 
 
 static func _steps(bld: Meshes.Builder, boxes: Array, p: Dictionary, center: Vector2, m: Vector2, L: Dictionary) -> void:
