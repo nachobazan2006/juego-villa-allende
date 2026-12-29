@@ -12,6 +12,7 @@ from pathlib import Path
 from shapely import affinity
 from shapely.geometry import Point, LineString, Polygon, box
 
+from shapely.ops import substring
 from osm import polygons_of
 
 
@@ -40,6 +41,13 @@ class Frame:
         cx, cz = self.at(s, t)
         r = box(cx - length / 2, cz - width / 2, cx + length / 2, cz + width / 2)
         return affinity.rotate(r, math.degrees(self.yaw_axis) + rot, origin=(cx, cz))
+
+
+def _rounded(fr: "Frame", s: float, t: float, length: float, width: float, radius: float) -> Polygon:
+    """Rectángulo redondeado alineado con el predio (largo a lo largo de s)."""
+    r = min(radius, length / 2 - 0.01, width / 2 - 0.01)
+    core = fr.rect(s, t, length - 2 * r, width - 2 * r)
+    return core.buffer(r, quad_segs=6)
 
 
 def load(path: Path) -> dict | None:
@@ -92,6 +100,46 @@ def resolve(spec: dict, features) -> dict:
             out["places"].append({"id": "place/" + it["name"], "kind": it.get("kind", "shop"), "h": float(it.get("h", 5.0)),
                                   "h_src": "manual", "invented": False, "poly": poly, "front": list(fdir),
                                   "name": it["name"], "tank": False})
+        elif ty == "oval":
+            # pista de atletismo: rectángulo redondeado de tierra con línea blanca interna y murito de ladrillo con aberturas
+            s_mid = (it["s0"] + it["s1"]) / 2
+            ln = (it["s1"] - it["s0"]) * fr.length
+            hw, rad = it["half_w"], it.get("radius", 12.0)
+            outer = _rounded(fr, s_mid, it.get("t", 0.0), ln, hw * 2, rad)
+            out["ground"].setdefault("dirt", []).append(outer)
+            inner = outer.buffer(-it.get("ring", 5.0), join_style="round")
+            out["markings"].append(inner.exterior.buffer(0.08).intersection(outer))
+            if it.get("wall"):
+                ring = LineString(list(outer.exterior.coords))
+                per = ring.length
+                gaps = sorted(it.get("gaps", [0.12, 0.38, 0.62, 0.88]))
+                cuts = [0.0]
+                for g in gaps:
+                    cuts += [g * per - 1.6, g * per + 1.6]
+                cuts.append(per)
+                for a, b in zip(cuts[0::2], cuts[1::2]):
+                    piece = substring(ring, a, b)
+                    cs = [[round(c[0], 2), round(c[1], 2)] for c in piece.coords]
+                    out["props"].append({"type": "low_wall", "pos": cs[0], "ring": cs, "h": it["wall"], "gap": 0.0, "brick": True})
+        elif ty == "paint_oval":
+            base = _rounded(fr, it["s"], it.get("t", 0.0), it["len"], it["wid"], it["wid"] / 2 - 0.01)
+            for k, ln_spec in enumerate(it.get("lines", [{"off": 0.0, "yellow": True}])):
+                ring_p = base.buffer(-ln_spec["off"]) if ln_spec["off"] else base
+                if ring_p.is_empty:
+                    continue
+                cs = [[round(c[0], 2), round(c[1], 2)] for c in ring_p.exterior.coords]
+                out["props"].append({"type": "paint_ring", "pos": cs[0], "ring": cs, "yellow": ln_spec.get("yellow", False)})
+        elif ty == "paint_circle":
+            x, z = fr.at(it["s"], it.get("t", 0.0))
+            cs = [[round(c[0], 2), round(c[1], 2)] for c in Point(x, z).buffer(it.get("r", 2.5), quad_segs=6).exterior.coords]
+            out["props"].append({"type": "paint_ring", "pos": [round(x, 2), round(z, 2)], "ring": cs, "yellow": False})
+        elif ty == "wall_line":
+            # murito recto de ladrillo/cemento entre (s0,t0) y (s1,t1)
+            a = fr.at(it["s0"], it["t0"])
+            b = fr.at(it["s1"], it["t1"])
+            out["props"].append({"type": "low_wall", "pos": [round(a[0], 2), round(a[1], 2)],
+                                 "ring": [[round(a[0], 2), round(a[1], 2)], [round(b[0], 2), round(b[1], 2)]],
+                                 "h": it.get("h", 0.6), "gap": 0.0, "brick": it.get("brick", True)})
         elif ty == "track_lines":
             # pista pintada sobre el pasto: anillos concéntricos amarillo/blanco dentro del polígono OSM
             poly = polygons_of(by_id[it["osm"]].geom)[0]
