@@ -1,3 +1,4 @@
+from pathlib import Path
 from shapely.geometry import LineString, Point
 
 import roads
@@ -51,3 +52,23 @@ def test_border_nodes_marked():
     g = roads.build_graph([a], 100)
     assert g["border"] == ["2"]
     assert "3" not in g["nodes"]
+
+
+def test_width_tag_wins():
+    assert roads.road_width({"highway": "secondary", "lanes": "2", "width": "14"}) == 14.0
+    assert roads.road_width({"highway": "secondary", "width": "ancho"}) == 9.0
+
+
+def test_way_shift_keeps_ends_and_moves_middle():
+    import corrections as cor
+    from osm import Feature
+    from shapely.geometry import LineString
+    f = Feature("way/1", {"highway": "secondary"}, LineString([(0, 0), (50, 0), (100, 0), (150, 0), (200, 0)]))
+    corr = cor.load(Path("no_existe.json"))
+    corr["way_shifts"] = {"way/1": {"shift_m": [0, -4], "taper_m": 40}}
+    corr["tag_overrides"] = {"way/1": {"width": 14}}
+    (g,) = cor.apply_to_features([f], corr)
+    cs = list(g.geom.coords)
+    assert cs[0] == (0, 0) and cs[-1] == (200, 0)
+    assert cs[2] == (100, -4)
+    assert g.tags["width"] == "14" and f.tags.get("width") is None

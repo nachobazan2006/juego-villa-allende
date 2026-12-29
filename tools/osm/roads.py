@@ -22,6 +22,12 @@ def road_width(tags: dict) -> float | None:
     hw = tags.get("highway")
     if hw not in ROAD_WIDTH:
         return None
+    width = tags.get("width")
+    if width:
+        try:
+            return float(width.replace("m", "").strip())
+        except ValueError:
+            pass
     w = ROAD_WIDTH[hw]
     lanes = tags.get("lanes")
     if lanes:
