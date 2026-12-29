@@ -7,14 +7,14 @@ from shapely.ops import unary_union
 from osm import polygons_of
 
 # Orden = prioridad (el primero tapa a los siguientes).
-GROUND_KINDS = ["water", "pitch", "parking", "forest", "green"]
+GROUND_KINDS = ["marking", "water", "rubber", "concrete", "dirt", "plaza", "walkway", "pitch", "parking", "forest", "green"]
 
 
 def ground_kind(tags: dict) -> str | None:
     le, lu, am, na = tags.get("leisure"), tags.get("landuse"), tags.get("amenity"), tags.get("natural")
     if na == "water" or le == "swimming_pool" or am == "fountain":
         return "water"
-    if le in ("pitch", "track"):
+    if le == "pitch":
         return "pitch"
     if am == "parking":
         return "parking"
@@ -36,8 +36,11 @@ def is_no_fill_area(tags: dict) -> bool:
     return any(k in tags for k in ("leisure", "landuse", "amenity", "natural"))
 
 
-def build_ground(features) -> dict:
+def build_ground(features, extra: dict | None = None) -> dict:
+    """extra: {kind: [Polygon]} de hitos manuales (tienen prioridad según GROUND_KINDS)."""
     by_kind: dict[str, list] = {k: [] for k in GROUND_KINDS}
+    for k, polys in (extra or {}).items():
+        by_kind[k].extend(polys)
     no_fill = []
     for f in features:
         if not isinstance(f.geom, Polygon) and not hasattr(f.geom, "geoms"):
@@ -48,6 +51,9 @@ def build_ground(features) -> dict:
         k = ground_kind(f.tags)
         if k:
             by_kind[k].extend(polys)
+        if f.tags.get("leisure") == "track":
+            # pista para caminar: se dibuja el anillo de 3 m del borde, no el óvalo lleno
+            by_kind["walkway"].extend(p.difference(p.buffer(-3.0)) for p in polys)
         if is_no_fill_area(f.tags):
             no_fill.extend(polys)
     out = {}

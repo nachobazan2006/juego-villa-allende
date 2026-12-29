@@ -9,10 +9,10 @@ ROAD_WIDTH = {
     "motorway": 14.0, "trunk": 12.0, "primary": 10.0, "secondary": 9.0, "tertiary": 8.0,
     "primary_link": 6.0, "secondary_link": 6.0, "tertiary_link": 6.0,
     "residential": 7.0, "unclassified": 6.5, "living_street": 6.0, "service": 4.5,
-    "track": 3.5, "raceway": 6.0,
+    "track": 3.5,
 }
 # Caminos peatonales: se dibujan como suelo "path", no van al grafo de autos.
-PATH_WIDTH = {"footway": 2.0, "path": 1.8, "pedestrian": 4.0, "cycleway": 2.0, "steps": 2.0}
+PATH_WIDTH = {"footway": 2.0, "path": 1.8, "pedestrian": 4.0, "cycleway": 2.0, "steps": 2.0, "raceway": 3.0}
 # Tipos que no entran al grafo de conducción (se dibujan igual).
 NOT_IN_GRAPH = {"raceway", "track"}
 SIDEWALK_W = 2.5
@@ -113,3 +113,49 @@ def build_graph(features, half: float) -> dict:
 
 def _inside(p, half: float) -> bool:
     return -half <= p[0] <= half and -half <= p[1] <= half
+
+
+MARKED = {"primary", "secondary", "tertiary"}
+
+
+def build_markings(features, junctions: list) -> list:
+    """Línea discontinua central (3 m pintado, 6 m vacío) en avenidas, sin pintar cerca de los cruces."""
+    from shapely.geometry import Point
+    from shapely.ops import unary_union, substring
+    near = unary_union([Point(p).buffer(14.0) for p in junctions]) if junctions else None
+    out = []
+    for f in features:
+        if f.tags.get("highway") not in MARKED or not isinstance(f.geom, LineString) or is_skipped(f.tags):
+            continue
+        if f.tags.get("junction") == "roundabout" or f.tags.get("oneway") == "yes":
+            continue
+        L = f.geom.length
+        d = 2.0
+        while d + 3.0 < L:
+            seg = substring(f.geom, d, d + 3.0)
+            if near is None or not seg.intersects(near):
+                out.append(seg.buffer(0.07, cap_style="flat"))
+            d += 9.0
+    return out
+
+
+def junction_points(features) -> list:
+    """Puntos donde se tocan 3 o más tramos de calle (cruces)."""
+    from collections import Counter
+    cnt: Counter = Counter()
+    pos = {}
+    for f in features:
+        if f.tags.get("highway") not in ROAD_WIDTH or not isinstance(f.geom, LineString):
+            continue
+        cs = list(f.geom.coords)
+        for k, nid in enumerate(f.node_ids):
+            inc = 2 if 0 < k < len(cs) - 1 else 1
+            cnt[nid] += inc
+            pos[nid] = cs[k]
+    return [pos[n] for n, c in cnt.items() if c >= 3]
+
+
+def short_name(name: str) -> str:
+    """'Ruta Provincial E-57 - Av. Sáenz Peña' -> 'Av. Sáenz Peña'."""
+    part = name.split(" - ")[-1].strip()
+    return part.replace("Ruta Provincial ", "Ruta ")

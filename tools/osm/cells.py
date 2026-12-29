@@ -58,7 +58,17 @@ def obb(poly, cx: float, cz: float) -> list[float]:
             round(math.atan2(e1[1], e1[0]), 4)]
 
 
-def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees: list) -> dict:
+def _in(cb, x: float, z: float, half: float | None = None) -> bool:
+    """Intervalo semiabierto; el borde exterior de la zona (x o z == half) pertenece a la última celda."""
+    b = cb.bounds
+    okx = b[0] <= x < b[2] or (half is not None and x == b[2] == half)
+    okz = b[1] <= z < b[3] or (half is not None and z == b[3] == half)
+    return okx and okz
+
+
+def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees: list,
+               props: list | None = None, signs: list | None = None, fences: list | None = None,
+               zone_half: float | None = None) -> dict:
     cx, cz = cbox.centroid.x, cbox.centroid.y
     ground = {}
     used = []
@@ -71,16 +81,34 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
     bl = []
     for b in buildings:
         rp = b["poly"].representative_point()
-        if cbox.contains(rp) or (cbox.touches(rp)):
-            bl.append({
-                "id": b["id"], "kind": b["kind"], "h": b["h"], "invented": b["invented"],
-                "ring": ring_local(b["poly"], cx, cz),
-                "roof": triangulate(b["poly"], cx, cz),
-                "box": obb(b["poly"], cx, cz),
-            })
-    tl = []
-    for x, z in trees:
-        if cbox.bounds[0] <= x < cbox.bounds[2] and cbox.bounds[1] <= z < cbox.bounds[3]:
-            tl += [round(x - cx, 2), round(z - cz, 2)]
+        if _in(cbox, rp.x, rp.y, zone_half):
+            e = {"id": b["id"], "kind": b["kind"], "h": b["h"], "invented": b["invented"],
+                 "ring": ring_local(b["poly"], cx, cz), "roof": triangulate(b["poly"], cx, cz),
+                 "box": obb(b["poly"], cx, cz)}
+            for k in ("front", "tank", "name"):
+                if b.get(k) not in (None, False):
+                    e[k] = b[k]
+            bl.append(e)
+    tl = {}
+    for x, z, ty in trees:
+        if _in(cbox, x, z):
+            tl.setdefault(ty, []).extend([round(x - cx, 2), round(z - cz, 2)])
+    pl = []
+    for p in props or []:
+        ref = p["pos"] if "pos" in p else p["a"]
+        if _in(cbox, ref[0], ref[1]):
+            q = dict(p)
+            for key in ("pos", "a", "b"):
+                if key in q:
+                    q[key] = [round(q[key][0] - cx, 2), round(q[key][1] - cz, 2)]
+            pl.append(q)
+    sl = []
+    for sg in signs or []:
+        if _in(cbox, sg["pos"][0], sg["pos"][1]):
+            sl.append({"pos": [round(sg["pos"][0] - cx, 2), round(sg["pos"][1] - cz, 2)], "blades": sg["blades"]})
+    fl = []
+    for f in fences or []:
+        if _in(cbox, (f[0] + f[2]) / 2, (f[1] + f[3]) / 2):
+            fl.append([round(f[0] - cx, 2), round(f[1] - cz, 2), round(f[2] - cx, 2), round(f[3] - cz, 2), f[4], f[5]])
     return {"cell": [i, j], "center": [round(cx, 2), round(cz, 2)], "ground": ground,
-            "buildings": bl, "trees": tl}
+            "buildings": bl, "trees": tl, "props": pl, "signs": sl, "fences": fl}

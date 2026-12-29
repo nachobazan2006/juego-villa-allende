@@ -16,12 +16,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from shapely.geometry import Point, box  # noqa: E402
-from shapely.ops import unary_union  # noqa: E402
+from shapely.ops import polygonize, unary_union  # noqa: E402
 
 import areas  # noqa: E402
 import buildings as bmod  # noqa: E402
 import cells as cmod  # noqa: E402
 import corrections as cor  # noqa: E402
+import landmarks as lmk  # noqa: E402
+import streets  # noqa: E402
 import osm  # noqa: E402
 import roads  # noqa: E402
 from report import make_report  # noqa: E402
@@ -41,26 +43,48 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     zone_box = box(-half, -half, half, half)
 
     feats = cor.apply_to_features(osm.parse(data, proj), corr)
+    lm_spec = lmk.load(root / "data" / "corrections" / zone_id / "landmarks.json")
+    lm = lmk.resolve(lm_spec, feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": []}
+
     surfaces = roads.build_surfaces(feats)
     graph = roads.build_graph(feats, half)
-    ground = areas.build_ground(feats)
+    junctions = roads.junction_points(feats)
+    extra = {k: list(v) for k, v in lm["ground"].items()}
+    extra.setdefault("marking", []).extend(lm["markings"] + roads.build_markings(feats, junctions))
+    # islas de rotonda: verdes y sin casas
+    rb = [f.geom for f in feats if f.tags.get("junction") == "roundabout"]
+    islands = list(polygonize(unary_union(rb))) if rb else []
+    extra.setdefault("green", []).extend(islands)
+    ground = areas.build_ground(feats, extra)
     paved = unary_union([surfaces["road"], surfaces["sidewalk"], surfaces["path"]])
+    road_marks = ground["marking"].intersection(surfaces["road"])
     for k in areas.GROUND_KINDS:
-        ground[k] = ground[k].difference(paved)
+        if k != "marking":
+            ground[k] = ground[k].difference(paved)
+    ground["marking"] = ground["marking"].difference(paved).union(road_marks)
+    surfaces["road"] = surfaces["road"].difference(road_marks)
 
     blds = cor.apply_to_buildings(bmod.osm_buildings(feats, types), corr, proj)
+    no_fill = unary_union([ground["_no_fill"]] + islands + cor.no_fill_polys(corr, proj))
+    blds += bmod.shops_from_pois(feats, surfaces["road"], blds, unary_union([paved, no_fill]))
     invented = []
+    fences: list = []
     if zone.get("fill_empty_blocks", True):
-        blocked = unary_union([paved.buffer(1.5), ground["_no_fill"]] + cor.no_fill_polys(corr, proj))
-        invented = bmod.fill_blocks(zone_box, blocked, blds, types, zone["seed"])
+        blocked = unary_union([paved.buffer(0.3), no_fill])
+        invented = bmod.fill_blocks(zone_box, blocked, blds, types, zone["seed"], fences)
     all_b = blds + invented
 
     footprint = unary_union([b["poly"].buffer(2.0) for b in all_b]) if all_b else box(0, 0, 0, 0)
     tree_nodes = [f.geom for f in feats if f.osm_id.startswith("node/") and f.tags.get("natural") == "tree"]
-    yards = zone_box.difference(paved.buffer(0.5)).difference(ground["_no_fill"])
-    trees = bmod.scatter_trees(tree_nodes, [ground["green"], ground["forest"]], unary_union([footprint, paved]),
-                               zone["seed"], 14.0)
-    trees += bmod.scatter_trees([], [yards], unary_union([footprint, paved.buffer(1.0)]), zone["seed"] + 1, 22.0)
+    yards = zone_box.difference(paved.buffer(0.5)).difference(no_fill)
+    lm_paved = unary_union([ground[k] for k in ("plaza", "concrete", "dirt", "rubber", "walkway", "marking")])
+    trees = bmod.scatter_trees(tree_nodes, [ground["green"], ground["forest"]],
+                               unary_union([footprint, paved, lm_paved.buffer(2.0)]), zone["seed"], 14.0, tall_ratio=0.35)
+    trees += bmod.scatter_trees([], [yards], unary_union([footprint, paved.buffer(1.0), lm_paved]), zone["seed"] + 1, 24.0)
+    jz = unary_union([Point(p).buffer(9.0) for p in junctions]) if junctions else box(0, 0, 0, 0)
+    trees += streets.street_trees(feats, unary_union([surfaces["road"].buffer(0.6), footprint, jz]), half)
+    trees += lm["trees"]
+    signs = streets.corner_signs(feats, surfaces["road"], half)
 
     layers = {"road": surfaces["road"], "sidewalk": surfaces["sidewalk"], "path": surfaces["path"]}
     for k in areas.GROUND_KINDS:
@@ -73,11 +97,11 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     cell_list = []
     cell_dicts = []
     for i, j, cbox in cmod.cell_grid(zone["size_m"], zone["cell_m"]):
-        c = cmod.build_cell(i, j, cbox, layers, all_b, trees)
+        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"], signs, fences, half)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
-                          "buildings": len(c["buildings"]), "trees": len(c["trees"]) // 2})
+                          "buildings": len(c["buildings"]), "trees": sum(len(v) for v in c["trees"].values()) // 2})
         cell_dicts.append(c)
 
     spawn = min(graph["nodes"].values(), key=lambda p: p[0] ** 2 + p[1] ** 2) if graph["nodes"] else [0, 0]
@@ -94,7 +118,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     rep_dir = root / "reports"
     rep_dir.mkdir(exist_ok=True)
     (rep_dir / f"{zone_id}_calidad.md").write_text(rep, encoding="utf-8")
-    return {"manifest": manifest, "cells": cell_dicts, "osm_buildings": blds, "invented": invented,
+    return {"manifest": manifest, "cells": cell_dicts, "osm_buildings": blds, "invented": invented, "signs": signs,
             "surfaces": surfaces, "graph": graph, "trees": trees, "out_dir": out_dir}
 
 
@@ -105,7 +129,8 @@ def main() -> int:
     r = build(args.zone)
     m = r["manifest"]
     print(f"OK {m['zone']}: {len(m['cells'])} celdas, {len(r['osm_buildings'])} edificios OSM, "
-          f"{len(r['invented'])} inventados, {len(r['trees'])} árboles, {len(m['graph']['edges'])} tramos viales")
+          f"{len(r['invented'])} inventados, {len(r['trees'])} árboles, {len(r['signs'])} carteles de esquina, "
+          f"{len(m['graph']['edges'])} tramos viales")
     return 0
 
 

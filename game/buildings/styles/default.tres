@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 kind = "default"
-wall_colors = PackedColorArray(0.86, 0.84, 0.78, 1, 0.8, 0.76, 0.68, 1, 0.75, 0.72, 0.7, 1, 0.88, 0.8, 0.66, 1)
-roof_colors = PackedColorArray(0.45, 0.45, 0.47, 1, 0.55, 0.53, 0.5, 1)
+wall_colors = PackedColorArray(1, 0.98, 0.93, 1, 0.97, 0.92, 0.84, 1, 0.92, 0.92, 0.94, 1, 1, 0.92, 0.8, 1)
+roof_colors = PackedColorArray(0.85, 0.85, 0.85, 1, 0.95, 0.93, 0.9, 1)
 gable = false

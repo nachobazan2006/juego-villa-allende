@@ -31,6 +31,9 @@ QUERY_TEMPLATE = """[out:json][timeout:120];
   relation["leisure"]({bbox});
   relation["landuse"]({bbox});
   node["natural"="tree"]({bbox});
+  node["amenity"]({bbox});
+  node["shop"]({bbox});
+  node["tourism"]({bbox});
 );
 out body;
 >;
@@ -56,6 +59,10 @@ def main() -> int:
         print(f"Ya existe una descarga en {raw_dir}. Usá --force para bajar otra (se guarda aparte).")
         return 1
     raw_dir.mkdir(parents=True, exist_ok=True)
+    if meta_path.exists():
+        # Las descargas anteriores se conservan; su meta se archiva con el nombre de su archivo.
+        old = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta_path.rename(raw_dir / f"meta_{Path(old['file']).stem}.json")
 
     query = build_query(zone)
     req = urllib.request.Request(

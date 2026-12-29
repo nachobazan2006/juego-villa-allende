@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://missions/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+zone = "polideportivo"
+title = "Hasta el cartel"
+description = "Corré hasta el cartel de VILLA ALLENDE, en la punta norte del Poli."
+start_xz = Vector2(-29.9, 2.4)
+target_xz = Vector2(-61.6, -169.8)
+target_label = "Cartel VILLA ALLENDE"
+radius = 7.0
+require_vehicle = false
+time_limit = 60.0

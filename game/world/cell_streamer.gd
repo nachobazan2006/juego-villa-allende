@@ -17,7 +17,7 @@ var max_tasks := 2
 var attach_per_frame := 1
 
 var _styles: CellBuilder.Styles
-var _tree_mesh: Mesh
+var _tree_meshes: Dictionary
 var _loaded: Dictionary = {}  # Vector2i -> Node3D
 var _tasks: Dictionary = {}  # Vector2i -> [task_id, t_request_usec]
 var _results: Dictionary = {}  # Vector2i -> Dictionary (escrito por hilos)
@@ -26,11 +26,11 @@ var _to_attach: Array = []  # [cell, result, t_request]
 var load_log: Array = []  # [{cell, total_ms, build_ms, attach_ms, tris}]
 
 
-func setup(z: ZoneData, sim: bool, sim_cells: Vector2i, styles: CellBuilder.Styles, tree_mesh: Mesh) -> void:
+func setup(z: ZoneData, sim: bool, sim_cells: Vector2i, styles: CellBuilder.Styles, tree_meshes: Dictionary) -> void:
 	zone = z
 	simulated = sim
 	_styles = styles
-	_tree_mesh = tree_mesh
+	_tree_meshes = tree_meshes
 	var n := zone.cells_per_side
 	if simulated:
 		grid = sim_cells
@@ -169,7 +169,7 @@ func _attach(budget: int) -> void:
 		var c: Vector2i = q[0]
 		var res: Dictionary = q[1]
 		var t0 := Time.get_ticks_usec()
-		_loaded[c] = CellBuilder.attach(res, self, cell_center(c), _tree_mesh)
+		_loaded[c] = CellBuilder.attach(res, self, cell_center(c), _tree_meshes)
 		var t1 := Time.get_ticks_usec()
 		load_log.append({"cell": [c.x, c.y], "total_ms": (t1 - int(q[2])) / 1000.0,
 			"build_ms": float(res["build_ms"]), "attach_ms": (t1 - t0) / 1000.0, "tris": int(res["tris"])})

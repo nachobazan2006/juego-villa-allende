@@ -15,18 +15,28 @@ var recorder: BenchRecorder
 var autopilot: Autopilot
 var driving := false
 var _far_ground: MeshInstance3D
+var _backdrop: Backdrop
 var _bench_mode_timer := 0.0
 var _initial_load_ms := 0.0
 var _overview := false
+## Vista fija para capturas de control: --cam=x,y,z,tx,ty,tz (posición y punto mirado).
+var _cam_view: PackedFloat32Array
 
 
 func _ready() -> void:
 	cfg = GameConfig.load_from("res://config/game.json")
 	_overview = "--overview" in OS.get_cmdline_user_args()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--cam="):
+			_cam_view = PackedFloat32Array(Array(a.get_slice("=", 1).split(",")).map(func(v: String) -> float: return v.to_float()))
+			_overview = true
 	_setup_input()
 	if cfg.bench or _overview:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		DisplayServer.window_set_size(Vector2i(1280, 720))
+	else:
+		# La ventana de 1280x720 no entra en pantallas de 768 px de alto: maximizada se ve todo el HUD.
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
 	_setup_environment()
 	_setup_floor()
 
@@ -40,6 +50,7 @@ func _ready() -> void:
 			var st := load("res://buildings/styles/" + f.trim_suffix(".remap")) as BuildingStyle
 			if st:
 				styles.append(st)
+		Meshes.init_textures()
 		var pal := load("res://world/ground_palette.tres") as GroundPalette
 		var s := CellBuilder.Styles.from_resources(pal, styles)
 		streamer = CellStreamer.new()
@@ -47,8 +58,7 @@ func _ready() -> void:
 		streamer.load_radius = cfg.load_radius_m
 		streamer.unload_radius = cfg.unload_radius_m
 		add_child(streamer)
-		streamer.setup(zone, cfg.world_mode == "simulated", cfg.sim_cells, s,
-			Meshes.tree_mesh(pal.tree_trunk, pal.tree_leaves[0]))
+		streamer.setup(zone, cfg.world_mode == "simulated", cfg.sim_cells, s, Meshes.tree_meshes())
 		_initial_load_ms = streamer.load_sync(Vector3(spawn.x, 0, spawn.y))
 	var startup_ms := (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -132,10 +142,10 @@ func _setup_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.68, 0.78)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.55
-	env.fog_enabled = not _overview
+	env.tonemap_exposure = 0.72
+	env.fog_enabled = not _overview or _cam_view.size() == 6
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color(0.72, 0.8, 0.88)
 	env.fog_depth_begin = cfg.load_radius_m * 0.55
@@ -175,6 +185,9 @@ func _setup_floor() -> void:
 	_far_ground.position.y = -0.4
 	_far_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_far_ground)
+	_backdrop = Backdrop.new()
+	_backdrop.name = "Sierras"
+	add_child(_backdrop)
 
 
 func _active_body() -> Node3D:
@@ -243,13 +256,20 @@ func _process(delta: float) -> void:
 	if _overview:
 		rig.set_physics_process(false)
 		rig.global_position = Vector3(0, 0, 0)
-		rig.camera.global_position = Vector3(0, 520, 0.1)
-		rig.camera.look_at(Vector3.ZERO, Vector3.FORWARD)
-		rig.camera.far = 2000.0
-		pos = Vector3.ZERO
+		if _cam_view.size() == 6:
+			var cp := Vector3(_cam_view[0], _cam_view[1], _cam_view[2])
+			rig.camera.global_position = cp
+			rig.camera.look_at(Vector3(_cam_view[3], _cam_view[4], _cam_view[5]), Vector3.UP)
+			pos = Vector3(cp.x, 0, cp.z)
+		else:
+			rig.camera.global_position = Vector3(0, 520, 0.1)
+			rig.camera.look_at(Vector3.ZERO, Vector3.FORWARD)
+			rig.camera.far = 2000.0
+			pos = Vector3.ZERO
 	if streamer:
 		streamer.update_focus(pos)
 	_far_ground.global_position = Vector3(snappedf(pos.x, 50.0), -0.4, snappedf(pos.z, 50.0))
+	_backdrop.follow(rig.camera.global_position)
 	missions.tick(delta, pos, driving)
 	hud.mission_label.text = missions.hud_text(pos, rig.yaw)
 	if driving:

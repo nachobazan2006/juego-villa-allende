@@ -28,7 +28,7 @@ def test_building_assigned_to_exactly_one_cell_and_ground_complete():
     layers = {"road": box(-250, -5, 250, 5)}
     n = 0
     for i, j, cb in cells.cell_grid(500, 250):
-        c = cells.build_cell(i, j, cb, layers, blds, [])
+        c = cells.build_cell(i, j, cb, layers, blds, [], zone_half=250)
         n += len(c["buildings"])
         area = sum(tri_area(v) for v in c["ground"].values())
         assert abs(area - 250 * 250) < 5.0  # el suelo de cada celda la cubre completa

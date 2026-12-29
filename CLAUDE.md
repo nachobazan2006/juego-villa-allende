@@ -1,6 +1,6 @@
 # Villa Allende 3D — reglas para el agente
 
-- Godot **4.8 estable**, renderer **Compatibility** (`gl_compatibility`), **GDScript tipado**. Python sólo en `tools/osm/`.
+- Godot **4.8 estable**, renderer **Compatibility** (`gl_compatibility`), **GDScript tipado**. Python sólo en `tools/` (mapa en `tools/osm/`, texturas en `tools/textures/`).
 - Godot está en `C:\Godot\` (modo autocontenido). Python: `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`.
 - PC objetivo con poca RAM (7,2 GB): nunca abrir editor y juego exportado a la vez durante una medición; cerrar lo que se abra.
 - Carpetas: `data/raw/` (OSM crudo, no tocar), `data/corrections/` (manual, ningún script escribe ahí),
@@ -8,7 +8,10 @@
 - Nueva zona = `data/zones/<id>.json` + `fetch.py --zone <id>` + `build.py --zone <id>` + `"zone"` en `game/config/game.json`. Sin código.
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Edificios (`game/buildings/styles/*.tres`), autos (`game/vehicles/defs/*.tres`) y misiones (`game/missions/defs/*.tres`) son datos.
-- Un solo material compartido (`Meshes.shared_material()`, colores por vértice). No agregar materiales sin motivo.
+- Dos materiales compartidos (`Meshes.shared_material()` opaco y `Meshes.cutout_material()` recortado) sobre un arreglo de
+  texturas 64×64 (`game/textures/layers.png`, regenerar con `python tools/textures/make_textures.py`); color de vértice = tinte.
+  No agregar materiales sin motivo (excepción documentada: sierras sin niebla y letras del cartel).
+- Hitos a mano de la zona: `data/corrections/<zona>/landmarks.json` (posiciones relativas al predio, s/t).
 - Crédito OSM visible siempre (`ui/hud.gd`). Todo recurso nuevo va a `LICENSES.md`. Decisiones a `docs/decisiones.md`.
 - Mediciones: `run_bench.ps1` sobre el `.exe` exportado; resultados en `benchmarks/`. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
   Distinguir siempre medido / estimado / no probado.

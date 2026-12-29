@@ -6,7 +6,9 @@
 | Edificios "inventados" | Generados por `tools/osm/buildings.py` (relleno de manzanas sin datos) | Propios del proyecto | Marcados `invented=true` en los datos. No son edificios reales. |
 | Motor Godot 4.8 (incluido en el `.exe`) | godotengine.org / github.com/godotengine/godot, release `4.8-stable`, SHA512 verificado | MIT (+ licencias de terceros del motor: ver `COPYRIGHT.txt` de Godot) | |
 | Fuente de la interfaz | Fuente por defecto incluida en Godot | Ver `COPYRIGHT.txt` de Godot | No se agregaron fuentes. |
-| Modelos 3D (casas, árboles, auto, personaje) y colores | Generados por código en este proyecto (`game/world/`, `game/vehicles/`, `game/player/`) | Propios del proyecto | No se usan modelos, texturas ni sonidos externos. |
-| Herramientas (no se distribuyen con el juego) | Python 3.12, shapely 2.2 (BSD-3), pytest 9 (MIT) | — | Sólo para preparar el mapa. |
+| Modelos 3D (casas, árboles, auto, personaje, hitos del Poli, sierras) y colores | Generados por código en este proyecto (`game/world/`, `game/vehicles/`, `game/player/`) | Propios del proyecto | No se usan modelos, texturas ni sonidos externos. |
+| Texturas (`game/textures/layers.png`) | Generadas por `tools/textures/make_textures.py` (Pillow) | Propias del proyecto | Dibujadas por código; no derivan de fotos. |
+| Hitos del Poli (`data/corrections/polideportivo/landmarks.json`) | Ubicación aproximada cargada a mano a partir de la descripción y fotos del usuario | Propios del proyecto | Las fotos fueron sólo referencia: no están en el repositorio ni se distribuyen. |
+| Herramientas (no se distribuyen con el juego) | Python 3.12, shapely 2.2 (BSD-3), pytest 9 (MIT), Pillow (MIT-CMU) | — | Sólo para preparar el mapa y las texturas. |
 
 No se usan tiles, APIs pagas ni datos de Google.

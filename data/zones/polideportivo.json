@@ -1,9 +1,9 @@
 {
   "id": "polideportivo",
   "name": "Polideportivo Villa Allende",
-  "center_lat": -31.2888853,
-  "center_lon": -64.2934227,
-  "center_source": "Nominatim, OSM way 157802440 (leisure=park, name=Polideportivo Villa Allende)",
+  "center_lat": -31.289335,
+  "center_lon": -64.2933174,
+  "center_source": "Elegido para que entren el predio del Polideportivo (OSM way 157802440), la Shell y el cartel (punta norte) y los comercios de Av. Saenz Pena",
   "size_m": 500,
   "cell_m": 250,
   "fetch_margin_m": 80,

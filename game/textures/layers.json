@@ -1,0 +1,26 @@
+{
+ "size": 64,
+ "layers": {
+  "plain": 0,
+  "plaster": 1,
+  "window": 2,
+  "shopfront": 3,
+  "door": 4,
+  "brick": 5,
+  "roof_tiles": 6,
+  "roof_flat": 7,
+  "asphalt": 8,
+  "pavers": 9,
+  "grass": 10,
+  "dirt": 11,
+  "concrete": 12,
+  "rubber": 13,
+  "bark": 14,
+  "leaves": 15,
+  "metal": 16,
+  "water": 17,
+  "garage": 18,
+  "reja": 19,
+  "palm_leaf": 20
+ }
+}
