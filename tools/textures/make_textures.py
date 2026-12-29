@@ -1,6 +1,8 @@
-"""Genera las texturas del juego (estilo PS1: 64x64, pocas tintas, ruido) en una sola tira vertical.
+"""Genera las texturas del juego en una sola tira vertical.
 
-Salida: game/textures/layers.png (64 x 64*N, RGBA) y game/textures/layers.json (nombre -> índice).
+Estilo "retro realista" (tipo juegos de PS2): se dibujan a 64x64 y se pasan a 128x128 con un
+suavizado pintado (sin ruido de píxeles), más capas de ropa/piel/pelo dibujadas directo a 128.
+Salida: game/textures/layers.png (128 x 128*N, RGBA) y game/textures/layers.json (nombre -> índice).
 Todas son propias (generadas por código). La mayoría son claras/neutras: el color final lo da
 el color de vértice (así una misma textura de revoque sirve para casas de distintos colores).
 """
@@ -10,9 +12,12 @@ import json
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+import math
 
-S = 64
+from PIL import Image, ImageDraw, ImageFilter
+
+S = 64          # lienzo de dibujo de las capas de escenario
+OUT = 128       # tamaño final de cada capa
 ROOT = Path(__file__).resolve().parents[2]
 rng = random.Random(42)
 
@@ -278,6 +283,195 @@ def blossom():
     return im
 
 
+# ---------- suavizado "pintado" ----------
+
+def _tile_noise(n: int, cells: int, seed: int) -> list[list[float]]:
+    """Ruido de valor suave y repetible (sin costuras), valores en [-1, 1]."""
+    r = random.Random(seed)
+    g = [[r.uniform(-1, 1) for _ in range(cells)] for _ in range(cells)]
+    out = []
+    for y in range(n):
+        fy = y / n * cells
+        y0 = int(fy); ty = fy - y0; ty = ty * ty * (3 - 2 * ty)
+        row = []
+        for x in range(n):
+            fx = x / n * cells
+            x0 = int(fx); tx = fx - x0; tx = tx * tx * (3 - 2 * tx)
+            a = g[y0 % cells][x0 % cells]; b = g[y0 % cells][(x0 + 1) % cells]
+            c = g[(y0 + 1) % cells][x0 % cells]; d = g[(y0 + 1) % cells][(x0 + 1) % cells]
+            row.append((a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty)
+        out.append(row)
+    return out
+
+
+def _wrap_blur(im: Image.Image, r: float) -> Image.Image:
+    """Desenfoque que respeta la repetición (se calcula sobre un mosaico 3x3)."""
+    w, h = im.size
+    big = Image.new(im.mode, (w * 3, h * 3))
+    for i in range(3):
+        for j in range(3):
+            big.paste(im, (i * w, j * h))
+    return big.filter(ImageFilter.GaussianBlur(r)).crop((w, h, 2 * w, 2 * h))
+
+
+SMOOTH = {"grass", "dirt", "asphalt", "roof_flat", "concrete", "leaves", "blossom", "plaster", "water", "rubber"}
+
+
+def soften(im: Image.Image, seed: int, cutout: bool = False, strong: bool = False) -> Image.Image:
+    """64 -> 128 con interpolación, mezcla con desenfoque (quita el grano de píxel) y variación tonal suave."""
+    if im.size != (OUT, OUT):
+        im = im.resize((OUT, OUT), Image.BICUBIC)
+    if cutout:
+        a = im.getchannel("A").point(lambda v: 255 if v > 110 else 0)
+        rgb = im.convert("RGB").filter(ImageFilter.GaussianBlur(0.6))
+        out = rgb.convert("RGBA")
+        out.putalpha(a)
+        return out
+    blur = _wrap_blur(im, 2.6 if strong else 1.2)
+    im = Image.blend(im, blur, 0.8 if strong else 0.45)
+    nz = _tile_noise(OUT, 4, seed)
+    px = im.load()
+    for y in range(OUT):
+        for x in range(OUT):
+            r, g, b, a = px[x, y]
+            k = 1.0 + 0.06 * nz[y][x]
+            px[x, y] = (min(255, int(r * k)), min(255, int(g * k)), min(255, int(b * k)), a)
+    return im
+
+
+# ---------- capas de personaje (dibujadas a 128) ----------
+
+def _canvas(c):
+    return Image.new("RGBA", (OUT, OUT), (*c, 255))
+
+
+def skin():
+    """Piel: tono claro neutro (el tinte lo da el color de vértice), con leve variación cálida."""
+    im = _canvas((236, 212, 196))
+    nz = _tile_noise(OUT, 6, 7)
+    px = im.load()
+    for y in range(OUT):
+        for x in range(OUT):
+            k = nz[y][x] * 6
+            px[x, y] = (int(236 + k), int(210 + k * 1.2), int(194 + k * 1.3), 255)
+    return im
+
+
+def face():
+    """Cara (proyección cilíndrica: el frente ocupa el centro, u 0.30..0.70). Rasgos pintados, sin píxel."""
+    im = skin()
+    d = ImageDraw.Draw(im)
+    cx = OUT // 2
+    sh = (190, 150, 128, 255)
+    # sombra de las cuencas y laterales de la nariz
+    for sx in (-1, 1):
+        d.ellipse([cx + sx * 13 - 10, 44, cx + sx * 13 + 10, 62], fill=(222, 192, 174, 255))
+    # cejas
+    for sx in (-1, 1):
+        x0 = cx + sx * 5
+        d.line([(x0, 45), (x0 + sx * 8, 42), (x0 + sx * 17, 44)], fill=(70, 50, 38, 255), width=4)
+    # ojos: blanco, iris azul grisáceo, pupila, párpado superior marcado
+    for sx in (-1, 1):
+        ex = cx + sx * 13
+        d.ellipse([ex - 8, 50, ex + 8, 58], fill=(242, 238, 232, 255))
+        d.ellipse([ex - 4, 50, ex + 4, 58], fill=(70, 95, 115, 255))
+        d.ellipse([ex - 2, 52, ex + 2, 56], fill=(20, 20, 24, 255))
+        d.point([(ex + 1, 52)], fill=(255, 255, 255, 255))
+        d.line([(ex - 9, 50), (ex, 48), (ex + 9, 50)], fill=(60, 40, 32, 255), width=3)
+        d.arc([ex - 9, 54, ex + 9, 64], 25, 155, fill=sh, width=2)
+    # nariz: tabique con luz, sombra a un lado y fosas
+    d.line([(cx, 52), (cx, 70)], fill=(244, 222, 206, 255), width=3)
+    d.line([(cx + 4, 54), (cx + 5, 71)], fill=sh, width=3)
+    d.ellipse([cx - 6, 69, cx + 6, 76], fill=(220, 186, 166, 255))
+    d.ellipse([cx - 5, 73, cx - 2, 76], fill=(140, 95, 82, 255))
+    d.ellipse([cx + 2, 73, cx + 5, 76], fill=(140, 95, 82, 255))
+    # boca: comisura, labio superior oscuro, inferior con luz
+    d.line([(cx - 11, 84), (cx, 83), (cx + 11, 84)], fill=(120, 70, 66, 255), width=3)
+    d.ellipse([cx - 10, 79, cx + 10, 84], fill=(185, 120, 112, 255))
+    d.ellipse([cx - 9, 85, cx + 9, 91], fill=(205, 145, 132, 255))
+    # mentón y pómulos
+    d.arc([cx - 16, 88, cx + 16, 104], 20, 160, fill=sh, width=3)
+    for sx in (-1, 1):
+        d.ellipse([cx + sx * 24 - 7, 64, cx + sx * 24 + 7, 78], fill=(228, 186, 168, 255))
+    im = im.filter(ImageFilter.GaussianBlur(0.8))
+    px = im.load()
+    r = random.Random(3)
+    for _ in range(700):                       # barba de días, suave
+        x, y = cx + r.randint(-24, 24), r.randint(86, 110)
+        if abs(x - cx) > 12 or y > 92:
+            p = px[x, y]
+            px[x, y] = (p[0] - 22, p[1] - 22, p[2] - 18, 255)
+    return im.filter(ImageFilter.GaussianBlur(0.6))
+
+
+def hair():
+    """Pelo: mechones ondulados con brillo y sombra (el color lo da el vértice)."""
+    im = _canvas((150, 120, 95))
+    d = ImageDraw.Draw(im)
+    r = random.Random(11)
+    for k in range(90):
+        x = r.randrange(OUT)
+        c = r.choice([(110, 85, 65), (180, 150, 120), (135, 105, 80), (205, 175, 140)])
+        pts = [(x + 5 * math.sin(i * 0.6 + k), i * 8) for i in range(17)]
+        d.line(pts, fill=(*c, 255), width=r.randint(2, 4))
+    return _wrap_blur(im, 0.9)
+
+
+def denim():
+    """Jean: sarga diagonal, costura lateral con pespunte y pliegues suaves."""
+    im = _canvas((92, 116, 158))
+    d = ImageDraw.Draw(im)
+    for k in range(-OUT, OUT, 3):
+        d.line([(k, 0), (k + OUT, OUT)], fill=(80, 102, 142, 255), width=1)
+    nz = _tile_noise(OUT, 3, 21)
+    px = im.load()
+    for y in range(OUT):
+        for x in range(OUT):
+            r, g, b, a = px[x, y]
+            k = 1.0 + 0.16 * nz[y][x]
+            px[x, y] = (int(min(255, r * k)), int(min(255, g * k)), int(min(255, b * k)), 255)
+    # costura lateral (u = 0.25 y 0.75 caen a los costados de la pierna)
+    for sx in (OUT // 4, 3 * OUT // 4):
+        d.line([(sx, 0), (sx, OUT)], fill=(60, 78, 110, 255), width=3)
+        for y in range(0, OUT, 6):
+            d.line([(sx + 3, y), (sx + 3, y + 3)], fill=(200, 160, 90, 255), width=1)
+    return _wrap_blur(im, 0.6)
+
+
+def shirt():
+    """Remera/camisa de algodón: tejido fino y pliegues horizontales suaves."""
+    im = _canvas((235, 235, 235))
+    px = im.load()
+    nz = _tile_noise(OUT, 2, 31)
+    for y in range(OUT):
+        fold = 0.07 * math.sin(y / OUT * math.tau * 3 + 1.3 * nz[y][0])
+        for x in range(OUT):
+            k = 1.0 + fold + 0.05 * nz[y][x] + (0.02 if (x + y) % 2 else -0.02)
+            v = int(min(255, 235 * k))
+            px[x, y] = (v, v, v, 255)
+    d = ImageDraw.Draw(im)
+    for sx in (OUT // 4, 3 * OUT // 4):   # costuras laterales
+        d.line([(sx, 0), (sx, OUT)], fill=(200, 200, 200, 255), width=2)
+    return _wrap_blur(im, 0.7)
+
+
+def sneaker():
+    """Zapatilla blanca: capellada, suela crema y cordones."""
+    im = _canvas((240, 240, 236))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 96, OUT, OUT], fill=(205, 180, 140, 255))          # suela
+    d.line([(0, 96), (OUT, 96)], fill=(170, 150, 120, 255), width=2)
+    d.polygon([(40, 30), (88, 30), (96, 90), (32, 90)], fill=(222, 222, 216, 255))  # lengüeta/empeine
+    for y in range(36, 86, 9):
+        d.line([(46, y), (82, y + 4)], fill=(250, 250, 250, 255), width=3)
+    d.rectangle([4, 60, 30, 92], fill=(200, 200, 195, 255))            # refuerzo talón
+    return _wrap_blur(im, 0.7)
+
+
+CHAR_LAYERS = [("skin", skin), ("face", face), ("hair", hair), ("denim", denim), ("shirt", shirt),
+               ("sneaker", sneaker)]
+CUTOUT = {"reja", "palm_leaf"}
+
 LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfront", shopfront), ("door", door),
           ("brick", brick), ("roof_tiles", roof_tiles), ("roof_flat", roof_flat), ("asphalt", asphalt),
           ("pavers", pavers), ("grass", grass), ("dirt", dirt), ("concrete", concrete), ("rubber", rubber),
@@ -286,16 +480,20 @@ LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfron
 
 
 def main() -> None:
-    strip = Image.new("RGBA", (S, S * len(LAYERS)))
+    allc = LAYERS + CHAR_LAYERS
+    strip = Image.new("RGBA", (OUT, OUT * len(allc)))
     index = {}
-    for i, (name, fn) in enumerate(LAYERS):
-        strip.paste(fn(), (0, i * S))
+    for i, (name, fn) in enumerate(allc):
+        im = fn()
+        if im.size != (OUT, OUT) or (name, fn) in LAYERS:
+            im = soften(im, 100 + i, name in CUTOUT, name in SMOOTH)
+        strip.paste(im, (0, i * OUT))
         index[name] = i
     out = ROOT / "game" / "textures"
     out.mkdir(parents=True, exist_ok=True)
     strip.save(out / "layers.png")
-    (out / "layers.json").write_text(json.dumps({"size": S, "layers": index}, indent=1), encoding="utf-8")
-    print(f"OK {len(LAYERS)} capas -> {out / 'layers.png'}")
+    (out / "layers.json").write_text(json.dumps({"size": OUT, "layers": index}, indent=1), encoding="utf-8")
+    print(f"OK {len(allc)} capas -> {out / 'layers.png'}")
 
 
 if __name__ == "__main__":

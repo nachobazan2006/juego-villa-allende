@@ -1,13 +1,13 @@
 class_name Meshes
 extends RefCounted
-## Mallas low-poly con textura (arreglo de texturas 64x64 estilo PS1) + color de vértice como tinte.
+## Mallas low-poly con textura (arreglo de texturas 128x128 pintadas, filtrado lineal, estilo retro realista) + color de vértice como tinte.
 ## Dos materiales compartidos por todo el juego: opaco y recortado (rejas, hojas de palmera).
 ## Convención Godot: caras frontales en sentido horario; add_tri() corrige el orden según la normal deseada.
 
 const SHADER_OPAQUE := """
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
-uniform sampler2DArray layers : source_color, filter_nearest_mipmap, repeat_enable;
+render_mode diffuse_lambert_wrap, specular_disabled;
+uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
 void vertex() { layer = UV2.x; }
 void fragment() {
@@ -18,8 +18,8 @@ void fragment() {
 """
 const SHADER_CUTOUT := """
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled, cull_disabled;
-uniform sampler2DArray layers : source_color, filter_nearest_mipmap, repeat_enable;
+render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled;
+uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
 void vertex() { layer = UV2.x; }
 void fragment() {
@@ -112,6 +112,72 @@ class Builder:
 			cols.append(col)
 			uv2s.append(l)
 
+	## Triángulo con normal por vértice (sombreado suave, sin facetas). El orden se corrige con la normal media.
+	func add_tri_smooth(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3, col: Color,
+			lay: int, ua: Vector2, ub: Vector2, uc: Vector2) -> void:
+		if (b - a).cross(c - a).dot(na + nb + nc) > 0.0:
+			var t := b
+			b = c
+			c = t
+			var tn := nb
+			nb = nc
+			nc = tn
+			var tu := ub
+			ub = uc
+			uc = tu
+		var l := Vector2(lay, 0)
+		verts.append_array([a, b, c])
+		norms.append_array([na, nb, nc])
+		uvs.append_array([ua, ub, uc])
+		for i in 3:
+			cols.append(col)
+			uv2s.append(l)
+
+	## Superficie de revolución low-poly con sombreado suave. rings: Vector4(y, radio_x, radio_z, desplazamiento_z).
+	## u da la vuelta (0..u_rep, el frente -Z queda en u = 0.5 * u_rep); v baja a lo largo (v_len metros = 1).
+	## a0..a1 limita el arco (para pelo, cuellos abiertos). xf transforma el resultado (ej. pies acostados).
+	func add_lathe(rings: Array, sides: int, col: Color, lay: int, u_rep: float = 1.0, v_len: float = 1.0,
+			a0: float = 0.0, a1: float = TAU, xf: Transform3D = Transform3D.IDENTITY) -> void:
+		var full := is_equal_approx(a1 - a0, TAU)
+		var nr := rings.size()
+		var y_top: float = (rings[nr - 1] as Vector4).x
+		var P: Array = []
+		var N: Array = []
+		var U: Array = []
+		for i in nr:
+			var r: Vector4 = rings[i]
+			var rp: Vector4 = rings[maxi(i - 1, 0)]
+			var rn: Vector4 = rings[mini(i + 1, nr - 1)]
+			var dy := maxf(absf(rn.x - rp.x), 0.0001)
+			var slope := -(((rn.y + rn.z) - (rp.y + rp.z)) * 0.5) / dy
+			var pr: Array[Vector3] = []
+			var nrm: Array[Vector3] = []
+			var ur: Array[Vector2] = []
+			for k in sides + 1:
+				var f := float(k) / sides
+				var a := lerpf(a0, a1, f)
+				# frente (-Z) en f = 0.5 cuando el arco es completo
+				var ang := a - PI * 0.5 - PI if full else a
+				var p := Vector3(cos(ang) * r.y, r.x, sin(ang) * r.z + r.w)
+				var n := Vector3(cos(ang) / maxf(r.y, 0.001), 0.0, sin(ang) / maxf(r.z, 0.001)).normalized()
+				n = Vector3(n.x, slope * 0.8, n.z).normalized()
+				if r.y < 0.004:
+					n = Vector3.UP if i == nr - 1 else Vector3.DOWN
+				pr.append(xf * p)
+				nrm.append((xf.basis * n).normalized())
+				ur.append(Vector2(f * u_rep, (y_top - r.x) / v_len))
+			P.append(pr)
+			N.append(nrm)
+			U.append(ur)
+		for i in nr - 1:
+			for k in sides:
+				var p00: Vector3 = P[i][k]
+				var p01: Vector3 = P[i][k + 1]
+				var p10: Vector3 = P[i + 1][k]
+				var p11: Vector3 = P[i + 1][k + 1]
+				add_tri_smooth(p00, p01, p11, N[i][k], N[i][k + 1], N[i + 1][k + 1], col, lay, U[i][k], U[i][k + 1], U[i + 1][k + 1])
+				add_tri_smooth(p00, p11, p10, N[i][k], N[i + 1][k + 1], N[i + 1][k], col, lay, U[i][k], U[i + 1][k + 1], U[i + 1][k])
+
 	func planar_uv(p: Vector3, n: Vector3, scale: float) -> Vector2:
 		var w := p + uv_origin
 		if absf(n.y) > 0.6:
@@ -182,25 +248,25 @@ class Builder:
 		return m
 
 
-## Copa low-poly (doble pirámide de 'sides' lados) con textura de hojas.
+## Copa: tres bultos de follaje redondeados (superficie de revolución con sombreado suave), no un poliedro.
 static func _crown(b: Builder, bot: Vector3, mid_y: float, top: Vector3, r: float, sides: int, col: Color, lay_name := "leaves") -> void:
-	var lay := layer(lay_name)
-	var y1 := lerpf(bot.y, mid_y, 0.55)
-	var y2 := lerpf(mid_y, top.y, 0.5)
-	var r1: Array[Vector3] = []
-	var r2: Array[Vector3] = []
-	for k in sides:
-		var a := TAU * k / sides + 0.3
-		var a2 := a + PI / sides
-		r1.append(Vector3(cos(a) * r, y1, sin(a) * r))
-		r2.append(Vector3(cos(a2) * r * 0.85, y2, sin(a2) * r * 0.85))
-	var c := (bot + top) * 0.5
-	for k in sides:
-		var k1 := (k + 1) % sides
-		_ctri(b, bot, r1[k], r1[k1], c, col.darkened(0.25), lay)
-		_ctri(b, r1[k], r1[k1], r2[k], c, col, lay)
-		_ctri(b, r2[k], r1[k1], r2[k1], c, col, lay)
-		_ctri(b, top, r2[k], r2[k1], c, col.lightened(0.08), lay)
+	var h := top.y - bot.y
+	_lump(b, Vector3(0, bot.y, 0), mid_y - bot.y, h, r * 0.86, sides, col, lay_name)
+	for k in 2:
+		var a := 0.9 + PI * k + 0.4 * k
+		var off := Vector3(cos(a), 0, sin(a)) * r * 0.5
+		_lump(b, off + Vector3.UP * (bot.y + h * (0.1 + 0.12 * k)), (mid_y - bot.y) * 0.8, h * 0.66, r * 0.62,
+			maxi(sides - 1, 6), col.darkened(0.05 + 0.04 * k), lay_name)
+
+
+## Bulto elipsoidal: base, panza ancha a 'wide_y', techo redondeado. Altura h desde 'base'.
+static func _lump(b: Builder, base: Vector3, wide_y: float, h: float, r: float, sides: int, col: Color, lay_name: String) -> void:
+	var w := clampf(wide_y / h, 0.3, 0.7)
+	var rings := [Vector4(0.0, r * 0.05, r * 0.05, 0.0), Vector4(h * w * 0.35, r * 0.72, r * 0.72, 0.0),
+		Vector4(h * w, r, r, 0.0), Vector4(h * (w + (1.0 - w) * 0.5), r * 0.86, r * 0.86, 0.0),
+		Vector4(h * 0.93, r * 0.45, r * 0.45, 0.0), Vector4(h, r * 0.04, r * 0.04, 0.0)]
+	b.add_lathe(rings, sides, col, layer(lay_name), maxf(1.0, r * 1.2), maxf(1.0, h * 0.5), 0.0, TAU,
+		Transform3D(Basis(Vector3.UP, base.x * 1.7 + base.z), base))
 
 
 ## Triángulo con normal hacia afuera del centro c.
@@ -208,7 +274,12 @@ static func _ctri(b: Builder, p: Vector3, q: Vector3, s: Vector3, c: Vector3, co
 	var n := (q - p).cross(s - p).normalized()
 	if n.dot((p + q + s) / 3.0 - c) < 0:
 		n = -n
-	b.add_tri(p, q, s, n, col, lay, 2.5)
+	# Normales suavizadas hacia afuera del centro: la copa se ve como una masa redonda, no facetada.
+	var cc := c + Vector3.DOWN * 0.6
+	var np := ((p - cc).normalized() + n * 0.35).normalized()
+	var nq := ((q - cc).normalized() + n * 0.35).normalized()
+	var ns := ((s - cc).normalized() + n * 0.35).normalized()
+	b.add_tri_smooth(p, q, s, np, nq, ns, col, lay, b.planar_uv(p, n, 2.5), b.planar_uv(q, n, 2.5), b.planar_uv(s, n, 2.5))
 
 
 ## Mallas de árboles por tipo: round (copa redonda), street (más chico, de vereda), tall (eucalipto), palm.
@@ -228,20 +299,20 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 	var bark := layer("bark")
 	var b := Builder.new()
 	b.add_cylinder(Vector3.ZERO, 0.22, 2.6, 5, Color.WHITE, bark)
-	_crown(b, Vector3(0, 2.0, 0), 4.2, Vector3(0, 6.8, 0), 2.6, 7, Color(0.9, 1.0, 0.85))
+	_crown(b, Vector3(0, 2.0, 0), 4.2, Vector3(0, 6.8, 0), 2.6, 9, Color(0.9, 1.0, 0.85))
 	out["round"] = b.to_mesh()
 	b = Builder.new()
 	b.add_cylinder(Vector3.ZERO, 0.16, 2.2, 5, Color.WHITE, bark)
-	_crown(b, Vector3(0, 1.9, 0), 3.4, Vector3(0, 5.2, 0), 2.0, 6, Color(1.0, 1.0, 0.8))
+	_crown(b, Vector3(0, 1.9, 0), 3.4, Vector3(0, 5.2, 0), 2.0, 8, Color(1.0, 1.0, 0.8))
 	out["street"] = b.to_mesh()
 	# jacarandá en flor: tronco torcido corto y copa ancha y chata, lila
 	b = Builder.new()
 	b.add_cylinder(Vector3.ZERO, 0.2, 2.8, 5, Color(0.9, 0.85, 0.8), bark)
-	_crown(b, Vector3(0, 2.4, 0), 4.6, Vector3(0, 6.6, 0), 3.4, 7, Color.WHITE, "blossom")
+	_crown(b, Vector3(0, 2.4, 0), 4.6, Vector3(0, 6.6, 0), 3.4, 9, Color.WHITE, "blossom")
 	out["jacaranda"] = b.to_mesh()
 	b = Builder.new()
 	b.add_cylinder(Vector3.ZERO, 0.3, 7.0, 5, Color(1.1, 1.05, 1.0), bark)
-	_crown(b, Vector3(0, 5.0, 0), 10.0, Vector3(0, 15.5, 0), 3.0, 6, Color(0.75, 0.9, 0.8))
+	_crown(b, Vector3(0, 5.0, 0), 10.0, Vector3(0, 15.5, 0), 3.0, 8, Color(0.75, 0.9, 0.8))
 	out["tall"] = b.to_mesh()
 	b = Builder.new()
 	var cut := Builder.new()

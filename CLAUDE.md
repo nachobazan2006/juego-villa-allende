@@ -9,7 +9,7 @@
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Edificios (`game/buildings/styles/*.tres`), autos (`game/vehicles/defs/*.tres`) y misiones (`game/missions/defs/*.tres`) son datos.
 - Dos materiales compartidos (`Meshes.shared_material()` opaco y `Meshes.cutout_material()` recortado) sobre un arreglo de
-  texturas 64×64 (`game/textures/layers.png`, regenerar con `python tools/textures/make_textures.py`); color de vértice = tinte.
+  texturas 128×128 pintadas (`game/textures/layers.png`, regenerar con `python tools/textures/make_textures.py`); color de vértice = tinte.
   No agregar materiales sin motivo (excepción documentada: sierras sin niebla y letras del cartel).
 - Capas visuales y calidad (baja/media): `game/config/visual.json` (o `-- --calidad=baja`).
 - Hitos a mano de la zona: `data/corrections/<zona>/landmarks.json` (posiciones relativas al predio, s/t).

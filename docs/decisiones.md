@@ -50,3 +50,10 @@ Formato: decisión — motivo — alternativa descartada.
     - **Sin cambio.** La estación y la Dirección de Deportes ya estaban dentro de ±1 m.
     - **Límite.** La imagen oficial es anterior a la remodelación y no sirve para la pista pintada, la plaza, los juegos, las bochas ni el gimnasio: ahí siguen valiendo las correcciones del usuario, el video y Esri 2026.
 
+38. **Estética "retro realista" (v10)** — el usuario mandó dos videos de referencia (personajes estilo PS2/juegos de los 2000 con luz de atardecer), vistos sólo como referencia y no guardados:
+    - **Texturas sin efecto Minecraft.** Capas de 128 × 128 (antes 64 × 64) con interpolación, suavizado y variación tonal suave en lugar de ruido por píxel; filtrado lineal con mipmaps anisotrópicos (antes `nearest`). Los recortes (reja, palmera) mantienen el borde nítido.
+    - **Luz de atardecer.** Sol bajo (21°) dorado, ambiente cálido, cielo lavanda y horizonte durazno, difuso `lambert_wrap` (sombras más suaves), un poco de bloom (glow suave sólo en calidad media).
+    - **Personaje nuevo** (`game/player/human.gd`): 1,79 m, unas 7,5 cabezas, hecho con superficies de revolución con sombreado suave (`Builder.add_lathe`); camisa gris carbón arremangada, jean con costuras, cinturón, zapatillas blancas, pelo castaño y cara pintada en la textura. Animación procedural sobre un esqueleto de nodos (caminar, correr con inclinación, respirar quieto, pose de salto) según la velocidad real. Un solo material compartido.
+    - **Árboles** con copas de tres bultos redondeados con sombreado suave; **auto** con carrocería de hatchback por perfil (capot, parabrisas, techo, portón, vidrios laterales, paragolpes) en lugar de dos cajas.
+    - **Crédito en pantalla:** se agregó "Medidas: IDECOR / CONAE".
+    - Descartado: modelos o texturas descargados (licencias, peso), esqueleto importado con animaciones (requiere herramientas externas), post-proceso de pixelado o dithering (es lo que el usuario pidió evitar).

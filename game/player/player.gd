@@ -10,7 +10,9 @@ const PLAYER_LAYER := 2
 @export var gravity := 20.0
 var rig: CameraRig
 var controls_enabled := true
-var _visual: Node3D
+var _visual: Human
+## Sólo para capturas de control: --pose=<m/s> anima el cuerpo a esa velocidad sin moverlo.
+var _pose_speed := -1.0
 
 
 func _ready() -> void:
@@ -23,15 +25,13 @@ func _ready() -> void:
 	col.shape = cap
 	col.position.y = 0.875
 	add_child(col)
-	_visual = MeshInstance3D.new()
-	var b := Meshes.Builder.new()
-	b.add_box(Vector3(0, 0.45, 0), Vector3(0.38, 0.9, 0.3), Color(0.2, 0.25, 0.45))
-	b.add_box(Vector3(0, 1.2, 0), Vector3(0.5, 0.65, 0.32), Color(0.85, 0.35, 0.2))
-	b.add_box(Vector3(0, 1.67, 0), Vector3(0.3, 0.3, 0.3), Color(0.85, 0.68, 0.55))
-	b.add_box(Vector3(0, 1.67, -0.17), Vector3(0.12, 0.06, 0.04), Color(0.1, 0.1, 0.1))
-	(_visual as MeshInstance3D).mesh = b.to_mesh()
+	_visual = Human.new()
+	_visual.name = "Cuerpo"
 	add_child(_visual)
 	floor_snap_length = 0.3
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pose="):
+			_pose_speed = a.get_slice("=", 1).to_float()
 
 
 func _physics_process(delta: float) -> void:
@@ -52,6 +52,8 @@ func _physics_process(delta: float) -> void:
 		var want := atan2(-dir.x, -dir.z)
 		rotation.y = lerp_angle(rotation.y, want, clampf(delta * 12.0, 0.0, 1.0))
 	move_and_slide()
+	var hs := Vector2(velocity.x, velocity.z).length() if _pose_speed < 0.0 else _pose_speed
+	_visual.animate(delta, hs, is_on_floor())
 
 
 func set_active(on: bool) -> void:

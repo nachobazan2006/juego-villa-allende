@@ -1,5 +1,5 @@
 {
- "size": 64,
+ "size": 128,
  "layers": {
   "plain": 0,
   "plaster": 1,
@@ -23,6 +23,12 @@
   "reja": 19,
   "palm_leaf": 20,
   "mural": 21,
-  "blossom": 22
+  "blossom": 22,
+  "skin": 23,
+  "face": 24,
+  "hair": 25,
+  "denim": 26,
+  "shirt": 27,
+  "sneaker": 28
  }
 }

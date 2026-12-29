@@ -3,7 +3,7 @@ extends CanvasLayer
 ## HUD: misión (arriba izq.), estado y ayuda (abajo izq.), métricas F3 (arriba der.)
 ## y crédito de OpenStreetMap SIEMPRE visible (abajo der.).
 
-const CREDIT := "© OpenStreetMap contributors — openstreetmap.org/copyright"
+const CREDIT := "© OpenStreetMap contributors — openstreetmap.org/copyright · Medidas: IDECOR / CONAE"
 
 var mission_label: Label
 var status_label: Label
@@ -50,10 +50,11 @@ func _ready() -> void:
 	credit_label.anchor_right = 1.0
 	credit_label.anchor_top = 1.0
 	credit_label.anchor_bottom = 1.0
-	credit_label.offset_left = -470
+	credit_label.offset_left = -640
 	credit_label.offset_top = -28
 	credit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	credit_label.offset_right = -10
+	credit_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 
 func _label(pos: Vector2, size: int) -> Label:

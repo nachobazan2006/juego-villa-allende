@@ -136,10 +136,13 @@ func _setup_input() -> void:
 
 func _setup_environment() -> void:
 	var tarde := vis.on("luz_tarde")
-	var horizon := Color(0.93, 0.82, 0.7) if tarde else Color(0.72, 0.8, 0.88)
+	# Atardecer cálido (estilo retro realista): horizonte durazno, cielo lavanda, sol bajo y dorado.
+	var horizon := Color(0.97, 0.8, 0.66) if tarde else Color(0.72, 0.8, 0.88)
 	var env := Environment.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.3, 0.47, 0.78) if tarde else Color(0.32, 0.52, 0.82)
+	sky_mat.sky_top_color = Color(0.44, 0.5, 0.74) if tarde else Color(0.32, 0.52, 0.82)
+	sky_mat.sky_curve = 0.12
+	sky_mat.sun_angle_max = 18.0
 	sky_mat.sky_horizon_color = horizon
 	sky_mat.ground_horizon_color = horizon
 	sky_mat.ground_bottom_color = Color(0.45, 0.42, 0.35)
@@ -148,10 +151,11 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.64, 0.75) if tarde else Color(0.62, 0.68, 0.78)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.74, 0.64, 0.62) if tarde else Color(0.62, 0.68, 0.78)
+	env.ambient_light_energy = 0.66
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.74
+	env.tonemap_exposure = 0.8
+	env.tonemap_white = 1.6
 	# Niebla por distancia (tapa la carga de celdas) + algo de altura, del color del horizonte.
 	env.fog_enabled = not _overview or _cam_view.size() == 6
 	env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -165,22 +169,25 @@ func _setup_environment() -> void:
 	if vis.on("color"):
 		env.adjustment_enabled = true
 		env.adjustment_brightness = 1.02
-		env.adjustment_contrast = 1.06
-		env.adjustment_saturation = 1.1
+		env.adjustment_contrast = 1.04
+		env.adjustment_saturation = 1.04
 	if vis.on("glow"):
 		# Sólo brilla lo emisivo fuerte (faroles y luces del auto): umbral alto.
 		env.glow_enabled = true
-		env.glow_intensity = 0.7
-		env.glow_bloom = 0.0
-		env.glow_hdr_threshold = 1.4
+		# Brillo suave tipo "dreamy" de los juegos de los 2000: un poco de bloom en zonas claras.
+		env.glow_intensity = 0.55
+		env.glow_bloom = 0.06
+		env.glow_strength = 1.1
+		env.glow_hdr_threshold = 1.0
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	# Sol de tardecita desde el oeste (detrás de las sierras), algo del norte.
-	sun.rotation_degrees = Vector3(-30, -110, 0) if tarde else Vector3(-50, 35, 0)
-	sun.light_color = Color(1.0, 0.86, 0.7) if tarde else Color.WHITE
-	sun.light_energy = 1.15 if tarde else 1.0
+	sun.rotation_degrees = Vector3(-21, -110, 0) if tarde else Vector3(-50, 35, 0)
+	sun.light_color = Color(1.0, 0.8, 0.6) if tarde else Color.WHITE
+	sun.light_energy = 1.3 if tarde else 1.0
 	sun.shadow_enabled = vis.on("sombras")
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 55.0
