@@ -75,3 +75,12 @@ Están marcadas con "?" naranja en `plano.png` y con "DUDOSO" en `landmarks.json
 7. **Tanque de agua naranja** (0,585): no aparece en el video y en la foto aérea no se distingue. ¿Existe y dónde está?
 8. **Tamaño del playón:** la foto aérea da 32 × 40 m. Antes dijiste "la cancha de cemento es a la mitad". ¿Querías decir "en el medio"?
 9. **Pérgola oscura junto a las mesas de las bochas:** posición aproximada.
+
+## 5. Correcciones del usuario sobre la v7
+
+- La casita blanca separada al norte de la estación son los **baños**.
+- **Bochas:** al sur de la estación, donde estaba el tanque. Van a lo largo del predio, con la tabla al norte frente a la casita blanca de la estación.
+- **Gimnasio:** a la izquierda (oeste) de las bochas.
+- **Tanque:** al lado de la calesita, del lado de Sáenz Peña.
+- **Calesita:** más cerca de Sáenz Peña que de Río de Janeiro.
+- Las pérgolas blancas de la terraza del cartel no existen. El cartel está bien.
