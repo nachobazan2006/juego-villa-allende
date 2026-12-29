@@ -1,6 +1,9 @@
 """Partición en celdas y triangulación. Coordenadas de salida: locales al centro de la celda."""
 from __future__ import annotations
 
+import base64
+
+import numpy as np
 import shapely
 from shapely.geometry import box
 from shapely.ops import unary_union
@@ -68,7 +71,7 @@ def _in(cb, x: float, z: float, half: float | None = None) -> bool:
 
 def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees: list,
                props: list | None = None, signs: list | None = None, fences: list | None = None,
-               zone_half: float | None = None) -> dict:
+               zone_half: float | None = None, maq: dict | None = None) -> dict:
     cx, cz = cbox.centroid.x, cbox.centroid.y
     ground = {}
     used = []
@@ -117,5 +120,46 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
     for f in fences or []:
         if _in(cbox, (f[0] + f[2]) / 2, (f[1] + f[3]) / 2):
             fl.append([round(f[0] - cx, 2), round(f[1] - cz, 2), round(f[2] - cx, 2), round(f[3] - cz, 2), f[4], f[5]])
-    return {"cell": [i, j], "center": [round(cx, 2), round(cz, 2)], "ground": ground,
-            "buildings": bl, "trees": tl, "props": pl, "signs": sl, "fences": fl}
+    out = {"cell": [i, j], "center": [round(cx, 2), round(cz, 2)], "ground": ground,
+           "buildings": bl, "trees": tl, "props": pl, "signs": sl, "fences": fl}
+    if maq:
+        out["maqueta"] = maqueta_cell(cbox, cx, cz, maq, zone_half)
+    return out
+
+
+def _b64(a) -> str:
+    return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode("ascii")
+
+
+def maqueta_cell(cbox, cx: float, cz: float, maq: dict, zone_half: float | None) -> dict:
+    """Piezas de la maqueta de esta celda. Volumen: triángulos en binario (base64) para leer rápido en Godot:
+    p = float32 xyz x3 por triángulo (local a la celda), n = int8 normal x127, c = uint8 rgb, l = uint8 índice en 'capas'."""
+    flats = []
+    for geom, y, lay, col in maq["flat"]:
+        g = geom.intersection(cbox)
+        if g.is_empty:
+            continue
+        t = triangulate(g, cx, cz)
+        if t:
+            flats.append({"y": y, "capa": lay, "c": col, "t": t})
+    names: list[str] = []
+    P, N, C, L = [], [], [], []
+    for tri, nrm, col, lay in maq["tris"]:
+        c = tri.mean(axis=0)
+        if not _in(cbox, float(c[0]), float(c[2]), zone_half):
+            continue
+        if lay not in names:
+            names.append(lay)
+        P.append(tri - np.array([cx, 0.0, cz]))
+        N.append(np.clip(np.round(nrm * 127), -127, 127))
+        C.append([int(col[1:3], 16), int(col[3:5], 16), int(col[5:7], 16)])
+        L.append(names.index(lay))
+    bx = []
+    for b in maq["boxes"]:
+        if _in(cbox, b[0], b[2], zone_half):
+            bx.append([round(b[0] - cx, 2), b[1], round(b[2] - cz, 2), b[3], b[4], b[5], b[6]])
+    out = {"suelo": flats, "cajas": bx, "capas": names, "n_tris": len(P)}
+    if P:
+        out.update({"p": _b64(np.array(P, dtype=np.float32)), "n": _b64(np.array(N, dtype=np.int8)),
+                    "c": _b64(np.array(C, dtype=np.uint8)), "l": _b64(np.array(L, dtype=np.uint8))})
+    return out

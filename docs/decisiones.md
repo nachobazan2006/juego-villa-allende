@@ -75,3 +75,17 @@ Formato: decisión — motivo — alternativa descartada.
     - **Revisión.** El plano para revisar se genera con `python tools/osm/plano_comercios.py --zone polideportivo` y queda en `docs/polideportivo/comercios_plano.png`.
     - **Descartado:** usar las capturas como textura, y los anchos "a ojo" sin el catastro.
 
+40. **Poli desde la maqueta del usuario (Minoldo-V4, v12)** y correcciones a los comercios:
+    - **Maqueta.** `data/corrections/polideportivo/maqueta/Minoldo-V4.glb` ("plano corregido por Nacho") es la referencia geométrica principal del predio y prevalece sobre la distribución anterior. Está georreferenciada (origen −31.28942, −64.29302, +X este, −Z norte), así que entra sin ajuste a ojo. `tools/osm/maqueta.py`:
+      - lo plano (pisos, senderos, líneas) va al suelo recortado al predio y sin pisar veredas;
+      - lo que tiene volumen (terrazas de ladrillo y cemento, arcos, aros, baños, edificio de chapa, bochas, calistenia, juegos, calesita, muro y baranda, cartel norte, faroles, bancos) se importa tal cual con el material compartido y una capa de textura por color (`maqueta.json`, editable);
+      - las copas de árboles y las palmeras se cambian por los árboles del juego en el mismo lugar;
+      - la colisión se arma con una caja por nivel de superficie, así los escalones se suben de a uno.
+    - **Qué reemplaza.** Dentro del predio se dejan de usar los hitos de `landmarks.json` (siguen en el archivo; el listado está en `reports/polideportivo_maqueta.md`), el suelo OSM y los árboles OSM o dispersos. La "tribuna" de cemento que cortaba la calle era un hito viejo (escalones en s 0,07) y desaparece. Las pocas piezas de la maqueta que caen fuera del predio, sobre la vereda, no se importan.
+    - **Comercios.**
+      - El frente retrocede hasta detrás de la vereda real del mapa: antes la tapaba en 0,5 a 2,8 m.
+      - Los extremos se recortan para no pisar calles transversales: la esquina de Azcuénaga quedaba atravesada.
+      - Estación Villa Anita pasa a ser un cuerpo sur con letras y la terraza de Panicafé, el patio con palmera y pasarela, la esquina con BRISKBOX y un ala de 37 m sobre Azcuénaga con letras (captura 014 y vértice catastral de la parcela 056-100).
+      - La lona del patio de 398 es Rancho Tucumano: lo indicó el usuario; va en texto liso, sin logo.
+      - "Área Deportes" no va en ese local, según el usuario; queda sin nombre hasta saber dónde va.
+    - **Descartado:** rehacer la maqueta a mano con primitivas del juego (se perdería fidelidad) y mezclar los hitos viejos con la maqueta (duplicados y posiciones en conflicto).

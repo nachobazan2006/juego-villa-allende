@@ -1,0 +1,92 @@
+# Maqueta del predio: qué reemplaza
+
+- Triángulos con volumen importados: 57174; pisos/líneas: 16 grupos; cajas de colisión: 122; árboles/palmeras/faroles: 205.
+- Piezas con volumen fuera del predio (no importadas): 20.
+
+## Hitos de landmarks.json que quedan sin usar (dentro del predio)
+
+- city_sign  s=0.015 t=0.0
+- palm  s=0.03 t=0.45
+- oval  s=0.06 t=-0.02
+- ground dirt s=0.195 t=-0.025
+- goal  s=0.118 t=-0.025
+- goal  s=0.272 t=-0.025
+- ground concrete s=0.325 t=-0.02
+- hoop  s=0.291 t=-0.32
+- hoop  s=0.291 t=0.28
+- hoop  s=0.359 t=-0.32
+- hoop  s=0.359 t=0.28
+- court_lines  s=0.325 t=0.28
+- volley_net  s=0.325 t=-0.02
+- goal  s=0.325 t=0.56
+- goal  s=0.325 t=-0.6
+- paint_oval  s=0.376 t=-0.05
+- flood  s=0.16 t=-0.84
+- flood  s=0.16 t=0.82
+- flood  s=0.24 t=-0.84
+- flood  s=0.24 t=0.82
+- flood  s=0.31 t=-0.84
+- flood  s=0.31 t=0.82
+- flood  s=0.37 t=-0.84
+- flood  s=0.37 t=0.82
+- ground walkway s=0.425 t=-0.55
+- sports_office  s=0.425 t=-0.6
+- sandpit  s=0.39 t=-0.3
+- ground gravel s=0.535 t=0.77
+- old_station  s=0.528 t=0.48
+- white_house  s=0.4655 t=0.335
+- ground plaza s=0.535 t=0.05
+- paint_circle  s=0.549 t=0.09
+- planting  s=0.62 t=-0.38
+- bench  s=0.612 t=-0.48
+- bench  s=0.628 t=-0.48
+- bin  s=0.62 t=-0.5
+- bin  s=0.43 t=0.2
+- bocce  s=0.6075 t=0.32
+- ground walkway s=0.6075 t=0.41
+- picnic_table  s=0.584 t=0.17
+- picnic_table  s=0.597 t=0.17
+- pergola  s=0.59 t=0.08
+- ground walkway s=0.427 t=-0.15
+- ground gravel s=0.625 t=0.08
+- calisthenics  s=0.625 t=0.08
+- wall_line  s=0.07 t=
+- planting  s=0.06 t=-0.05
+- tree jacaranda s=0.098 t=0.72
+- tree jacaranda s=0.115 t=-0.82
+- tree jacaranda s=0.36 t=0.78
+- tree jacaranda s=0.2 t=0.78
+- tree street s=0.085 t=-0.25
+- tree street s=0.085 t=0.2
+- bin  s=0.093 t=0.3
+- bin  s=0.25 t=-0.74
+- bin  s=0.25 t=0.68
+- wall_line  s=0.41 t=
+- ground plaza s=0.61 t=-0.4
+- ground plaza s=0.715 t=-0.32
+- carousel  s=0.735 t=-0.5
+- water_tower  s=0.735 t=-0.9
+- walk_loop  s=0.46 t=
+- ground walkway s=0.8 t=0.12
+- ground walkway s=0.895 t=-0.05
+- ground rubber s=0.785 t=-0.42
+- ground rubber s=0.828 t=-0.38
+- ground rubber s=0.865 t=-0.42
+- ground rubber s=0.86 t=-0.05
+- play_tower  s=0.78 t=-0.5
+- tube_slide  s=0.79 t=-0.25
+- climb_net  s=0.825 t=-0.5
+- spring_rider  s=0.82 t=-0.25
+- spring_rider  s=0.835 t=-0.3
+- play_tower  s=0.868 t=-0.45
+- tunnels  s=0.835 t=-0.42
+- swings  s=0.86 t=-0.05
+- ground plaza s=0.705 t=-0.78
+- planters  s=0.705 t=-0.72
+- ground dirt s=0.81 t=0.7
+- picnic_table  s=0.785 t=0.68
+- picnic_table  s=0.805 t=0.7
+- picnic_table  s=0.825 t=0.68
+- picnic_table  s=0.845 t=0.7
+- mural  s=0.865 t=0.74
+- benches  s=0.5 t=

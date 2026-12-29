@@ -1,0 +1,28 @@
+{
+  "_doc": [
+    "Maqueta 3D del Polideportivo Atilio Minoldo hecha por el usuario (Minoldo-V4, 'plano corregido por Nacho').",
+    "Es la referencia geométrica principal del predio: prevalece sobre los hitos de landmarks.json dentro del predio.",
+    "Ejes del GLB: metros, +X este, -Z norte, +Y arriba, origen en 'origen' (lat, lon).",
+    "Las mallas de 'omitir' no se usan (el parque y las calles ya salen de OSM). Los árboles, palmeras y faroles",
+    "de la maqueta se cambian por los del juego en la misma posición. Lo plano (pisos, senderos, líneas) va al suelo",
+    "recortado al predio y sin pisar veredas; lo que tiene volumen se importa tal cual con la textura que diga 'capas'.",
+    "Colores de 'capas' tal como están en el GLB (lineales). Lo que no figura usa la regla por tono (ver maqueta.py)."
+  ],
+  "glb": "maqueta/Minoldo-V4.glb",
+  "origen": [-31.28942, -64.29302],
+  "predio": "way/157802440",
+  "omitir": ["Parque OSM 157802440"],
+  "hitos_fuera_del_predio": true,
+  "capas": {
+    "#62160a": "brick", "#7b2010": "brick", "#65150a": "brick", "#7a2411": "brick", "#721a0d": "brick", "#b86d48": "brick",
+    "#5e1e10": "brick", "#4b130b": "brick",
+    "#a49b89": "concrete", "#af916b": "concrete", "#ab906b": "concrete", "#615d58": "concrete", "#908c7e": "roof_flat",
+    "#bc9b77": "pavers", "#3d2512": "dirt", "#674e39": "dirt", "#986339": "dirt", "#8c7a66": "dirt", "#514437": "dirt",
+    "#806b4d": "dirt", "#72654e": "dirt",
+    "#4d4a43": "asphalt",
+    "#36838c": "rubber", "#b03b30": "rubber", "#c7502c": "rubber", "#145483": "rubber",
+    "#42551a": "grass",
+    "#b2b4ab": "corrugated", "#969990": "corrugated", "#7b8381": "corrugated",
+    "#ffedd3": "plain"
+  }
+}

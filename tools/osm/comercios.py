@@ -1,7 +1,9 @@
 """Fachadas de comercios cargadas a mano (data/corrections/<zona>/comercios.json) -> edificios 'fachada' + props.
 
 Cada edificio va sobre la línea de edificación (linea_m al oeste del eje del predio), entre s0 (sur) y s1 (norte),
-con 'fondo' metros hacia adentro de la manzana. Los locales se reparten a lo largo del frente en el orden del archivo
+con 'fondo' metros hacia adentro de la manzana. Un edificio con "desde"/"hasta" ([s, t] del predio) tiene un frente libre
+(p. ej. sobre una calle transversal) y crece hacia el punto "adentro". Si se pasa 'paved' (calzadas + veredas del mapa),
+el frente retrocede hasta dejar la vereda entera y los extremos se recortan para no pisar calles transversales. Los locales se reparten a lo largo del frente en el orden del archivo
 (sur -> norte); sus anchos se escalan para llenar exactamente el frente medido. Un local 'patio' deja el frente abierto
 (el edificio retrocede 'patio.fondo') y se amuebla con mesas, árboles, kiosco o palmera según los datos.
 """
@@ -13,6 +15,7 @@ from pathlib import Path
 
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
+from shapely.prepared import prep
 
 import landmarks as lmk
 from osm import polygons_of
@@ -28,57 +31,105 @@ def _r(v: float) -> float:
     return round(v, 2)
 
 
-def resolve(spec: dict, features) -> dict:
+def resolve(spec: dict, features, paved=None) -> dict:
     """-> {'buildings': [dict], 'props': [dict], 'trees': [(x, z, tipo)], 'zone': Polygon, 'replaces': set(ids)}"""
     by_id = {f.osm_id: f for f in features}
     fr = lmk.Frame(polygons_of(by_id[spec["frame_area"]].geom)[0])
     half_w = fr.width / 2
     line_m = float(spec.get("linea_m", 51.0))
-    west = (-fr.perp[0], -fr.perp[1])       # hacia adentro de la manzana
-    out_n = (fr.perp[0], fr.perp[1])        # el frente mira al este (al Poli)
     blds, props, trees, polys = [], [], [], []
+    pv = prep(paved.buffer(0.15)) if paved is not None and not paved.is_empty else None
 
     def at(s: float, back: float) -> tuple[float, float]:
         x, z = fr.at(s, -line_m / half_w)
-        return (x + west[0] * back, z + west[1] * back)
+        return (x - fr.perp[0] * back, z - fr.perp[1] * back)
 
     for b in spec["edificios"]:
-        s0, s1 = float(b["s0"]), float(b["s1"])
-        a = at(s0, 0.0)
-        bb = at(s1, 0.0)
-        length = math.dist(a, bb)
-        ux, uz = (bb[0] - a[0]) / length, (bb[1] - a[1]) / length
         fondo = float(b.get("fondo", 14.0))
-        raw = [float(u["w"]) for u in b["locales"]]
-        k = length / sum(raw)
-        units, pieces = [], []
-        u0 = 0.0
-        for u, w in zip(b["locales"], raw):
-            u1 = u0 + w * k
-            back = float(b.get("patio", {}).get("fondo", 6.0)) if u.get("frente") == "patio" else 0.0
-            q0 = (a[0] + ux * u0, a[1] + uz * u0)
-            q1 = (a[0] + ux * u1, a[1] + uz * u1)
-            pieces.append(Polygon([(q0[0] + west[0] * back, q0[1] + west[1] * back), (q1[0] + west[0] * back, q1[1] + west[1] * back),
-                                   (q1[0] + west[0] * fondo, q1[1] + west[1] * fondo), (q0[0] + west[0] * fondo, q0[1] + west[1] * fondo)]))
-            e = {k2: v for k2, v in u.items() if k2 not in ("w", "nota")}
-            e["u0"], e["u1"], e["retiro"] = _r(u0), _r(u1), _r(back)
-            units.append(e)
-            if back > 0.0:
-                _patio(b.get("patio", {}), q0, q1, (ux, uz), west, back, props, trees)
-            u0 = u1
-        poly = unary_union(pieces).buffer(0.01).buffer(-0.01)
-        poly = max(polygons_of(poly), key=lambda p: p.area)
-        poly = Polygon([(round(x, 3), round(z, 3)) for x, z in poly.exterior.coords])
-        fa = {k2: v for k2, v in b.items() if k2 not in ("id", "s0", "s1", "locales", "fotos", "lotes", "dudoso", "nota", "patio")}
-        fa.update({"a": [_r(a[0]), _r(a[1])], "b": [_r(bb[0]), _r(bb[1])], "n": [round(out_n[0], 4), round(out_n[1], 4)],
-                   "fondo": fondo, "locales": units})
-        blds.append({"id": "fachada/" + b["id"], "kind": "fachada", "h": float(b["h"]), "h_src": "manual", "invented": False,
-                     "poly": poly, "front": [round(out_n[0], 4), round(out_n[1], 4)], "tank": False, "facade": fa})
-        polys.append(poly)
-        # la franja entre la línea y la vereda también es del frente (patios incluidos): ahí no se generan casas
-        polys.append(Polygon([a, bb, at(s1, fondo), at(s0, fondo)]))
+        if "desde" in b:
+            a = fr.at(*b["desde"])
+            bb = fr.at(*b["hasta"])
+            ux, uz = (bb[0] - a[0]) / math.dist(a, bb), (bb[1] - a[1]) / math.dist(a, bb)
+            west = (-uz, ux)
+            ins = fr.at(*b["adentro"])
+            if (ins[0] - a[0]) * west[0] + (ins[1] - a[1]) * west[1] < 0:
+                west = (uz, -ux)
+        else:
+            a, bb = at(float(b["s0"]), 0.0), at(float(b["s1"]), 0.0)
+            west = (-fr.perp[0], -fr.perp[1])       # hacia adentro de la manzana
+        if pv is not None:
+            a, bb = _clear(a, bb, west, fondo, pv)
+        _facade(b, a, bb, west, fondo, blds, props, trees, polys)
     zone = unary_union(polys)
     return {"buildings": blds, "props": props, "trees": trees, "zone": zone, "replaces": set(spec.get("reemplaza_osm", []))}
+
+
+def _rect(a, bb, west, d0: float, d1: float) -> Polygon:
+    return Polygon([(a[0] + west[0] * d0, a[1] + west[1] * d0), (bb[0] + west[0] * d0, bb[1] + west[1] * d0),
+                    (bb[0] + west[0] * d1, bb[1] + west[1] * d1), (a[0] + west[0] * d1, a[1] + west[1] * d1)])
+
+
+def _clear(a, bb, west, fondo: float, pv) -> tuple:
+    """Corre el frente hacia adentro hasta dejar libre la vereda (medido en el tramo central) y después recorta
+    cada extremo que todavía pise una calle transversal o su vereda. Pasos de 0,25 m."""
+    ln = math.dist(a, bb)
+    u = ((bb[0] - a[0]) / ln, (bb[1] - a[1]) / ln)
+    m = min(2.5, ln * 0.25)
+    ca, cb = (a[0] + u[0] * m, a[1] + u[1] * m), (bb[0] - u[0] * m, bb[1] - u[1] * m)
+    back = 0.0
+    while back < 8.0 and pv.intersects(_rect(ca, cb, west, back, back + 0.6)):
+        back += 0.25
+    a = (a[0] + west[0] * back, a[1] + west[1] * back)
+    bb = (bb[0] + west[0] * back, bb[1] + west[1] * back)
+    for _ in range(80):
+        ln = math.dist(a, bb)
+        if ln < 3.0 or not pv.intersects(_rect(a, bb, west, 0.0, fondo)):
+            break
+        ea = pv.intersects(_rect(a, (a[0] + u[0] * 1.0, a[1] + u[1] * 1.0), west, 0.0, fondo))
+        eb = pv.intersects(_rect((bb[0] - u[0] * 1.0, bb[1] - u[1] * 1.0), bb, west, 0.0, fondo))
+        if not ea and not eb:
+            break
+        if ea:
+            a = (a[0] + u[0] * 0.25, a[1] + u[1] * 0.25)
+        if eb:
+            bb = (bb[0] - u[0] * 0.25, bb[1] - u[1] * 0.25)
+    return a, bb
+
+
+def _facade(b: dict, a, bb, west, fondo: float, blds: list, props: list, trees: list, polys: list) -> None:
+    length = math.dist(a, bb)
+    ux, uz = (bb[0] - a[0]) / length, (bb[1] - a[1]) / length
+    out_n = (-west[0], -west[1])            # el frente mira a la calle
+    raw = [float(u["w"]) for u in b["locales"]]
+    k = length / sum(raw)
+    units, pieces = [], []
+    u0 = 0.0
+    for u, w in zip(b["locales"], raw):
+        u1 = u0 + w * k
+        back = float(b.get("patio", {}).get("fondo", 6.0)) if u.get("frente") == "patio" else float(u.get("retiro", 0.0))
+        q0 = (a[0] + ux * u0, a[1] + uz * u0)
+        q1 = (a[0] + ux * u1, a[1] + uz * u1)
+        pieces.append(_rect(q0, q1, west, back, fondo))
+        e = {k2: v for k2, v in u.items() if k2 not in ("w", "nota", "terraza")}
+        e["u0"], e["u1"], e["retiro"] = _r(u0), _r(u1), _r(back)
+        units.append(e)
+        if u.get("frente") == "patio":
+            _patio(b.get("patio", {}), q0, q1, (ux, uz), west, back, props, trees)
+        elif back > 0.0 and u.get("terraza"):
+            _patio(u["terraza"], q0, q1, (ux, uz), west, back, props, trees)
+        u0 = u1
+    poly = unary_union(pieces).buffer(0.01).buffer(-0.01)
+    poly = max(polygons_of(poly), key=lambda p: p.area)
+    poly = Polygon([(round(x, 3), round(z, 3)) for x, z in poly.exterior.coords])
+    fa = {k2: v for k2, v in b.items() if k2 not in ("id", "s0", "s1", "desde", "hasta", "adentro", "locales", "fotos",
+                                                       "lotes", "dudoso", "nota", "patio")}
+    fa.update({"a": [_r(a[0]), _r(a[1])], "b": [_r(bb[0]), _r(bb[1])], "n": [round(out_n[0], 4), round(out_n[1], 4)],
+               "fondo": fondo, "locales": units})
+    blds.append({"id": "fachada/" + b["id"], "kind": "fachada", "h": float(b["h"]), "h_src": "manual", "invented": False,
+                 "poly": poly, "front": [round(out_n[0], 4), round(out_n[1], 4)], "tank": False, "facade": fa})
+    polys.append(poly)
+    # la franja entre el frente y el fondo también es del comercio (patios incluidos): ahí no se generan casas
+    polys.append(_rect(a, bb, west, 0.0, fondo))
 
 
 def _patio(p: dict, q0, q1, u, west, depth: float, props: list, trees: list) -> None:

@@ -46,6 +46,18 @@ def test_real_file_has_no_overlaps_and_ids_are_unique():
     spec = comercios.load(ROOT / "data/corrections/polideportivo/comercios.json")
     ids = [e["id"] for e in spec["edificios"]]
     assert len(ids) == len(set(ids))
-    spans = sorted((min(e["s0"], e["s1"]), max(e["s0"], e["s1"])) for e in spec["edificios"])
+    spans = sorted((min(e["s0"], e["s1"]), max(e["s0"], e["s1"])) for e in spec["edificios"] if "s0" in e)
     for (a0, a1), (b0, b1) in zip(spans, spans[1:]):
         assert b0 >= a1 - 1e-4, (a0, a1, b0, b1)
+
+
+def test_front_steps_back_behind_sidewalk_and_clears_cross_street():
+    from shapely.geometry import box
+    spec = {"frame_area": "way/1", "linea_m": 50.0, "edificios": [
+        {"id": "a", "s0": 0.60, "s1": 0.50, "fondo": 12, "h": 6, "pared": "#ffffff", "locales": [{"w": 1, "frente": "vidriera"}]}]}
+    # vereda hasta 52 m al oeste del eje (x <= -52 libre) y una calle transversal en z 0..10
+    paved = box(-52, -200, -30, 200).union(box(-120, 0, -30, 10))
+    r = comercios.resolve(spec, _area(), paved)
+    poly = r["buildings"][0]["poly"]
+    assert not poly.intersects(paved.buffer(0.1))
+    assert poly.bounds[2] <= -52.0

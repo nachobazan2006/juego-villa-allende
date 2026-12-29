@@ -39,3 +39,23 @@ Cada elemento de `"edificios"` ocupa el tramo `s0` (sur) → `s1` (norte) de la 
 
 `reemplaza_osm` lista los rasgos de OSM que el frente reemplaza, para que no queden duplicados. Para revisar el resultado, el plano se genera con `python tools/osm/plano_comercios.py --zone polideportivo`.
 
+## `maqueta.json` — maqueta 3D de un predio (GLB)
+
+- `glb`: ruta relativa a la carpeta de correcciones.
+- `origen`: [lat, lon] del (0, 0) del GLB, que usa metros con +X al este, −Z al norte y +Y arriba.
+- `predio`: rasgo OSM del área que la maqueta reemplaza.
+- `omitir`: nombres de mallas que no se usan.
+- `capas`: color del GLB (hex lineal, tal como está en el archivo) → capa de textura del juego (`brick`, `concrete`, `dirt`, `pavers`, `asphalt`, `rubber`, `grass`, `corrugated`, `roof_flat`, `plain`...).
+
+Lo que no figura en `capas` se decide por tono: oscuro → `metal`, rojizo → `brick`, verde → `leaves`, el resto → `plaster`.
+
+Dentro del predio se dejan de usar los hitos de `landmarks.json`; el detalle sale en `reports/<zona>_maqueta.md`.
+
+En `comercios.json`, además de `s0`/`s1`, un edificio puede tener un frente libre sobre una calle transversal, con estos campos:
+- `desde` y `hasta`: puntos [s, t] de los extremos del frente;
+- `adentro`: un punto [s, t] del lado hacia el que crece.
+
+Un local puede llevar además:
+- `retiro` (metros);
+- `terraza` (`{"mesas": n}`);
+- `letras` propias (`{t, c}`).

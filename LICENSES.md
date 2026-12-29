@@ -26,3 +26,5 @@ No se usan tiles, APIs pagas ni datos de Google.
 - Nombres de comercios: texto liso tal como se lee en la vía pública, sin logos ni tipografías de marca.
 - Texturas nuevas (`corrugated`, `slats`, `glass`, `shutter`): pintadas por código en `tools/textures/make_textures.py`; son de producción propia.
 
+## Maqueta del Polideportivo (v12)
+- `data/corrections/polideportivo/maqueta/Minoldo-V4.glb`: maqueta hecha y corregida por el usuario ("Minoldo V4"). El contorno del parque viene de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL, way 157802440), así que el archivo lleva esa atribución. Se usa como geometría del juego. El visor HTML que la acompaña no se guarda en el repositorio.

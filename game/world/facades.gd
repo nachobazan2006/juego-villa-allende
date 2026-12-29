@@ -126,6 +126,13 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 				var txt := str(cd["t"])
 				var px := clampf(sw * 0.86 / (0.56 * 48.0 * maxf(1.0, txt.length())), 0.004, 0.016 if not chico else 0.009)
 				labels.append({"pos": sp + n3 * 0.07, "basis": bs, "text": txt, "size": 48, "px": px, "color": _c(cd.get("fg", "#ffffff"))})
+		# letras propias del local (sobre su parte alta), para no cruzar patios ni locales vecinos
+		if lo.has("letras"):
+			var lt: Dictionary = lo["letras"]
+			var ltx := str(lt["t"])
+			var lpx := clampf(span * 0.88 / (0.62 * 96.0 * ltx.length()), 0.004, 0.016)
+			labels.append({"kind": "text3d", "pos": Vector3(mid.x, base + hh - 0.75, mid.y) + n3 * 0.2, "basis": bs, "text": ltx,
+				"size": 96, "px": lpx, "depth": 0.12, "color": _c(lt.get("c", "#ffffff"))})
 		# toldo
 		if lo.has("toldo"):
 			var tv: Variant = lo["toldo"]

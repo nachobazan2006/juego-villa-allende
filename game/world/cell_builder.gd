@@ -105,6 +105,8 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		Props.add(bld, cut, boxes, labels, pv as Dictionary, styles, center, m)
 	for sv: Variant in d.get("signs", []):
 		_add_corner_sign(bld, labels, sv as Dictionary, styles, center, m)
+	if d.has("maqueta"):
+		MaquetaMesh.add(ground, bld, boxes, d["maqueta"] as Dictionary, center, m)
 
 	var trees: Dictionary = {}
 	var td: Variant = d["trees"]

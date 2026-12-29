@@ -24,6 +24,7 @@ import cells as cmod  # noqa: E402
 import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
 import comercios as com  # noqa: E402
+import maqueta as mq  # noqa: E402
 import streets  # noqa: E402
 import osm  # noqa: E402
 import roads  # noqa: E402
@@ -46,16 +47,33 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     all_feats = osm.parse(data, proj)
     feats = cor.apply_to_features(all_feats, corr)
     lm_spec = lmk.load(root / "data" / "corrections" / zone_id / "landmarks.json")
+    # maqueta 3D del usuario: dentro de su predio reemplaza los hitos a mano, el suelo y los árboles OSM
+    mq_spec = mq.load(root / "data" / "corrections" / zone_id / "maqueta.json")
+    mq_park = None
+    lm_dropped: list = []
+    if mq_spec:
+        mq_park = next(osm.polygons_of(f.geom)[0] for f in all_feats if f.osm_id == mq_spec["predio"])
+        if lm_spec:
+            fr = lmk.Frame(mq_park)
+            inside = mq_park.buffer(0.5)
+            kept = []
+            for it in lm_spec["items"]:
+                s_ = it.get("s", it.get("s0"))
+                x, z = fr.at(float(s_), float(it.get("t", 0.0))) if s_ is not None else (0.0, 0.0)
+                (lm_dropped if s_ is not None and inside.contains(Point(x, z)) else kept).append(it)
+            lm_spec = dict(lm_spec, items=kept)
     # los hitos ven los rasgos OSM antes de las correcciones: pueden reusar la forma de uno quitado
     lm = lmk.resolve(lm_spec, all_feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": [], "places": []}
 
     com_spec = com.load(root / "data" / "corrections" / zone_id / "comercios.json")
-    cm = com.resolve(com_spec, all_feats) if com_spec else {"buildings": [], "props": [], "trees": [], "zone": box(0, 0, 0, 0),
-                                                            "replaces": set()}
     # los comercios relevados reemplazan a los nodos/edificios OSM de esa franja (no se duplican)
-    feats = [f for f in feats if f.osm_id not in cm["replaces"]]
+    feats = [f for f in feats if f.osm_id not in set((com_spec or {}).get("reemplaza_osm", []))]
 
     surfaces = roads.build_surfaces(feats)
+    # los frentes se apoyan detrás de la vereda real y no pisan calles transversales
+    paved_streets = unary_union([surfaces["road"], surfaces["sidewalk"]])
+    cm = com.resolve(com_spec, all_feats, paved_streets) if com_spec else {"buildings": [], "props": [], "trees": [],
+                                                                          "zone": box(0, 0, 0, 0), "replaces": set()}
     graph = roads.build_graph(feats, half)
     junctions = roads.junction_points(feats)
     extra = {k: list(v) for k, v in lm["ground"].items()}
@@ -73,7 +91,18 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     ground["marking"] = ground["marking"].difference(paved).union(road_marks)
     surfaces["road"] = surfaces["road"].difference(road_marks)
 
+    mqr = None
+    if mq_spec:
+        mqr = mq.resolve(mq_spec, zone, mq_park, paved)
+        for k in areas.GROUND_KINDS:
+            if k not in ("green", "marking"):
+                ground[k] = ground[k].difference(mq_park)
+        ground["marking"] = ground["marking"].difference(mq_park)
+        ground["green"] = ground["green"].union(mq_park.difference(paved))
+
     blds = cor.apply_to_buildings(bmod.osm_buildings(feats, types), corr, proj)
+    if mq_park is not None:
+        blds = [b for b in blds if not mq_park.contains(b["poly"].representative_point())]
     no_fill = unary_union([ground["_no_fill"]] + islands + cor.no_fill_polys(corr, proj) + [cm["zone"]])
     blds = [b for b in blds if not b["poly"].intersects(cm["zone"])] + cm["buildings"]
     blds += lm["places"]
@@ -103,6 +132,9 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
 
     footprint = unary_union([b["poly"].buffer(2.0) for b in all_b]) if all_b else box(0, 0, 0, 0)
     tree_nodes = [f.geom for f in feats if f.osm_id.startswith("node/") and f.tags.get("natural") == "tree"]
+    if mq_park is not None:
+        tree_nodes = [p for p in tree_nodes if not mq_park.contains(p)]
+        footprint = unary_union([footprint, mq_park])   # el arbolado del predio es el de la maqueta
     yards = zone_box.difference(paved.buffer(0.5)).difference(no_fill)
     lm_paved = unary_union([ground[k] for k in ("plaza", "concrete", "dirt", "rubber", "walkway", "marking")])
     trees = bmod.scatter_trees(tree_nodes, [ground["green"], ground["forest"]],
@@ -110,7 +142,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     trees += bmod.scatter_trees([], [yards], unary_union([footprint, paved.buffer(1.0), lm_paved]), zone["seed"] + 1, 24.0)
     jz = unary_union([Point(p).buffer(9.0) for p in junctions]) if junctions else box(0, 0, 0, 0)
     trees += streets.street_trees(feats, unary_union([surfaces["road"].buffer(0.6), footprint, jz]), half)
-    trees += lm["trees"] + cm["trees"]
+    trees += lm["trees"] + cm["trees"] + (mqr["trees"] if mqr else [])
     signs = streets.corner_signs(feats, surfaces["road"], half)
     tree_pts = unary_union([Point(t[0], t[1]).buffer(2.0) for t in trees])
     trees += streets.street_lamps(feats, unary_union([surfaces["road"].buffer(0.2), footprint, jz, tree_pts]), half)
@@ -131,7 +163,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     cell_list = []
     cell_dicts = []
     for i, j, cbox in cmod.cell_grid(zone["size_m"], zone["cell_m"]):
-        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"] + cm["props"] + parked, signs, fences, half)
+        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"] + cm["props"] + parked, signs, fences, half, mqr)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
@@ -151,6 +183,15 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     rep = make_report(zone, meta, feats, blds, invented, graph, cell_list, len(trees), surfaces, ground)
     rep_dir = root / "reports"
     rep_dir.mkdir(exist_ok=True)
+    if mqr is not None:
+        lines = ["# Maqueta del predio: qué reemplaza", "",
+                 f"- Triángulos con volumen importados: {len(mqr['tris'])}; pisos/líneas: {len(mqr['flat'])} grupos; "
+                 f"cajas de colisión: {len(mqr['boxes'])}; árboles/palmeras/faroles: {len(mqr['trees'])}.",
+                 f"- Piezas con volumen fuera del predio (no importadas): {len(mqr['removed'])}.", "",
+                 "## Hitos de landmarks.json que quedan sin usar (dentro del predio)", ""]
+        lines += [f"- {it.get('type')} {it.get('kind', '')} s={it.get('s', it.get('s0'))} t={it.get('t', '')}".rstrip()
+                  for it in lm_dropped]
+        (rep_dir / f"{zone_id}_maqueta.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (rep_dir / f"{zone_id}_calidad.md").write_text(rep, encoding="utf-8")
     return {"manifest": manifest, "cells": cell_dicts, "osm_buildings": blds, "invented": invented, "signs": signs,
             "surfaces": surfaces, "graph": graph, "trees": trees, "out_dir": out_dir}
