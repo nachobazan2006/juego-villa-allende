@@ -154,6 +154,23 @@ def concrete():
 
 
 def rubber():
+    """Piso de goma de juegos: manchas de colores (turquesa, coral, azul, amarillo) con granulado."""
+    im = base((60, 175, 180))
+    d = ImageDraw.Draw(im)
+    for c, box in [((235, 125, 105), (0, 0, 30, 26)), ((75, 125, 215), (34, 8, 63, 40)),
+                   ((240, 215, 110), (6, 34, 36, 63)), ((235, 125, 105), (40, 46, 63, 63))]:
+        d.ellipse(box, fill=(*c, 255))
+    px = im.load()
+    for y in range(S):
+        for x in range(S):
+            if rng.random() < 0.25:
+                r, g, b, a = px[x, y]
+                k = rng.randint(-30, 10)
+                px[x, y] = (max(0, r + k), max(0, g + k), max(0, b + k), 255)
+    return im
+
+
+def _unused_rubber():
     im = base((230, 230, 230))
     px = im.load()
     for y in range(S):

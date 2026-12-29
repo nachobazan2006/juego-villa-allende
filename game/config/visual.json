@@ -1,0 +1,8 @@
+{
+  "_doc": "Mejoras visuales por capas. 'calidad': baja | media. Cada capa se prende/apaga en el preset elegido. Tambien: VillaAllende.exe -- --calidad=baja",
+  "calidad": "media",
+  "presets": {
+    "baja":  {"luz_tarde": true, "sombras": false, "niebla_altura": false, "color": true, "glow": false, "faroles": false, "ruedas": true, "hud_extra": true},
+    "media": {"luz_tarde": true, "sombras": true,  "niebla_altura": true,  "color": true, "glow": true,  "faroles": true,  "ruedas": true, "hud_extra": true}
+  }
+}

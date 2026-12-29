@@ -110,7 +110,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	var td: Variant = d["trees"]
 	if td is Dictionary:
 		for ty: String in td:
-			trees[ty] = _tree_xforms(td[ty], center, m)
+			trees[ty] = _tree_xforms(td[ty], center, m, ty != "lamp")
 	return {
 		"ground": ground.arrays(), "buildings": bld.arrays() if not bld.is_empty() else [],
 		"cutout": cut.arrays() if not cut.is_empty() else [],
@@ -120,14 +120,14 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	}
 
 
-static func _tree_xforms(tl: Array, center: Vector2, m: Vector2) -> Array[Transform3D]:
+static func _tree_xforms(tl: Array, center: Vector2, m: Vector2, vary: bool = true) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	var t := 0
 	while t + 1 < tl.size():
 		var lp := Vector2(float(tl[t]), float(tl[t + 1])) * m
 		var w := lp + center
 		var hh := float(absi(hash(Vector2i(roundi(w.x * 10), roundi(w.y * 10)))) % 1000) / 1000.0
-		var basis := Basis(Vector3.UP, hh * TAU).scaled(Vector3.ONE * (0.8 + hh * 0.45))
+		var basis := Basis(Vector3.UP, hh * TAU).scaled(Vector3.ONE * (0.8 + hh * 0.45)) if vary else Basis.IDENTITY
 		out.append(Transform3D(basis, Vector3(lp.x, Terrain.height_at(w.x, w.y), lp.y)))
 		t += 2
 	return out
@@ -175,7 +175,7 @@ static func _add_building(bld: Meshes.Builder, boxes: Array, labels: Array, b: D
 		return
 	var st := styles.style(kind, invented)
 	if kind == "roof":
-		_canopy(bld, boxes, b, ring, base, h, m, styles.L)
+		_canopy(bld, boxes, labels, b, ring, base, h, m, styles.L)
 		return
 	var wall: Color = _pick(st["walls"], id)
 	var roof: Color = _pick(st["roofs"], id, 3)
@@ -187,7 +187,7 @@ static func _add_building(bld: Meshes.Builder, boxes: Array, labels: Array, b: D
 		var fr: Array = b["front"]
 		front = Vector2(float(fr[0]), float(fr[1])) * m
 	var top := base + h
-	var floors := maxi(1, roundi(h / 3.0))
+	var floors := 1 if kind in ["station", "sport", "local", "shop"] else maxi(1, roundi(h / 3.0))
 	var fh := h / floors
 	var area2 := 0.0
 	for k in ring.size():
@@ -278,12 +278,20 @@ static func _add_building(bld: Meshes.Builder, boxes: Array, labels: Array, b: D
 			bld.add_cylinder(tb + Vector3(0, 0.5, 0), 0.55, 1.15, 8, Color(0.2, 0.2, 0.22), L["plain"])
 	var yaw := atan2(-u.y, u.x)
 	boxes.append([Vector3(bc.x, base + h * 0.5, bc.y), Vector3(bw, h, bd), yaw])
-	if b.has("name") and front_n != Vector2.ZERO:
-		_shop_sign(bld, labels, str(b["name"]), front_mid, front_n, base + minf(h, 4.2) - 0.55, best_front_len, id, L)
+	if front_n != Vector2.ZERO:
+		var fy := base + minf(h, 4.2)
+		if kind == "station":
+			_platform(bld, boxes, front_mid, front_n, best_front_len, base, L)
+		if b.has("name"):
+			var big := kind == "sport" or kind == "station"
+			_shop_sign(bld, labels, str(b["name"]), front_mid, front_n, (base + h - 0.9) if big else fy - 0.55,
+				best_front_len, id, L, 1.6 if big else 1.0)
+		elif shopfront:
+			_awning(bld, front_mid, front_n, best_front_len, fy - 0.9, id, L)
 
 
 ## Techo sobre columnas (building=roof: surtidores, galerías). Losa blanca con franja roja, sin paredes.
-static func _canopy(bld: Meshes.Builder, boxes: Array, b: Dictionary, ring: Array[Vector2], base: float, h: float,
+static func _canopy(bld: Meshes.Builder, boxes: Array, labels: Array, b: Dictionary, ring: Array[Vector2], base: float, h: float,
 		m: Vector2, L: Dictionary) -> void:
 	var top := base + maxf(h, 4.5)
 	var th := 0.6
@@ -317,17 +325,77 @@ static func _canopy(bld: Meshes.Builder, boxes: Array, b: Dictionary, ring: Arra
 		var cp := p.lerp(cen, minf(1.5 / maxf(p.distance_to(cen), 0.01), 0.5))
 		bld.add_box(Vector3(cp.x, base + (top - th - base) * 0.5, cp.y), Vector3(0.4, top - th - base, 0.4), Color(0.92, 0.92, 0.92), Basis.IDENTITY, L["metal"], 1.0)
 		boxes.append([Vector3(cp.x, base + (top - base) * 0.5, cp.y), Vector3(0.4, top - base, 0.4), 0.0])
+	if not bool(b.get("fuel", false)):
+		return
+	# Estación de servicio: islas con surtidores, minimercado detrás y cartel alto con el nombre (sin logos).
+	var fa: Array = b.get("front", [0.0, -1.0])
+	var f := (Vector2(float(fa[0]), float(fa[1])) * m).normalized()
+	var side := Vector2(-f.y, f.x)
+	var bs := basis_to(f)
+	var ext := 0.0
+	var depth := 0.0
+	for p in ring:
+		ext = maxf(ext, absf((p - cen).dot(side)))
+		depth = maxf(depth, absf((p - cen).dot(f)))
+	var yaw := atan2(-f.y, f.x)
+	for k in 3:
+		var ip := cen + side * lerpf(-ext * 0.55, ext * 0.55, k / 2.0)
+		bld.add_box(Vector3(ip.x, base + 0.1, ip.y), Vector3(1.4, 0.2, 5.0), Color(0.85, 0.85, 0.85), bs, L["concrete"], 1.0)
+		for sz: float in [-1.3, 1.3]:
+			var pp := ip + f * sz
+			bld.add_box(Vector3(pp.x, base + 0.95, pp.y), Vector3(0.9, 1.7, 0.6), Color(0.95, 0.95, 0.95), bs, L["plain"])
+			bld.add_box(Vector3(pp.x, base + 1.4, pp.y) + Vector3(f.x, 0, f.y) * 0.31, Vector3(0.6, 0.35, 0.02), Color(0.15, 0.15, 0.18), bs, L["plain"])
+		boxes.append([Vector3(ip.x, base + 0.9, ip.y), Vector3(3.4, 1.8, 1.0), yaw])
+	var sw := maxf(ext * 1.2, 8.0)
+	var sp := cen - f * (depth + 5.0)
+	bld.add_box(Vector3(sp.x, base + 1.8, sp.y), Vector3(sw, 3.6, 8.0), Color(0.97, 0.97, 0.97), bs, L["plaster"], 3.0)
+	bld.add_box(Vector3(sp.x, base + 1.3, sp.y) + Vector3(f.x, 0, f.y) * 4.03, Vector3(sw * 0.8, 2.4, 0.06), Color.WHITE, bs, L["shopfront"], 3.0)
+	boxes.append([Vector3(sp.x, base + 1.8, sp.y), Vector3(8.0, 3.6, sw), yaw])
+	var py := cen + f * (depth + 2.0) + side * (ext + 1.0)
+	bld.add_box(Vector3(py.x, base + 3.5, py.y), Vector3(0.35, 7.0, 0.35), Color(0.8, 0.8, 0.8), bs, L["metal"], 1.0)
+	bld.add_box(Vector3(py.x, base + 6.3, py.y), Vector3(2.6, 2.2, 0.4), Color(0.85, 0.12, 0.1), bs, L["plain"])
+	boxes.append([Vector3(py.x, base + 3.5, py.y), Vector3(0.4, 7.0, 0.4), 0.0])
+	var nm := str(b.get("name", "")).to_upper()
+	for sgn: float in [1.0, -1.0]:
+		var fb := basis_to(f * sgn)
+		labels.append({"pos": Vector3(py.x, base + 6.6, py.y) + Vector3(f.x, 0, f.y) * sgn * 0.22, "basis": fb, "text": nm,
+			"size": 64, "px": 0.012, "color": Color.WHITE})
+		labels.append({"pos": Vector3(py.x, base + 5.8, py.y) + Vector3(f.x, 0, f.y) * sgn * 0.22, "basis": fb, "text": "GNC · NAFTA",
+			"size": 40, "px": 0.008, "color": Color(1, 0.95, 0.6)})
+
+
+## Toldo de local sin nombre conocido (no se inventan nombres).
+static func _awning(bld: Meshes.Builder, mid: Vector2, n: Vector2, len: float, y: float, key: String, L: Dictionary) -> void:
+	var cols := PackedColorArray([Color(0.8, 0.2, 0.15), Color(0.15, 0.45, 0.3), Color(0.2, 0.35, 0.65), Color(0.9, 0.6, 0.15)])
+	var bs := basis_to(n)
+	var w := clampf(len * 0.9, 2.5, 12.0)
+	var pos := Vector3(mid.x, y, mid.y) + Vector3(n.x, 0, n.y) * 0.7
+	bld.add_box(pos, Vector3(w, 0.08, 1.4), _pick(cols, key, 5), bs * Basis(Vector3.RIGHT, -0.25), L["plain"])
+
+
+## Andén techado de la estación: techo sobre columnas a lo largo del frente.
+static func _platform(bld: Meshes.Builder, boxes: Array, mid: Vector2, n: Vector2, len: float, base: float, L: Dictionary) -> void:
+	var bs := basis_to(n)
+	var side := Vector2(-n.y, n.x)
+	var c := mid + n * 2.2
+	bld.add_box(Vector3(c.x, base + 0.25, c.y), Vector3(len, 0.5, 4.4), Color(0.75, 0.72, 0.68), bs, L["concrete"], 2.0)
+	bld.add_box(Vector3(c.x, base + 3.4, c.y), Vector3(len, 0.15, 4.4), Color(0.55, 0.3, 0.22), bs, L["roof_flat"], 2.0)
+	var posts := maxi(2, int(len / 5.0))
+	for k in posts + 1:
+		var p := c + n * 1.8 + side * lerpf(-len * 0.48, len * 0.48, float(k) / posts)
+		bld.add_box(Vector3(p.x, base + 1.8, p.y), Vector3(0.2, 3.2, 0.2), Color(0.25, 0.32, 0.25), bs, L["metal"], 1.0)
 
 
 static func _shop_sign(bld: Meshes.Builder, labels: Array, text: String, mid: Vector2, n: Vector2, y: float, len: float,
-		key: String, L: Dictionary) -> void:
+		key: String, L: Dictionary, scale: float = 1.0) -> void:
 	var cols := PackedColorArray([Color(0.75, 0.15, 0.15), Color(0.15, 0.3, 0.6), Color(0.15, 0.45, 0.25), Color(0.85, 0.55, 0.1), Color(0.2, 0.2, 0.22)])
 	var col := _pick(cols, key, 11)
-	var w := clampf(len * 0.85, 3.0, 9.0)
+	var w := clampf(len * 0.85, 3.0, 9.0 * scale)
 	var bs := basis_to(n)
 	var pos := Vector3(mid.x, y, mid.y) + Vector3(n.x, 0, n.y) * 0.08
-	bld.add_box(pos, Vector3(w, 0.8, 0.12), col, bs, L["plain"])
-	labels.append({"pos": pos + Vector3(n.x, 0, n.y) * 0.08, "basis": bs, "text": text, "size": 48, "px": 0.012, "color": Color.WHITE})
+	bld.add_box(pos, Vector3(w, 0.8 * scale, 0.12), col, bs, L["plain"])
+	labels.append({"pos": pos + Vector3(n.x, 0, n.y) * 0.08, "basis": bs, "text": text, "size": 48,
+		"px": 0.012 * scale * clampf(w / maxf(3.0, text.length() * 0.6 * scale), 0.45, 1.0), "color": Color.WHITE})
 
 
 static func _fuel_station(bld: Meshes.Builder, boxes: Array, labels: Array, b: Dictionary, c: Vector2, u: Vector2, v: Vector2,

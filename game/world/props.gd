@@ -133,6 +133,17 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			labels.append({"kind": "text3d", "pos": o + Vector3(0, 1.85, 0), "basis": fb, "text": str(p.get("text", "")),
 				"size": 128, "px": 0.016, "depth": 0.35, "color": Color(0.97, 0.97, 0.95)})
 			boxes.append([o + Vector3(0, 0.6, 0), Vector3(15.0, 1.2, 2.4), atan2(-face.y, face.x)])
+		"parked_car":
+			var cols := {"blanco": Color(0.95, 0.95, 0.95), "gris": Color(0.6, 0.62, 0.65), "rojo": Color(0.75, 0.12, 0.1),
+				"azul": Color(0.15, 0.25, 0.55), "negro": Color(0.12, 0.12, 0.14)}
+			var c: Color = cols.get(str(p.get("color", "gris")), Color.GRAY)
+			bld.add_box(o + bs * Vector3(0, 0.6, 0), Vector3(1.75, 0.65, 4.1), c, bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 1.15, -0.2), Vector3(1.55, 0.5, 2.1), c * 0.9, bs, L["plain"])
+			bld.add_box(o + bs * Vector3(0, 1.15, -0.2), Vector3(1.57, 0.36, 1.7), Color(0.2, 0.25, 0.3), bs, L["plain"])
+			for wx: float in [-0.8, 0.8]:
+				for wz: float in [-1.3, 1.3]:
+					bld.add_box(o + bs * Vector3(wx, 0.3, wz), Vector3(0.24, 0.6, 0.6), Color(0.08, 0.08, 0.08), bs, L["plain"])
+			boxes.append([o + Vector3(0, 0.75, 0), Vector3(1.75, 1.5, 4.1), atan2(-fwd.y, fwd.x) + PI * 0.5])
 		_:
 			bld.add_box(o + Vector3(0, 0.5, 0), Vector3(1, 1, 1), Color.MAGENTA, bs, L["plain"])
 

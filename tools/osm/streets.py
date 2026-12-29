@@ -76,3 +76,30 @@ def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
                     pts.append((q.x, q.y, "street"))
                 d += spacing
     return pts
+
+
+def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
+    """Faroles en el borde de vereda de avenidas y calles, alternando lados."""
+    pav = prep(avoid)
+    pts = []
+    for f in features:
+        hw = f.tags.get("highway")
+        if hw not in ("residential", "secondary", "tertiary", "primary") or is_skipped(f.tags):
+            continue
+        if not isinstance(f.geom, LineString) or f.tags.get("junction") == "roundabout":
+            continue
+        off = (road_width(f.tags) or 7.0) / 2 + 0.5
+        for k, side in enumerate((off, -off)):
+            try:
+                line = f.geom.offset_curve(side)
+            except Exception:
+                continue
+            if line.is_empty or line.geom_type != "LineString":
+                continue
+            d = spacing * (0.25 + 0.5 * k)
+            while d < line.length:
+                q = line.interpolate(d)
+                if -half < q.x < half and -half < q.y < half and not pav.contains(q):
+                    pts.append((q.x, q.y, "lamp"))
+                d += spacing
+    return pts

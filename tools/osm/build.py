@@ -44,7 +44,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
 
     feats = cor.apply_to_features(osm.parse(data, proj), corr)
     lm_spec = lmk.load(root / "data" / "corrections" / zone_id / "landmarks.json")
-    lm = lmk.resolve(lm_spec, feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": []}
+    lm = lmk.resolve(lm_spec, feats) if lm_spec else {"ground": {}, "props": [], "trees": [], "markings": [], "places": []}
 
     surfaces = roads.build_surfaces(feats)
     graph = roads.build_graph(feats, half)
@@ -66,12 +66,29 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
 
     blds = cor.apply_to_buildings(bmod.osm_buildings(feats, types), corr, proj)
     no_fill = unary_union([ground["_no_fill"]] + islands + cor.no_fill_polys(corr, proj))
+    blds += lm["places"]
     blds += bmod.shops_from_pois(feats, surfaces["road"], blds, unary_union([paved, no_fill]))
+    # estacionamientos: cajones pintados y autos estacionados
+    parked: list = []
+    pk_marks: list = []
+    lm_places = unary_union([b["poly"].buffer(1.5) for b in lm["places"]]) if lm["places"] else box(0, 0, 0, 0)
+    ground["parking"] = ground["parking"].difference(lm_places)
+    for k, pk in enumerate(bmod.polygons_of(ground["parking"])):
+        if pk.area > 150:
+            mk, cars = lmk.parking_layout(pk, zone["seed"] + k)
+            pk_marks += mk
+            parked += cars
+    if pk_marks:
+        mk = unary_union(pk_marks).intersection(ground["parking"])
+        ground["marking"] = ground["marking"].union(mk)
+        ground["parking"] = ground["parking"].difference(mk)
     invented = []
     fences: list = []
     if zone.get("fill_empty_blocks", True):
         blocked = unary_union([paved.buffer(0.3), no_fill])
-        invented = bmod.fill_blocks(zone_box, blocked, blds, types, zone["seed"], fences)
+        park = next((f.geom for f in feats if f.osm_id == (lm_spec or {}).get("frame_area")), None)
+        commercial = park.buffer(48.0).difference(park) if park is not None else None
+        invented = bmod.fill_blocks(zone_box, blocked, blds, types, zone["seed"], fences, commercial)
     all_b = blds + invented
 
     footprint = unary_union([b["poly"].buffer(2.0) for b in all_b]) if all_b else box(0, 0, 0, 0)
@@ -85,6 +102,8 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     trees += streets.street_trees(feats, unary_union([surfaces["road"].buffer(0.6), footprint, jz]), half)
     trees += lm["trees"]
     signs = streets.corner_signs(feats, surfaces["road"], half)
+    tree_pts = unary_union([Point(t[0], t[1]).buffer(2.0) for t in trees])
+    trees += streets.street_lamps(feats, unary_union([surfaces["road"].buffer(0.2), footprint, jz, tree_pts]), half)
 
     layers = {"road": surfaces["road"], "sidewalk": surfaces["sidewalk"], "path": surfaces["path"]}
     for k in areas.GROUND_KINDS:
@@ -97,7 +116,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     cell_list = []
     cell_dicts = []
     for i, j, cbox in cmod.cell_grid(zone["size_m"], zone["cell_m"]):
-        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"], signs, fences, half)
+        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"] + parked, signs, fences, half)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],

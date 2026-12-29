@@ -9,6 +9,8 @@ var mission_label: Label
 var status_label: Label
 var stats_label: Label
 var credit_label: Label
+var speed_label: Label  ## velocímetro grande (sólo manejando)
+var distance_label: Label  ## distancia recorrida
 
 
 func _ready() -> void:
@@ -23,6 +25,25 @@ func _ready() -> void:
 	stats_label.anchor_right = 1.0
 	stats_label.offset_left = -330
 	stats_label.visible = false
+	speed_label = _label(Vector2(0, 0), 40)
+	speed_label.anchor_left = 1.0
+	speed_label.anchor_right = 1.0
+	speed_label.anchor_top = 1.0
+	speed_label.anchor_bottom = 1.0
+	speed_label.offset_left = -260
+	speed_label.offset_right = -16
+	speed_label.offset_top = -96
+	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	speed_label.visible = false
+	distance_label = _label(Vector2(0, 0), 16)
+	distance_label.anchor_left = 1.0
+	distance_label.anchor_right = 1.0
+	distance_label.anchor_top = 1.0
+	distance_label.anchor_bottom = 1.0
+	distance_label.offset_left = -260
+	distance_label.offset_right = -16
+	distance_label.offset_top = -50
+	distance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	credit_label = _label(Vector2(0, 0), 14)
 	credit_label.text = CREDIT
 	credit_label.anchor_left = 1.0

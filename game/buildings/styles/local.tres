@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://buildings/building_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = "local"
+wall_colors = PackedColorArray(1, 1, 0.97, 1, 0.98, 0.9, 0.8, 1, 0.88, 0.92, 0.98, 1, 1, 0.85, 0.7, 1, 0.9, 0.97, 0.88, 1)
+roof_colors = PackedColorArray(0.9, 0.9, 0.9, 1)
+gable = false
+brick_ratio = 0.2
+shopfront = true
+parapet = 0.9

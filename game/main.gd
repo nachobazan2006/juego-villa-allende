@@ -19,12 +19,16 @@ var _backdrop: Backdrop
 var _bench_mode_timer := 0.0
 var _initial_load_ms := 0.0
 var _overview := false
+var vis: VisualConfig
+var _distance_m := 0.0
+var _last_pos := Vector3.INF
 ## Vista fija para capturas de control: --cam=x,y,z,tx,ty,tz (posición y punto mirado).
 var _cam_view: PackedFloat32Array
 
 
 func _ready() -> void:
 	cfg = GameConfig.load_from("res://config/game.json")
+	vis = VisualConfig.load_from("res://config/visual.json")
 	_overview = "--overview" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--cam="):
@@ -58,7 +62,7 @@ func _ready() -> void:
 		streamer.load_radius = cfg.load_radius_m
 		streamer.unload_radius = cfg.unload_radius_m
 		add_child(streamer)
-		streamer.setup(zone, cfg.world_mode == "simulated", cfg.sim_cells, s, Meshes.tree_meshes())
+		streamer.setup(zone, cfg.world_mode == "simulated", cfg.sim_cells, s, Meshes.tree_meshes(vis.on("faroles")))
 		_initial_load_ms = streamer.load_sync(Vector3(spawn.x, 0, spawn.y))
 	var startup_ms := (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -68,6 +72,7 @@ func _ready() -> void:
 	player.position = Vector3(spawn.x, Terrain.height_at(spawn.x, spawn.y) + 0.1, spawn.y)
 
 	car = Car.new()
+	car.spin_wheels = vis.on("ruedas")
 	car.name = "Car"
 	car.def = load("res://vehicles/defs/hatch.tres") as CarDef
 	add_child(car)
@@ -130,36 +135,55 @@ func _setup_input() -> void:
 
 
 func _setup_environment() -> void:
+	var tarde := vis.on("luz_tarde")
+	var horizon := Color(0.93, 0.82, 0.7) if tarde else Color(0.72, 0.8, 0.88)
 	var env := Environment.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.32, 0.52, 0.82)
-	sky_mat.sky_horizon_color = Color(0.72, 0.8, 0.88)
-	sky_mat.ground_horizon_color = Color(0.72, 0.8, 0.88)
+	sky_mat.sky_top_color = Color(0.3, 0.47, 0.78) if tarde else Color(0.32, 0.52, 0.82)
+	sky_mat.sky_horizon_color = horizon
+	sky_mat.ground_horizon_color = horizon
 	sky_mat.ground_bottom_color = Color(0.45, 0.42, 0.35)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.68, 0.78)
-	env.ambient_light_energy = 0.6
+	env.ambient_light_color = Color(0.62, 0.64, 0.75) if tarde else Color(0.62, 0.68, 0.78)
+	env.ambient_light_energy = 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.72
+	env.tonemap_exposure = 0.74
+	# Niebla por distancia (tapa la carga de celdas) + algo de altura, del color del horizonte.
 	env.fog_enabled = not _overview or _cam_view.size() == 6
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.72, 0.8, 0.88)
-	env.fog_depth_begin = cfg.load_radius_m * 0.55
+	env.fog_light_color = horizon
+	env.fog_depth_begin = cfg.load_radius_m * 0.5
 	env.fog_depth_end = cfg.load_radius_m * 0.95
 	env.fog_sky_affect = 0.0
+	if vis.on("niebla_altura"):
+		env.fog_height = 1.0
+		env.fog_height_density = 0.004
+	if vis.on("color"):
+		env.adjustment_enabled = true
+		env.adjustment_brightness = 1.02
+		env.adjustment_contrast = 1.06
+		env.adjustment_saturation = 1.1
+	if vis.on("glow"):
+		# Sólo brilla lo emisivo fuerte (faroles y luces del auto): umbral alto.
+		env.glow_enabled = true
+		env.glow_intensity = 0.7
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.4
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 35, 0)
-	sun.light_energy = 1.0
-	sun.shadow_enabled = true
+	# Sol de tardecita desde el oeste (detrás de las sierras), algo del norte.
+	sun.rotation_degrees = Vector3(-30, -110, 0) if tarde else Vector3(-50, 35, 0)
+	sun.light_color = Color(1.0, 0.86, 0.7) if tarde else Color.WHITE
+	sun.light_energy = 1.15 if tarde else 1.0
+	sun.shadow_enabled = vis.on("sombras")
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 70.0
+	sun.directional_shadow_max_distance = 55.0
 	sun.shadow_bias = 0.08
 	sun.shadow_normal_bias = 1.5
 	add_child(sun)
@@ -272,6 +296,15 @@ func _process(delta: float) -> void:
 	_backdrop.follow(rig.camera.global_position)
 	missions.tick(delta, pos, driving)
 	hud.mission_label.text = missions.hud_text(pos, rig.yaw)
+	if _last_pos != Vector3.INF:
+		var step := Vector2(pos.x - _last_pos.x, pos.z - _last_pos.z).length()
+		if step < 20.0:
+			_distance_m += step
+	_last_pos = pos
+	if vis.on("hud_extra"):
+		hud.speed_label.visible = driving
+		hud.speed_label.text = "%d km/h" % roundi(car.kmh())
+		hud.distance_label.text = "Recorrido: %s" % (("%.0f m" % _distance_m) if _distance_m < 1000.0 else ("%.2f km" % (_distance_m / 1000.0)))
 	if driving:
 		hud.status_label.text = "En auto · %.0f km/h\nE: bajar · WASD: manejar · Espacio: freno de mano · Esc: mouse · F3: métricas" % car.kmh()
 	else:

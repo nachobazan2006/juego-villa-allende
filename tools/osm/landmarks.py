@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 
 from shapely import affinity
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import Point, LineString, Polygon, box
 
 from osm import polygons_of
 
@@ -53,7 +53,7 @@ def resolve(spec: dict, features) -> dict:
     by_id = {f.osm_id: f for f in features}
     area = polygons_of(by_id[spec["frame_area"]].geom)[0]
     fr = Frame(area)
-    out = {"ground": {}, "props": [], "trees": [], "markings": []}
+    out = {"ground": {}, "props": [], "trees": [], "markings": [], "places": []}
     for it in spec["items"]:
         ty = it["type"]
         yaw = fr.yaw_axis + math.radians(it.get("rot", 0.0))
@@ -72,6 +72,19 @@ def resolve(spec: dict, features) -> dict:
                     mid = LineString([(cx - fr.perp[0] * half, cz - fr.perp[1] * half),
                                       (cx + fr.perp[0] * half, cz + fr.perp[1] * half)])
                     out["markings"].append(mid.buffer(0.08).intersection(p))
+        elif ty == "place":
+            # edificio con nombre ubicado a mano (no está en OSM): w x d, frente hacia 'face' (n/s/e/o)
+            x, z = fr.at(it["s"], it.get("t", 0.0))
+            fdir = {"north": (0.0, -1.0), "south": (0.0, 1.0), "east": (1.0, 0.0), "west": (-1.0, 0.0)}[it.get("face", "north")]
+            w, d = it.get("w", 14.0), it.get("d", 10.0)
+            px, pz = -fdir[1], fdir[0]
+            poly = Polygon([(x + px * w / 2 + fdir[0] * d / 2, z + pz * w / 2 + fdir[1] * d / 2),
+                            (x - px * w / 2 + fdir[0] * d / 2, z - pz * w / 2 + fdir[1] * d / 2),
+                            (x - px * w / 2 - fdir[0] * d / 2, z - pz * w / 2 - fdir[1] * d / 2),
+                            (x + px * w / 2 - fdir[0] * d / 2, z + pz * w / 2 - fdir[1] * d / 2)])
+            out["places"].append({"id": "place/" + it["name"], "kind": it.get("kind", "shop"), "h": float(it.get("h", 5.0)),
+                                  "h_src": "manual", "invented": False, "poly": poly, "front": list(fdir),
+                                  "name": it["name"], "tank": False})
         elif ty == "palm":
             x, z = fr.at(it["s"], it["t"])
             out["trees"].append((x, z, "palm"))
@@ -97,3 +110,41 @@ def resolve(spec: dict, features) -> dict:
                 p["face_dir"] = [round(-fr.ax[0], 4), round(-fr.ax[1], 4)]
             out["props"].append(p)
     return out
+
+
+def parking_layout(poly, seed: int, fill: float = 0.55) -> tuple[list, list]:
+    """Cajones de estacionamiento (líneas blancas) y autos estacionados en un polígono de estacionamiento.
+
+    Dos filas de cajones de 2,6 x 5 m a lo largo del lado largo del rectángulo mínimo; autos en ~'fill' de los cajones.
+    Devuelve (marcas: [Polygon], autos: [dict de prop 'parked_car']).
+    """
+    import random
+    rng = random.Random(seed)
+    mrr = poly.minimum_rotated_rectangle
+    cs = list(mrr.exterior.coords)[:4]
+    e0 = (cs[1][0] - cs[0][0], cs[1][1] - cs[0][1])
+    e1 = (cs[2][0] - cs[1][0], cs[2][1] - cs[1][1])
+    L0, L1 = math.hypot(*e0), math.hypot(*e1)
+    if L0 < L1:
+        cs = cs[1:] + cs[:1]
+        e0, e1, L0, L1 = e1, (cs[2][0] - cs[1][0], cs[2][1] - cs[1][1]), L1, L0
+    u = (e0[0] / L0, e0[1] / L0)
+    v = (e1[0] / L1, e1[1] / L1)
+    marks, cars = [], []
+    inner = poly.buffer(-0.5)
+    rows = [0.6] if L1 < 12 else [0.6, L1 - 5.6]
+    colors = ["blanco", "gris", "rojo", "azul", "negro"]
+    for r0 in rows:
+        x = 1.0
+        while x + 2.6 < L0 - 1.0:
+            o = (cs[0][0] + u[0] * x + v[0] * r0, cs[0][1] + u[1] * x + v[1] * r0)
+            ln = LineString([o, (o[0] + v[0] * 5.0, o[1] + v[1] * 5.0)])
+            if inner.contains(ln):
+                marks.append(ln.buffer(0.07))
+                c = (o[0] + u[0] * 1.3 + v[0] * 2.5, o[1] + u[1] * 1.3 + v[1] * 2.5)
+                if rng.random() < fill and inner.contains(Point(c).buffer(2.4)):
+                    yaw = math.atan2(v[1], v[0]) + (math.pi if rng.random() < 0.5 else 0.0)
+                    cars.append({"type": "parked_car", "pos": [round(c[0], 2), round(c[1], 2)], "yaw": round(yaw, 4),
+                                 "color": rng.choice(colors)})
+            x += 2.6
+    return marks, cars

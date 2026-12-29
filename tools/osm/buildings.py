@@ -69,12 +69,13 @@ def _pick(rng: random.Random, table):
 
 
 def fill_blocks(zone_box: Polygon, blocked, buildings: list[dict], types: dict, seed: int,
-                fences: list | None = None) -> list[dict]:
+                fences: list | None = None, commercial=None) -> list[dict]:
     """Casas genéricas por lotes frente a la calle, con retiro y tapia o reja. Marcadas invented=True.
 
     Recorre el borde de cada manzana libre y arma lotes de 9-13 m de frente. Los lotes que no entran se descartan.
     """
     rng = random.Random(seed)
+    pcom = prep(commercial) if commercial is not None and not commercial.is_empty else None
     occupied = unary_union([b["poly"].buffer(2.5) for b in buildings]) if buildings else Polygon()
     free = zone_box.difference(blocked).difference(occupied)
     out: list[dict] = []
@@ -106,21 +107,29 @@ def fill_blocks(zone_box: Polygon, blocked, buildings: list[dict], types: dict, 
                 if pos + front > L - 1.5:
                     break
                 gap = rng.uniform(1.2, 3.0)
-                setback = rng.choice([0.0, 2.5, 4.0, 4.0, 6.0])
+                center = Point(a[0] + d[0] * (pos + front / 2) + n[0] * 5, a[1] + d[1] * (pos + front / 2) + n[1] * 5)
+                is_local = pcom is not None and pcom.contains(center) and rng.random() < 0.8
+                setback = 0.0 if is_local else rng.choice([0.0, 2.5, 4.0, 4.0, 6.0])
                 depth = rng.uniform(9.0, 14.0)
                 w = front - gap
-                ox = a[0] + d[0] * (pos + gap / 2) + n[0] * setback
-                oz = a[1] + d[1] * (pos + gap / 2) + n[1] * setback
-                foot = Polygon([(ox, oz), (ox + d[0] * w, oz + d[1] * w),
-                                (ox + d[0] * w + n[0] * depth, oz + d[1] * w + n[1] * depth),
-                                (ox + n[0] * depth, oz + n[1] * depth)])
-                if pinner.contains(foot) and not any(foot.intersects(q) for q in local):
-                    kind = _pick(rng, HOUSE_TYPES)
+                foot = None
+                # las calles curvas dejan el borde simplificado algo afuera: se prueba con más retiro
+                for extra in (0.8, 2.5, 4.5):
+                    ox = a[0] + d[0] * (pos + gap / 2) + n[0] * (setback + extra)
+                    oz = a[1] + d[1] * (pos + gap / 2) + n[1] * (setback + extra)
+                    cand = Polygon([(ox, oz), (ox + d[0] * w, oz + d[1] * w),
+                                    (ox + d[0] * w + n[0] * depth, oz + d[1] * w + n[1] * depth),
+                                    (ox + n[0] * depth, oz + n[1] * depth)])
+                    if pinner.contains(cand):
+                        foot = cand
+                        break
+                if foot is not None and not any(foot.intersects(q) for q in local):
+                    kind = "local" if is_local else _pick(rng, HOUSE_TYPES)
                     h = {"casa_teja": rng.uniform(3.0, 3.6), "casa_plana": rng.uniform(3.0, 3.6),
-                         "dos_plantas": rng.uniform(6.0, 6.8)}[kind]
+                         "dos_plantas": rng.uniform(6.0, 6.8), "local": rng.uniform(4.0, 7.0)}[kind]
                     out.append({"id": f"inv/{len(out)}", "kind": kind, "h": round(h, 2), "h_src": "invented",
                                 "invented": True, "poly": foot, "front": [round(-n[0], 4), round(-n[1], 4)],
-                                "tank": kind != "casa_teja" and rng.random() < 0.85})
+                                "tank": kind not in ("casa_teja", "local") and rng.random() < 0.85})
                     local.append(foot.buffer(1.0))
                     if fences is not None and setback >= 2.5:
                         f0 = (a[0] + d[0] * pos + n[0] * 0.3, a[1] + d[1] * pos + n[1] * 0.3)
@@ -152,6 +161,12 @@ def shops_from_pois(features, roads_geom, buildings: list[dict], blocked) -> lis
         host = next((b for b in buildings if b["poly"].contains(p)), None)
         if host is not None:
             host["name"] = name
+            if cat == "fuel":
+                host["fuel"] = True
+                near = roads_geom.boundary.interpolate(roads_geom.boundary.project(host["poly"].centroid))
+                fx, fz = near.x - host["poly"].centroid.x, near.y - host["poly"].centroid.y
+                fl = math.hypot(fx, fz) or 1.0
+                host["front"] = [round(fx / fl, 4), round(fz / fl, 4)]
             continue
         # calle más cercana: dirección y lado
         nearest = roads_geom.boundary.interpolate(roads_geom.boundary.project(p))
@@ -159,17 +174,21 @@ def shops_from_pois(features, roads_geom, buildings: list[dict], blocked) -> lis
         L = math.hypot(nx, nz) or 1.0
         nx, nz = nx / L, nz / L
         fuel = cat == "fuel"
-        w, dpt = (26.0, 22.0) if fuel else (9.0, 12.0)
+        station = cat == "mall" and "estaci" in name.lower()
+        w, dpt = (26.0, 22.0) if fuel else ((30.0, 11.0) if station else (9.0, 12.0))
         dx, dz = -nz, nx
-        for shift in (0.0, 10.0, -10.0, 20.0, -20.0):
+        tries = [(w, s) for s in (0.0, 10.0, -10.0, 20.0, -20.0)]
+        if not fuel and not station:
+            tries += [(ww, s) for ww in (6.5, 5.0) for s in (0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0, 24.0, -24.0, 32.0, -32.0)]
+        for w, shift in tries:
             cx = nearest.x + nx * (3.2 + dpt / 2) + dx * shift
             cz = nearest.y + nz * (3.2 + dpt / 2) + dz * shift
             hw, hd = w / 2, dpt / 2
             foot = Polygon([(cx - dx * hw - nx * hd, cz - dz * hw - nz * hd), (cx + dx * hw - nx * hd, cz + dz * hw - nz * hd),
                             (cx + dx * hw + nx * hd, cz + dz * hw + nz * hd), (cx - dx * hw + nx * hd, cz - dz * hw + nz * hd)])
             if not any(foot.intersects(q) for q in taken) and not foot.intersects(blocked):
-                kind = "fuel" if fuel else "shop"
-                out.append({"id": f.osm_id, "kind": kind, "h": 5.5 if fuel else 4.2, "h_src": "poi", "invented": False,
+                kind = "fuel" if fuel else ("station" if station else "shop")
+                out.append({"id": f.osm_id, "kind": kind, "h": 5.5 if fuel else (5.0 if station else 4.2), "h_src": "poi", "invented": False,
                             "poly": foot, "front": [round(-nx, 4), round(-nz, 4)], "name": name, "tank": False})
                 taken.append(foot.buffer(0.5))
                 break

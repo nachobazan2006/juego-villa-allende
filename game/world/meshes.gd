@@ -212,7 +212,18 @@ static func _ctri(b: Builder, p: Vector3, q: Vector3, s: Vector3, c: Vector3, co
 
 
 ## Mallas de árboles por tipo: round (copa redonda), street (más chico, de vereda), tall (eucalipto), palm.
-static func tree_meshes() -> Dictionary:
+## Material emisivo compartido (faroles, luces del auto): con glow encendido, sólo esto brilla.
+static func emissive_material(col: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = energy
+	return m
+
+
+static func tree_meshes(lamps: bool = true) -> Dictionary:
 	var out := {}
 	var bark := layer("bark")
 	var b := Builder.new()
@@ -242,4 +253,19 @@ static func tree_meshes() -> Dictionary:
 			n = -n
 		cut.add_quad_uv(top - side, top + side, tip + side, tip - side, n, Color.WHITE, leaf, 0.0, 1.0, 0.0, 1.0)
 	out["palm"] = b.to_mesh(cut)
+	if lamps:
+		# Farol: poste y brazo doble con la textura compartida + cabezal emisivo (segunda superficie).
+		b = Builder.new()
+		var met := layer("metal")
+		var gray := Color(0.45, 0.47, 0.5)
+		b.add_cylinder(Vector3.ZERO, 0.09, 7.0, 6, gray, met)
+		b.add_box(Vector3(0, 6.9, 0), Vector3(2.6, 0.1, 0.1), gray, Basis.IDENTITY, met, 1.0)
+		var head := Builder.new()
+		for sx: float in [-1.25, 1.25]:
+			b.add_box(Vector3(sx, 6.82, 0), Vector3(0.6, 0.14, 0.32), gray, Basis.IDENTITY, met, 1.0)
+			head.add_box(Vector3(sx, 6.72, 0), Vector3(0.5, 0.06, 0.26), Color.WHITE)
+		var lm := b.to_mesh()
+		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head.arrays())
+		lm.surface_set_material(lm.get_surface_count() - 1, emissive_material(Color(1.0, 0.85, 0.6), 3.0))
+		out["lamp"] = lm
 	return out

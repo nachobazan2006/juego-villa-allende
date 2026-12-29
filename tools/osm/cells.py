@@ -85,7 +85,7 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             e = {"id": b["id"], "kind": b["kind"], "h": b["h"], "invented": b["invented"],
                  "ring": ring_local(b["poly"], cx, cz), "roof": triangulate(b["poly"], cx, cz),
                  "box": obb(b["poly"], cx, cz)}
-            for k in ("front", "tank", "name"):
+            for k in ("front", "tank", "name", "fuel"):
                 if b.get(k) not in (None, False):
                     e[k] = b[k]
             bl.append(e)
