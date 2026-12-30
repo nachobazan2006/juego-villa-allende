@@ -4,10 +4,10 @@ from __future__ import annotations
 import math
 import random
 
+import modelo
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import (BRICK, CREAM, G, N, PIEDRA, TILE, U, YAW, Centro, alto, cajones, casa, cerco, costado, fascia, mesa, pizarra, sombrilla, vid)
 from obras_goycochea import maceta, murete, parada, poste, seto, terraza
-from obras_hoppiness import _wall
 from obras_yrigoyen import B, C, P, awning, bar, bars, glass, hip
 
 NEGRO, YEL = "#1d1e21", "#edcf66"
@@ -200,73 +200,22 @@ def _c3(q: Centro) -> None:
 
 
 def _veleta(q: Centro) -> None:
-    """La Veleta 1992 / Comité Bar: se entra por la terraza y por la puerta que da al estacionamiento. Afuera sale de las fotos 48 y 50; adentro
-    sólo se conoce la vista hacia la puerta (foto 49): ladrillo, madera, sillas negras y lámparas cálidas; barra, baños y reparto son supuestos."""
+    """La Veleta 1992 / Comité Bar: el local entero es el GLB del usuario (maqueta/La-Veleta.glb). Los nombres del frente van con los logos dibujados."""
     o = q.eje(357.8, 369.8, N)[2]
-    X, ZF, ZB, CE, H = 10.9, -2.7, -16.0, 3.05, 3.7
-    ink, wood, brick = "#24262b", "#4a3328", "#dcb28a"
-    # pantalla de chapa negra escalonada con los dos logos, sobre la terraza techada
-    for a, b, y0, y1 in ((-0.1, 3.9, 2.95, 5.55), (3.9, 7.4, 2.95, 5.4), (7.4, 12.0, 2.95, 5.15)):
-        o.box(a, b, y0, y1, -0.15, 0.1, ink, "corrugated"); o.box(a, b, y1, y1 + 0.05, -0.2, 0.15, NEGRO, "metal")
-    o.box(-0.1, 0.05, 2.95, 5.5, ZF, 0, ink, "corrugated"); o.box(11.85, 12.0, 2.95, 5.15, ZF, 0, ink, "corrugated")
-    o.slab([(0, 0), (12, 0), (12, ZF), (0, ZF)], 2.95, 3.05, ink, "#3a2c24", "plain")
-    o.calco(5.4, 4.3, 0.13, "cen_veleta", 1.95, luz=0.6); o.calco(9.4, 4.2, 0.13, "cen_comite", 1.8, luz=0.6)
-    for x, d in ((0.1, 0.12), (4.2, 0.09), (6.9, 0.09), (11.75, 0.25)):
-        o.box(x - d, x + d, 0, 2.95, -0.25, 0.0, ink, "plain", True)
-    # marquesina de la entrada y baranda de vidrio con logos
-    o.box(4.2, 6.9, 2.35, 2.9, -0.4, 0.35, NEGRO); o.box(4.2, 6.9, 2.28, 2.35, -0.4, 0.38, "#3a3c42", "metal")
-    for a, b in ((0.2, 4.1), (7.0, 11.5)):
-        o.box(a, b, 0, 0.3, -0.2, -0.05, wood, "slats"); o.box(a, b, 0.3, 1.0, -0.14, -0.11, "#5a6066", "glass"); o.box(a, b, 1.0, 1.05, -0.17, -0.08, "#8d9297", "metal"); o.hit(a, b, 0, 1.05, -0.2, -0.05)
-        o.calco(a + 1.0, 0.66, -0.09, "cen_comite", 0.72); o.calco(b - 1.0, 0.66, -0.09, "cen_veleta", 0.72)
-    o.box(0.05, 11.9, 0, 0.03, ZF, 0, "#8a7a6c", "pavers")
-    # cáscara: madera oscura al frente, ladrillo por dentro; las puertas quedan abiertas
-    dark, inn, blk = (wood, "slats"), (brick, "brick"), ("#cfcac0", "plaster")
-    _wall(o, (0, ZF), (X, ZF), 0, H, [(0.7, 3.7, 0.95, 2.6), (4.5, 6.6, 0, 2.5), (7.6, 10.2, 0.95, 2.6)], dark, inn)
-    _wall(o, (X, ZF), (X, ZB), 0, H, [(3.6, 5.2, 0, 2.4)], blk, inn); _wall(o, (X, ZB), (0, ZB), 0, H, [], blk, inn); _wall(o, (0, ZB), (0, ZF), 0, H, [], blk, inn)
-    o.slab([(0, ZF), (X, ZF), (X, ZB), (0, ZB)], H - 0.12, H, "#8f8c85", tex="roof_flat"); o.box(0.3, X - 0.3, CE, CE + 0.1, ZB + 0.3, ZF - 0.3, "#8a7460", "slats"); o.box(0.05, X - 0.05, 0, 0.04, ZB + 0.05, ZF, "#cf9c74", "slats")
-    for z in (-5.5, -8.5, -11.5, -14.2):
-        o.box(0.3, X - 0.3, CE - 0.16, CE, z - 0.09, z + 0.09, "#6b4c3a", "slats")
-    f = o.side((0, ZF), (X, ZF))
-    for a, b in ((0.7, 3.7), (7.6, 10.2)):               # ventanas con reja de ramas, como en la foto de adentro
-        for y in (0.95, 2.52):
-            f.box(a, b, y, y + 0.08, -0.25, -0.05, "#d9d6cc" if a < 1 else "#7a3f2c")
-        for i in range(4):
-            x = a + (b - a) * i / 3
-            f.box(x - 0.04, x + 0.04, 0.95, 2.6, -0.25, -0.05, "#d9d6cc" if a < 1 else "#7a3f2c")
-        f.hit(a, b, 0.9, 2.6, -0.2, -0.1)
-    rnd = random.Random(1992)
-    for i in range(9):
-        x = 7.7 + rnd.random() * 2.2
-        bar(f, x, 1.0, x + rnd.uniform(-0.5, 0.5), 2.5, -0.28, 0.03, NEGRO, "metal")
-    for x, s in ((4.5, 1), (6.6, -1)):                   # hojas vidriadas abiertas hacia adentro
-        for a, b, y0, y1 in ((-1.35, -1.27, 0.05, 2.45), (-0.4, -0.32, 0.05, 2.45), (-1.35, -0.32, 0.05, 0.5), (-1.35, -0.32, 2.35, 2.45), (-1.35, -0.32, 1.4, 1.46)):
-            o.box(x + s * 0.06 - 0.03, x + s * 0.06 + 0.03, y0, y1, ZF + a, ZF + b, "#7a3f2c", "slats")
-    e = o.side((X, ZF), (X, ZB))                          # segunda entrada, hacia el estacionamiento
-    e.box(3.5, 3.62, 0, 2.5, -0.32, 0.04, wood, "slats"); e.box(5.18, 5.3, 0, 2.5, -0.32, 0.04, wood, "slats"); e.box(3.5, 5.3, 2.4, 2.55, -0.32, 0.04, wood, "slats"); e.box(3.2, 5.6, 2.75, 2.85, 0, 0.9, ink, "corrugated"); e.calco(4.4, 3.2, 0.03, "cen_veleta", 0.8, luz=0.5)
-    # barra al fondo a la izquierda, estantes con botellas y pizarra
-    o.box(0.5, 5.6, 0.04, 1.05, -13.0, -12.4, wood, "slats", True); o.box(0.4, 5.75, 1.05, 1.12, -13.1, -12.25, "#7a4e34", "slats"); b = o.side((0.3, ZB + 0.31), (X - 0.3, ZB + 0.31))
-    for y in (1.3, 1.8, 2.3):
-        b.box(0.4, 5.2, y, y + 0.05, 0, 0.3, "#5a3a28", "slats")
-        for i in range(24):
-            b.cyl(0.55 + i * 0.195, y + 0.05, 0.15, 0.04, 0.2 + 0.1 * rnd.random(), rnd.choice(("#3f5f3a", "#6b2a2a", "#c9a24a", "#2b2d33", "#8fa9b0")))
-    b.box(0.4, 5.2, 0.04, 0.95, 0, 0.45, "#3a2c24", "slats", True); b.box(6.2, 7.6, 1.2, 2.3, 0, 0.05, "#22252a"); b.calco(6.9, 1.75, 0.07, "cen_piz", 1.0, 1.0); b.calco(9.0, 1.9, 0.03, "cen_veleta", 1.6)
-    o.box(1.6, 2.4, 1.12, 1.6, -12.9, -12.5, "#b9bec4", "metal")
-    for x in (1.2, 2.4, 3.6, 4.8):
-        o.cyl(x, 0.04, -11.7, 0.03, 0.72, STEEL, "metal"); o.cyl(x, 0.74, -11.7, 0.17, 0.05, "#5a3a28")
-    # mesas con pasillo libre desde las dos puertas
-    for x, z in ((1.6, -4.6), (3.0, -7.2), (1.4, -9.4), (8.9, -4.6), (8.4, -9.9), (6.4, -10.6), (9.4, -12.8), (7.0, -14.0), (3.4, -4.6)):
-        mesa(o, x, z, 0.04, "#4a4c52", "#a56a48")
-    for x, z in ((1.4, -1.4), (3.0, -1.4), (8.1, -1.4), (10.2, -1.4)):
-        mesa(o, x, z, 0.03, "#4a4c52", "#a56a48", "x")
-    # lámparas de alambre con foco cálido
-    for x, z in ((2.2, -5.4), (8.6, -5.4), (2.4, -8.6), (5.6, -7.4), (8.6, -9.6), (3.0, -12.4), (8.2, -13.4)):
-        o.cyl(x, 2.45, z, 0.012, CE - 2.45, NEGRO); o.ball(x, 2.36, z, 0.075, "#ffd890", "luz")
-        for i in range(4):
-            a = math.pi * i / 4
-            o.box(x - 0.2 * abs(math.cos(a)) - 0.008, x + 0.2 * abs(math.cos(a)) + 0.008, 2.16 + 0.05 * i, 2.175 + 0.05 * i, z - 0.2 * abs(math.sin(a)) - 0.008, z + 0.2 * abs(math.sin(a)) + 0.008, "#c98f4c", "metal")
-    for z in (-5.6, -9.6, -13.6):
-        o.luz(X / 2, 2.6, z, 8, "#ffc98a", 1.7, 0.0, 3.4)
-    o.luz(6, 2.6, -1.2, 7, "#ffc98a", 0.8, 0.0, 3.4)
+    cx, y0, z0 = 5.35, 0.03, -3.3                        # centro del frente; la terraza llega hasta la línea del lote
+    modelo.poner(o, "La-Veleta.glb", (cx, y0, z0),
+                 {"concrete": "concrete", "plaster": "plaster", "glass": "glass", "amber": "luz", "orange": "luz"},
+                 omitir=("Vereda", "Cartel", "Aniversario", "Paño vidriado", "Panel baranda"),      # el vidrio del modelo casi no se ve y acá sería opaco
+                 arriba=("Baldosa", "Individual"), frente=("Menu",), adentro=("Ladrillo",),
+                 solidos=("Muro", "Pared", "Pilar", "Columna", "Barra larga", "Estante", "Cabina", "Mostrador", "Base parrilla", "Retorno", "Mesada", "Heladera", "Freezer", "Isla"),
+                 sueltos=("Mesa madera", "Asiento silla \u2014 black", "Paño vidriado", "Panel baranda"), libres=("Asiento silla — black.002",), claro=0.72)       # entre las banquetas y las mesas hay 60 cm: se pasa igual
+    o.calco(cx - 2.72, 3.74, z0 + 0.17, "cen_veleta", 1.38, luz=0.6); o.calco(cx + 2.62, 3.74, z0 + 0.17, "cen_comite", 1.42, luz=0.6)
+    # por fuera, revoque claro como en la foto del estacionamiento
+    x, zb = cx + 5.3, z0 - 15.4
+    o.box(x, x + 0.04, 0, 3.25, zb, z0, "#cfcac0", "plaster"); o.box(0.05, x + 0.04, 0, 3.25, zb - 0.04, zb, "#cfcac0", "plaster"); o.box(x, 12.0, 0, 0.03, zb, 0, "#8a7a6c", "pavers")
+    for a, z, r in ((-2.2, -2.5, 7), (-2.2, -6.5, 7), (2.0, -2.5, 7), (2.4, -7.0, 7), (0, -12.4, 7)):
+        o.luz(cx + a, 2.5, z0 + z, r, "#ffc98a", 0.85, 0.0, 3.2)
+    o.luz(cx, 2.6, z0 + 1.6, 7, "#ffc98a", 0.8, 0.0, 3.2)
     # cartel de motos y macetero en la punta
     o.cyl(11.2, 0.12, 2.6, 0.04, 2.6, "#e0a82c", "metal"); o.box(10.9, 11.5, 1.9, 2.8, 2.62, 2.65, "#eef0f2"); o.calco(11.2, 2.35, 2.67, "cen_motos", 0.58); maceta(o, 11.6, -0.9, "#5a4636", 0.4)
 

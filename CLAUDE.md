@@ -37,7 +37,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 71).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 72).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
@@ -78,7 +78,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Papanato y Hoppiness | `tools/osm/obras_papanato.py`, `tools/osm/obras_hoppiness.py` (decisión 68) |
 | Estación Villa Anita y Betos | `tools/osm/obras_estacion.py` (decisión 69) |
 | Avenida Goycoechea y LTO por dentro | `tools/osm/obras_goycochea.py`, carteles en `carteles_goycochea.py` (decisión 70) |
-| Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`; carteles en `carteles_centro.py` (decisión 71) |
+| Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`; carteles en `carteles_centro.py` (decisión 71). La Veleta sale de `maqueta/La-Veleta.glb` con `tools/osm/modelo.py`, que sirve para otros locales en GLB (decisión 72) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

@@ -36,6 +36,7 @@ No se usan tiles, APIs pagas ni datos de Google.
 - Ubicaciones: OpenStreetMap (ODbL) y contraste con huellas de Overture Maps, sin copiar polígonos.
 
 ## Maqueta del Polideportivo (v12)
+- `data/corrections/polideportivo/maqueta/La-Veleta.glb`: modelo de La Veleta / Comité Bar aportado por el usuario; se usa como geometría del juego.
 - `data/corrections/polideportivo/maqueta/Minoldo-V4.glb`: maqueta hecha y corregida por el usuario ("Minoldo V4"). El contorno del parque viene de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL, way 157802440), así que el archivo lleva esa atribución. Se usa como geometría del juego. El visor HTML que la acompaña no se guarda en el repositorio.
 
 ## Personajes y animaciones: Microsoft Rocketbox (MIT)

@@ -59,8 +59,21 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 						for j in 3:
 							t3.append(o + bs * Vector3(pp[ix[k + j]].x, float(v[3] if up else v[2]), pp[ix[k + j]].y))
 						bld.add_tri(t3[0], t3[1], t3[2], Vector3.UP if up else Vector3.DOWN, Color.html(str(v[4] if up else v[5])), Meshes.layer(str(v[6]) if up else "plain"), float(v[7]))
+			"malla":      # color, capa, triángulos en base64 (int16 en milímetros; tools/osm/modelo.py)
+				_mesh(bld, o, bs, Color.html(str(v[1])), Meshes.layer(str(v[2])), Marshalls.base64_to_raw(str(v[3])))
 			"choca":      # centro, tamaño, grados de inclinación (rampas) y de giro
 				boxes.append([o + bs * _v(v[1]), _v(v[2]), turn + deg_to_rad(float(v[4]) if v.size() > 4 else 0.0), deg_to_rad(float(v[3]) if v.size() > 3 else 0.0)])
+
+
+static func _mesh(bld: Meshes.Builder, o: Vector3, bs: Basis, col: Color, lay: int, raw: PackedByteArray) -> void:
+	var t: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	for k in range(0, raw.size() - 17, 18):
+		for j in 3:
+			var i := k + j * 6
+			t[j] = o + bs * (Vector3(raw.decode_s16(i), raw.decode_s16(i + 2), raw.decode_s16(i + 4)) * 0.001)
+		var n := (t[1] - t[0]).cross(t[2] - t[0]).normalized()
+		if n != Vector3.ZERO:
+			bld.add_tri(t[0], t[1], t[2], n, col, lay)
 
 
 static func _v(a: Array) -> Vector3:

@@ -36,7 +36,7 @@ El mapa ya viene generado: para jugar no hace falta Python. La radio del auto ne
 |---|---|---|---|---|
 | Poli y alrededores, Yrigoyen, costanera, VAS, rotondas | | nachobazan2006 | `main` | hecho |
 | Centro: Goycoechea de Yrigoyen a Balbín y Rivadavia hasta Alsina | `zona` de `obras_centro.py` | nachobazan2006 | `main` | hecho, con correcciones pendientes |
-| Interior de La Veleta (GLB) | x −174 a −157, z 706 a 726 aprox. | nachobazan2006 | | pendiente |
+| La Veleta (GLB del usuario) | lote de `_veleta` en `obras_centro_norte.py` | nachobazan2006 | `sector/la-veleta` | en curso |
 | Plaza Manuel Belgrano | desde Rivadavia y Alsina | sin asignar | | libre |
 
 ## Archivos generados: no van en el pull request

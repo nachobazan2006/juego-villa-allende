@@ -117,3 +117,5 @@ Las obras de Yrigoyen y la costanera están en `tools/osm/obras_yrigoyen.py`. Cl
 ## `vas_comercios.json` (locales del VAS)
 
 Un renglón por comercio. `"cartel": true` enciende el nombre en la vidriera (todos vienen en `false`); después hay que correr `build.py`. `x`, `y` son metros del plano (este, norte): mover un comercio es cambiar esos números. Los de `sin_posicion` o con `x` nulo no se dibujan.
+
+Pieza `malla` (la escribe `tools/osm/modelo.py` desde un GLB): color, capa y triángulos en base64, int16 en milímetros.
