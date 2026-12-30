@@ -9,6 +9,7 @@ var target_height := 1.6
 var yaw := 0.0
 var pitch := -0.25
 var auto_follow := false  ## en el auto y en el recorrido automático, la cámara se acomoda detrás
+var _shake := 0.0          ## 0 a 1; baja sola
 var _arm: SpringArm3D
 var camera: Camera3D
 
@@ -43,6 +44,9 @@ func set_target(t: Node3D, length: float, height: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_shake = maxf(0.0, _shake - delta * 4.5)
+	camera.h_offset = randf_range(-1.0, 1.0) * _shake * _shake * 0.09
+	camera.v_offset = randf_range(-1.0, 1.0) * _shake * _shake * 0.09
 	if target == null:
 		return
 	if auto_follow:
@@ -52,6 +56,11 @@ func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(target.global_position + Vector3.UP * target_height, clampf(delta * 12.0, 0.0, 1.0))
 	rotation = Vector3(pitch, yaw, 0)
 	_arm.spring_length = lerpf(_arm.spring_length, arm_length, clampf(delta * 4.0, 0.0, 1.0))
+
+
+## Sacudida de impacto (0 a 1).
+func shake(k: float) -> void:
+	_shake = maxf(_shake, k)
 
 
 ## Dirección "adelante" de la cámara en el plano (para mover al personaje).

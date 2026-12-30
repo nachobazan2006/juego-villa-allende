@@ -12,6 +12,7 @@ const SIDES := ["L", "R"]     ## 0 izquierda, 1 derecha (igual que AttackDef.han
 
 var model := "male_09"        ## res://characters/<model>.scn; cambiar antes de agregarlo al árbol
 var guard := false            ## puños en alto
+var fluid := false            ## pelea nueva (HumanFight): golpes de cuerpo entero, variantes y reacciones por lado
 var down := false             ## tirado en el piso
 var sit := 0.0                ## alto del asiento sobre los pies (0 = de pie)
 var grab := Vector3.INF       ## punto del mundo que agarra con las dos manos (INF = nada)
@@ -36,6 +37,9 @@ var _lean := 0.0
 var _atk: AttackDef
 var _atk_t := 0.0
 var _flinch_t := 0.0
+var _hf := HumanFight.new()
+var _stop_t := 0.0            ## segundos que quedan de freno de impacto
+var _shake := 0.0             ## temblor durante el freno (m)
 
 
 func _ready() -> void:
@@ -59,14 +63,35 @@ func _ready() -> void:
 	_anim.seek(randf() * 8.0, true)
 
 
-## Empieza la animación de una piña (los tiempos salen del AttackDef).
-func punch(def: AttackDef) -> void:
+## Empieza la animación de una piña (los tiempos salen del AttackDef). dist = metros al blanco, para elegir la variante.
+func punch(def: AttackDef, dist := INF) -> void:
+	if fluid:
+		_hf.start(def, HumanFight.pick(def.name, _hf.move, dist))
+		return
 	_atk = def
 	_atk_t = 0.0
 
 
-## Sacudón al recibir un golpe.
-func flinch() -> void:
+## Freno de impacto: el cuerpo queda clavado `seconds`; el que recibe, además, tiembla.
+func hit_stop(seconds: float, shake := 0.0) -> void:
+	_stop_t = seconds
+	_shake = shake
+
+
+func stopped() -> bool:
+	return _stop_t > 0.0
+
+
+## Golpe en curso (o el último), para que el otro reaccione según de dónde viene.
+func move() -> String:
+	return _hf.move if fluid else ""
+
+
+## Sacudón al recibir un golpe. kind = golpe de HumanFight.MOVES.
+func flinch(kind := "") -> void:
+	if fluid:
+		_hf.react(kind)
+		return
 	_flinch_t = 0.3
 	_atk = null
 
@@ -74,6 +99,10 @@ func flinch() -> void:
 ## Llamar cada cuadro: velocidad horizontal (m/s) y si está en el piso.
 func animate(delta: float, hspeed: float, grounded: bool) -> void:
 	if _skel == null:
+		return
+	if _stop_t > 0.0:
+		_stop_t -= delta
+		position.x = randf_range(-_shake, _shake) if _stop_t > 0.0 else 0.0
 		return
 	_step_fall(delta)
 	if _fall_t >= 0.0:
@@ -99,7 +128,10 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 		_aim("R Thigh", Vector3(-0.1, -1.0, 0.1), _air_k)
 		_aim("R Calf", Vector3(0.0, -0.8, -0.55), _air_k)
 	var seated := _sit_pose(delta)
-	_fight(delta)
+	if fluid:
+		_fluid(delta, hspeed)
+	else:
+		_fight(delta)
 	_grab(delta)
 
 	position.y = seated
@@ -268,6 +300,24 @@ func ride(d: CarDef) -> void:
 					_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b) * Quaternion(Vector3.BACK, 1.1))
 
 
+func _fluid(delta: float, hspeed: float) -> void:
+	if down:
+		_hf.cancel()
+	_guard_k = move_toward(_guard_k, 1.0 if (guard or _hf.busy()) and not down else 0.0, delta * (16.0 if _hf.busy() else 5.0))
+	_hf.step(delta)
+	if _fall_t < 0.0:
+		_hf.apply(self, smoothstep(0.0, 1.0, _guard_k), hspeed, delta)
+
+
+## Cierra el puño.
+func _fist(i: int, w: float) -> void:
+	for f in range(1, 5):
+		for j: String in ["", "1", "2"]:
+			var b: int = _bones.get("%s Finger%d%s" % [SIDES[i], f, j], -1)
+			if b >= 0:
+				_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b) * Quaternion(Vector3.BACK, 1.25 * w))
+
+
 func _fight(delta: float) -> void:
 	_guard_k = move_toward(_guard_k, 1.0 if (guard or _atk) and not down else 0.0, delta * 7.0)
 	_flinch_t = maxf(0.0, _flinch_t - delta)
@@ -301,11 +351,7 @@ func _fight(delta: float) -> void:
 			_aim(SIDES[i] + " UpperArm", _upper[i], _guard_k)
 			_aim(SIDES[i] + " Forearm", _fore[i], _guard_k)
 			_aim(SIDES[i] + " Hand", _fore[i], _guard_k)
-			for f in range(1, 5):
-				for j: String in ["", "1", "2"]:
-					var b: int = _bones.get("%s Finger%d%s" % [SIDES[i], f, j], -1)
-					if b >= 0:
-						_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b) * Quaternion(Vector3.BACK, 1.25 * _guard_k))
+			_fist(i, _guard_k)
 
 
 ## Apunta un hueso (eje X = largo del hueso) hacia `dir`, en el espacio del esqueleto, con peso w.

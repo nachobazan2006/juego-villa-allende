@@ -7,6 +7,7 @@ var dir := Vector3.ZERO  ## horizontal, normalizado: hacia donde sale despedido 
 var knockback := 0.0     ## m/s de empuje
 var heavy := false       ## golpe fuerte (último de la combinación): tumba más fácil
 var source: Node3D
+var kind := ""           ## golpe de HumanFight.MOVES ("" = el de siempre)
 
 
 static func make(dmg: float, push_dir: Vector3, push: float, from: Node3D, is_heavy := false) -> Hit:

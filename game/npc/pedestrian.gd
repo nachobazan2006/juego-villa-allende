@@ -180,10 +180,6 @@ func _calm() -> void:
 	_best_d = INF
 
 
-func body() -> Human:
-	return _visual
-
-
 ## Lo agarran: queda en manos de quien anima hasta fall().
 func hold() -> void:
 	held = true

@@ -12,6 +12,10 @@ const COMBO := [
 	preload("res://combat/defs/3_gancho.tres"),
 ]
 const GUARD_S := 2.5          ## segundos en guardia después de pegar o recibir
+const STOP_S := 0.06          ## freno de impacto con `fluid`; el golpe fuerte dura la mitad más
+const BUFFER_S := 0.18        ## un clic apretado hasta este rato antes todavía cuenta
+const CANCEL := 0.45          ## parte de la vuelta que hay que cumplir para encadenar
+const ARM := 0.95             ## m entre los dos cuerpos a los que se frena el envión
 const SAFE_FALL_SPEED := 11.0 ## m/s al caer sin lastimarse (unos 3 m de altura)
 const FALL_DAMAGE := 9.0      ## vida perdida por cada m/s de más
 
@@ -29,6 +33,12 @@ var _attack_t := 0.0
 var _combo_i := 0
 var _combo_left := 0.0     ## tiempo que queda para encadenar el golpe siguiente
 var _queued := false
+var _queued_t := 0.0
+var fluid := false:        ## pelea nueva; ver HumanFight y bench/pelea.tscn
+	set(on):
+		fluid = on
+		if _visual:
+			_visual.fluid = on
 var _already: Array[Node3D] = []
 var _attack_dir := Vector3.FORWARD
 var _guard_t := 0.0
@@ -49,6 +59,7 @@ func _ready() -> void:
 	add_child(col)
 	_visual = Human.new()
 	_visual.name = "Cuerpo"
+	_visual.fluid = fluid
 	add_child(_visual)
 	health = Health.new()
 	health.name = "Vida"
@@ -74,9 +85,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	_queued = true
+	_queued_t = BUFFER_S
 
 
 func _physics_process(delta: float) -> void:
+	if _visual.stopped():
+		_visual.animate(delta, 0.0, true)
+		return
 	var fall_speed := -velocity.y
 	var was_airborne := not is_on_floor()
 	if was_airborne:
@@ -92,6 +107,8 @@ func _physics_process(delta: float) -> void:
 	var target_v := dir * speed
 	if _attack:
 		target_v = _attack_dir * (_attack.lunge if _attack_t < _attack.windup + _attack.active else 0.0)
+		if fluid:                          # no se le mete encima: queda a distancia de brazo
+			target_v *= clampf((_gap() - ARM) / 0.25, 0.0, 1.0)
 	var accel := 14.0 if is_on_floor() else 4.0
 	velocity.x = move_toward(velocity.x, target_v.x, accel * speed * delta)
 	velocity.z = move_toward(velocity.z, target_v.z, accel * speed * delta)
@@ -119,18 +136,39 @@ func _update_attack(delta: float) -> void:
 		_queued = false
 		return
 	_attack_t += delta
+	if fluid and _queued:
+		_queued_t -= delta
+		_queued = _queued_t > 0.0
 	if _attack_t >= _attack.windup and _attack_t < _attack.windup + _attack.active + delta:
 		var hits := Melee.targets(self, _attack_dir, _attack, Melee.NPC_LAYER, _already)
 		if hits.is_empty() and _already.is_empty():      # la gente primero; si no hay, el vehículo
 			hits = Melee.targets(self, _attack_dir, _attack, Car.CAR_LAYER, _already)
 		for t in hits:
 			_already.append(t)
-			t.call("take_hit", Hit.make(_attack.damage, _attack_dir, _attack.knockback, self, _attack.heavy))
+			var hit := Hit.make(_attack.damage, _attack_dir, _attack.knockback, self, _attack.heavy)
+			hit.kind = _visual.move()
+			t.call("take_hit", hit)
+			if fluid:
+				_impact(t)
 			hit_landed.emit(t)
-	if _attack_t >= _attack.total():
+	var chain := fluid and _queued and _attack_t >= _attack.windup + _attack.active + _attack.recovery * CANCEL
+	if chain or _attack_t >= _attack.total():
 		_combo_left = _attack.combo_window
 		_combo_i = (_combo_i + 1) % COMBO.size()
 		_attack = null
+		if chain and can_act():
+			_queued = false
+			_start_attack(_combo_i)
+
+
+## Freno de impacto en los dos cuerpos y sacudida de cámara.
+func _impact(t: Node3D) -> void:
+	var s := STOP_S * (1.5 if _attack.heavy else 1.0)
+	_visual.hit_stop(s)
+	if t is Sparring and (t as Sparring).fluid:
+		(t as Sparring).body().hit_stop(s, 0.012)
+	if rig:
+		rig.shake(1.0 if _attack.heavy else 0.55)
 
 
 func _start_attack(i: int) -> void:
@@ -145,8 +183,18 @@ func _start_attack(i: int) -> void:
 	_attack_dir = Melee.aim(self, fallback, Melee.NPC_LAYER)
 	if _attack_dir == fallback:
 		_attack_dir = Melee.aim(self, fallback, Car.CAR_LAYER, 1.7)
-	_visual.punch(_attack)
+	_visual.punch(_attack, _gap())
 	swung.emit()
+
+
+## Metros hasta quien tiene adelante, para elegir el golpe (INF = nadie).
+func _gap() -> float:
+	var best := INF
+	for n in get_tree().get_nodes_in_group("golpeable") if fluid else []:
+		var to := (n as Node3D).global_position - global_position
+		if to.length() < 2.5 and to.normalized().dot(_attack_dir) > 0.5:
+			best = minf(best, to.length())
+	return best
 
 
 func take_hit(hit: Hit) -> void:
@@ -159,7 +207,7 @@ func take_hit(hit: Hit) -> void:
 		_queued = false
 		_visual.down = true
 	else:
-		_visual.flinch()
+		_visual.flinch(hit.kind)
 
 
 ## Vuelve a la vida en `pos` (después de un K.O.).
