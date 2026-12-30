@@ -34,5 +34,5 @@ def test_calles_libres(path):
     for ty, xy in d["trees"].items():
         for x, z in zip(xy[::2], xy[1::2]):
             assert not soft.contains(Point(x, z)), (ty, x, z)
-            if ty not in ("street", "lamp", "palm"):
+            if ty not in ("street", "lamp", "palm", "jacaranda", "tipa", "ramificado"):    # arbolado de vereda del centro, a mano por fotos
                 assert not side.contains(Point(x, z)), (ty, x, z)

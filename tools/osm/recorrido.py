@@ -4,6 +4,7 @@ La zona original se genera igual que siempre; esto suma celdas con sus calles, c
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 from pathlib import Path
@@ -25,11 +26,14 @@ import sector
 import streets
 
 
-def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: list, feats: list) -> dict | None:
+def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: list, feats: list, antes: bool = False) -> dict | None:
+    """antes: el recorrido como era antes de la última ampliación (clave "antes" del json), para no volver a sortear lo ya terminado."""
     path = root / "data" / "corrections" / zone_id / "recorrido.json"
     if not path.exists():
         return None
     spec = json.loads(path.read_text(encoding="utf-8"))
+    if antes:
+        spec = {**spec, **spec["antes"], "anchos": {}}
     raw = root / "data" / "raw" / spec["raw"]
     meta = json.loads((raw / "meta.json").read_text(encoding="utf-8"))
     extra = osm.parse(json.loads((raw / meta["file"]).read_text(encoding="utf-8")), proj)
@@ -37,22 +41,26 @@ def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: lis
     skip = set(spec.get("quitar", []))
     # lo que ya estaba en la zona vale con sus correcciones; de la descarga nueva sólo entra lo que falta
     merged = feats + [f for f in cor.apply_to_features(extra, corr) if f.osm_id not in known and f.osm_id not in skip]
+    wide = spec.get("anchos", {})       # anchos estimados en fotos, donde OSM no los trae
+    merged = [dataclasses.replace(f, tags={**f.tags, "width": str(wide[f.osm_id])}) if f.osm_id in wide else f for f in merged]
     n = int(round(zone["size_m"] / zone["cell_m"]))
     way = unary_union([LineString(r) for r in spec["ruta"]]).buffer(spec["margen_m"])
     x0, z0, x1, z1 = way.bounds
-    if x0 < -zone["size_m"] / 2 or z0 < -zone["size_m"] / 2:
-        raise ValueError("el recorrido sólo puede extender la zona hacia el este y el sur")
+    if z0 < -zone["size_m"] / 2:
+        raise ValueError("el recorrido no puede extender la zona hacia el norte")
     top = [int((v + zone["size_m"] / 2) // zone["cell_m"]) + 1 for v in (x1, z1)]
+    low = min(0, int((x0 + zone["size_m"] / 2) // zone["cell_m"]))
     cells = []
     for j in range(top[1]):
-        for i in range(top[0]):
+        for i in range(low, top[0]):
             b = cmod.cell_box(i, j, zone["size_m"], zone["cell_m"])
-            if not (i < n and j < n) and b.intersection(way).area > 400.0:
+            if not (0 <= i < n and j < n) and b.intersection(way).area > 400.0:
                 cells.append((i, j, b))
     region = unary_union([c[2] for c in cells])
     rivers = [f.geom for f in extra if f.tags.get("waterway") == "river"]
     secs = sector.load(path.parent, spec.get("sectores", []))
-    return {"spec": spec, "sectores": secs, "meta": meta, "feats": merged, "cells": cells, "region": region, "river": unary_union(rivers)}
+    prev = load(root, zone_id, zone, proj, corr, base_feats, feats, True) if "antes" in spec and not antes else None
+    return {"antes": prev, "spec": spec, "sectores": secs, "meta": meta, "feats": merged, "cells": cells, "region": region, "river": unary_union(rivers)}
 
 
 def channel(rec: dict, area, paved, solid):
@@ -151,6 +159,32 @@ def parapets(chan, area, rails=(), river=None) -> list:
 
 
 def build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid, log: list) -> dict:
+    out = _build(rec, zone, types, base_area, base_paved, base_solid, log)
+    if rec["antes"]:
+        _keep(out, _build(rec["antes"], zone, types, base_area, base_paved, base_solid, []), rec)
+    return out
+
+
+def _keep(out: dict, old: dict, rec: dict) -> None:
+    """Casas, árboles, cercos y autos sorteados: donde ya había mapa quedan los de antes; los nuevos van sólo en lo ampliado."""
+    names, before = rec["spec"]["sectores"], rec["spec"]["antes"]["sectores"]
+    new = unary_union([Polygon(s["zona"]) for n, s in zip(names, rec["sectores"]) if n not in before])
+    was = shapely.prepared.prep(rec["antes"]["region"].difference(new))
+    house = lambda r, yes: [b for b in r["buildings"] if b["id"].startswith("rec/") is yes]
+    kept = [b for b in house(old, True) if b["poly"].intersection(new).area < 0.5]
+    solid = unary_union([b["poly"] for b in kept])
+    kept += [dict(b, id="rec/n" + b["id"][4:]) for b in house(out, True) if not was.contains(b["poly"].representative_point()) and not b["poly"].intersects(solid)]
+    mine = {b["id"] for b in out["buildings"]}
+    kept += [b for b in house(old, False) if b["id"] not in mine and not b["poly"].intersects(new)]    # locales de OSM que cambiaron de lugar
+    out["buildings"] = house(out, False) + kept
+    out["solid"] = unary_union([b["poly"] for b in out["buildings"]])
+    out["invented"] = len(house(out, True))
+    spot = {"trees": lambda q: q[:2], "parked": lambda q: q["pos"], "signs": lambda q: q["pos"], "fences": lambda q: ((q[0] + q[2]) / 2, (q[1] + q[3]) / 2)}
+    for k, pos in spot.items():
+        out[k] = [q for q in old[k] if was.contains(Point(*pos(q)))] + [q for q in out[k] if not was.contains(Point(*pos(q)))]
+
+
+def _build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid, log: list) -> dict:
     spec, feats, R = rec["spec"], rec["feats"], rec["region"]
     seed = zone["seed"] + 100
     near = R.buffer(60.0)

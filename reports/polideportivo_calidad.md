@@ -1,7 +1,7 @@
 # Informe de calidad — Polideportivo Villa Allende
 
 - Descarga: `osm_20261230_005348.json` (2026-12-30T00:53:48+00:00), base OSM 2026-12-30T00:51:32Z
-- Área de juego: 1000 × 1000 m (1.00 km²), 38 celdas de 250 m
+- Área de juego: 1000 × 1000 m (1.00 km²), 42 celdas de 250 m
 - Elementos descargados: 2777 (incluye margen de 80 m)
 
 ## Calles (descarga completa, antes de recortar)
@@ -22,7 +22,7 @@
 
 - Calles de autos sin nombre: 34
 - Ignoradas en el prototipo: {'tunel': 1} (los puentes se dibujan a nivel del suelo)
-- Grafo de conducción (dentro del área): 1436 nodos, 1602 tramos, 195 esquinas con nombre
+- Grafo de conducción (dentro del área): 1489 nodos, 1666 tramos, 208 esquinas con nombre
 - Superficie (incluye margen de descarga): calzada 26.25 ha, vereda 15.78 ha
 
 ## Edificios
@@ -53,7 +53,7 @@
 ## Evaluación
 
 - ⚠ 2% de edificios OSM con altura real.
-- ✓ Red vial: 1602 tramos.
+- ✓ Red vial: 1666 tramos.
 
 Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copyright
 
@@ -75,9 +75,10 @@ Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copy
 - place/SPORT VILLA ALLENDE: corrido 11 m para no pisar la calle
 - árboles y postes: 43 corridos y 1 sacados por pisar calles, veredas, senderos o edificios
 - árboles sacados de las veredas de enfrente del predio: 114
+- way/1458971085: huella recortada 24.8 m² sobre la vía pública
+- way/329915055: huella recortada 0.7 m² sobre la vía pública
 - way/968219889: huella recortada 2.4 m² sobre la vía pública
-- way/1303167054: huella recortada 6.1 m² sobre la vía pública
-- árboles y postes: 3 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
+- árboles y postes: 10 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
 - fachada/rio_7sentidos_norte: fondo 9.5 -> 7.5 m para no pisar la calle
 - fachada/rio_7sentidos_sur: fondo 38 -> 36 m para no pisar la calle
 - árbol en s=1.1185 t=-1.632: cae sobre la calle o la vereda, no se pone

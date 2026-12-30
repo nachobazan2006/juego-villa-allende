@@ -13,6 +13,7 @@ signal cell_removed(cell: Vector2i)
 var zone: ZoneData
 var simulated := false
 var grid := Vector2i.ONE
+var low := Vector2i.ZERO  ## primera celda: negativa si el recorrido sale hacia el oeste
 var offset_cells := Vector2i.ZERO  ## celda de la grilla donde empieza la zona real
 var load_radius := 420.0
 var unload_radius := 560.0
@@ -43,6 +44,7 @@ func setup(z: ZoneData, sim: bool, sim_cells: Vector2i, styles: CellBuilder.Styl
 		grid = Vector2i(n, n)
 		for c: Vector2i in zone.cells:
 			grid = grid.max(c + Vector2i.ONE)
+			low = low.min(c)
 		offset_cells = Vector2i.ZERO
 
 
@@ -75,8 +77,8 @@ func source_of(c: Vector2i) -> Array:
 
 
 func world_bounds() -> Rect2:
-	var a := cell_center(Vector2i.ZERO) - Vector2.ONE * zone.cell_m * 0.5
-	return Rect2(a, Vector2(grid) * zone.cell_m)
+	var a := cell_center(low) - Vector2.ONE * zone.cell_m * 0.5
+	return Rect2(a, Vector2(grid - low) * zone.cell_m)
 
 
 func loaded_count() -> int:
@@ -100,7 +102,7 @@ func update_focus(focus: Vector3) -> void:
 	for j in range(base.y - r, base.y + r + 1):
 		for i in range(base.x - r, base.x + r + 1):
 			var c := Vector2i(i, j)
-			if i < 0 or j < 0 or i >= grid.x or j >= grid.y or (not simulated and not zone.cells.has(c)):
+			if (i < 0 or j < 0 or i >= grid.x or j >= grid.y) if simulated else not zone.cells.has(c):
 				continue
 			if _loaded.has(c) or _tasks.has(c) or _is_queued(c):
 				continue

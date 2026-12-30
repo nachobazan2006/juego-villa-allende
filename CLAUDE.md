@@ -3,10 +3,12 @@
 Juego 3D en tercera persona, "onda GTA" con estética PS2, sobre 1 × 1 km de Villa Allende (Córdoba) alrededor del Polideportivo Atilio Minoldo, más una franja hasta el VAS (`recorrido.json`, versión simple a detallar con fotos; ya detalladas las dos rotondas y sus estaciones: `rotondas.json`; el VAS y Vidón Bar, donde se puede entrar: `tools/osm/obras.py`, con el interior del VAS en `tools/osm/obras_vas.py` y sus locales en `vas_comercios.json`; e Hipólito Yrigoyen, costanera, puente Alsina, salón de piedra y Maluf: `tools/osm/obras_yrigoyen.py`; comercios, casas y mural entre Maipú y Alsina: `tools/osm/obras_costanera.py`).
 Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y corto.
 
-## Estado (29/12/2026)
+**Antes de tocar algo, leer [`AGENTS.md`](AGENTS.md):** ramas, sectores de cada uno y archivos generados que no van en un pull request.
+
+## Estado (30/12/2026)
 
 - **MVP completo en sus 5 etapas** (piñas y vida, autos, peatones, mapa de 1 km, tráfico) más la pasada estética PS2 y los comercios relevados.
-- Rama `etapa1-pinas-vida`: ahí está commiteado todo el MVP. Commit o push sólo si el usuario lo pide.
+- `main` es la versión estable; se trabaja en ramas por sector y pull requests. Commit o push sólo si el usuario lo pide.
 - Última corrida: pruebas de Python y los cuatro chequeos de `game/bench` sin fallas. **Rendimiento sin medir desde v11.**
 - `docs/estado.md` quedó en la v12 (anterior al MVP): si contradice a este archivo, vale este.
 
@@ -35,13 +37,13 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 70).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 71).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
 ## Arquitectura
 
-**Mapa:** OSM (`data/raw`) + correcciones (`data/corrections/<zona>`) → `tools/osm/build.py` → `game/generated/<zona>/` (`zone.json` + 16 celdas de 250 m + 22 de la franja, `tools/osm/recorrido.py`) → `CellStreamer` carga por distancia → `CellBuilder` arma mallas agrupadas y colisión.
+**Mapa:** OSM (`data/raw`) + correcciones (`data/corrections/<zona>`) → `tools/osm/build.py` → `game/generated/<zona>/` (`zone.json` + 16 celdas de 250 m + 26 de la franja, `tools/osm/recorrido.py`) → `CellStreamer` carga por distancia → `CellBuilder` arma mallas agrupadas y colisión.
 
 - `build.py` llama, en orden, a calles, comercios, maqueta, edificios, árboles, limpieza, peatones y, al final, `rio_janeiro.json` y `alrededores.json` (`comercios.insertar`) para no mover el resto. Los tramos nuevos convienen ahí.
 - **Interior del Poli = maqueta GLB del usuario.** Los hitos de `landmarks.json` que caen dentro del predio se descartan.
@@ -76,6 +78,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Papanato y Hoppiness | `tools/osm/obras_papanato.py`, `tools/osm/obras_hoppiness.py` (decisión 68) |
 | Estación Villa Anita y Betos | `tools/osm/obras_estacion.py` (decisión 69) |
 | Avenida Goycoechea y LTO por dentro | `tools/osm/obras_goycochea.py`, carteles en `carteles_goycochea.py` (decisión 70) |
+| Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`; carteles en `carteles_centro.py` (decisión 71) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

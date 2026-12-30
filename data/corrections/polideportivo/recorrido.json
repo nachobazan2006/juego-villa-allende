@@ -2,7 +2,7 @@
  "_doc": "Recorrido Poli - costanera - Goycoechea - rotonda - VAS (versión simple, a detallar con fotos). Metros de la zona: x este, z sur. Ver docs/correcciones.md.",
  "raw": "recorrido",
  "sectores": [
-  "rotondas.json", "obra:goycochea",
+  "rotondas.json", "obra:goycochea", "obra:centro",
   "obra:vas",
   "obra:vidon",
   "obra:yrigoyen",
@@ -10,7 +10,6 @@
   "obra:salon",
   "obra:restaurante",
   "obra:muro_gris",
-  "obra:amarilla",
   "obra:costanera",
   "obra:costanera_comercios",
   "obra:costanera_casas",
@@ -92,8 +91,12 @@
     500,
     1170
    ]
-  ]
+  ],
+  [[-545, 596], [-513, 608], [-250, 705], [60, 815]],
+  [[-419, 643], [-382, 539]]
  ],
+ "antes": {"ruta": [[[160, 358], [300, 640], [478, 1010], [545, 1085], [640, 1150], [800, 1195], [980, 1210], [1400, 1235], [1700, 1250]], [[101, 470], [171, 551], [225, 650], [270, 740], [212, 851]], [[60, 815], [212, 887], [500, 1170]]], "sectores": ["rotondas.json", "obra:goycochea", "obra:vas", "obra:vidon", "obra:yrigoyen", "obra:lubricentro", "obra:salon", "obra:restaurante", "obra:muro_gris", "centro_antes.json", "obra:costanera", "obra:costanera_comercios", "obra:costanera_casas", "obra:costanera_orilla", "obra:maluf"]},
+ "anchos": {"way/1443134926": 7, "way/1458971088": 7, "way/160733052": 11, "way/1288766105": 11, "way/1185635734": 11, "way/1443134930": 11, "way/1443134929": 11, "way/1458971094": 11, "way/1288766104": 11, "way/1156483461": 11},
  "quitar": [
   "way/1216317596"
  ],

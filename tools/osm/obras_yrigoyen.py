@@ -585,24 +585,6 @@ def muro_gris() -> dict:
     return {"aclarar": 0.62, "vereda_min": 3.0, "zona": z, "piezas": o.out(), "suelo": soil("concrete", Polygon(z)), "arboles": [(*o.w(24, -9), "tall"), (*o.w(1, -10), "round")], "arboles_fijos": True}
 
 
-def amarilla() -> dict:
-    """Fachada ocre de la esquina noroeste de Yrigoyen y Goycoechea, con muro oscuro a continuación."""
-    a, b = (181.6, 850.7), (197.4, 856.9)
-    oc, wh = "#d9a63c", "#f2efe4"
-    det = [B(0, 17, 4.5, 4.9, 0, 0.3, wh, "plaster"), B(0, 17, 0, 0.6, 0, 0.1, "#a97c2c", "plaster")]
-    for i in range(5):
-        x = 0.7 + i * 3.3
-        det += [B(x - 0.35, x - 0.1, 0.6, 4.5, 0, 0.12, "#e6b85a", "plaster"), P(x + 0.1, x + 2.5, 0.8, 4.2, "#c9932f", "plaster")]
-        det += [B(x + 0.5, x + 2.1, 0.05, 2.7, 0.04, 0.1, "#efece2", "door")] if i == 2 else [B(x + 0.5, x + 2.1, 1.1, 2.9, 0.04, 0.1, wh, "shutter"), B(x + 0.4, x + 2.2, 0.95, 1.1, 0, 0.18, wh)]
-    fr = [front("amarilla", a, b, 9, 4.9, oc, det), front("amarilla-muro", (171.4, 846.7), (181.4, 850.6), 8, 3.4, "#4a4642", [P(3, 7, 0.05, 2.7, "#6b6660", "shutter", 2)])]
-    e = Obra((198.2, 857.2), (0.5224, -0.8527))                              # el costado sobre Yrigoyen, mismo tratamiento
-    e.box(0, 8.6, 0, 4.9, -1.2, 0, oc, "plaster", True); e.box(0, 8.6, 4.5, 4.9, 0, 0.25, wh, "plaster")
-    for x in (1.2, 5.2):
-        e.box(x, x + 1.8, 1.1, 2.9, 0, 0.08, wh, "shutter")
-    z = [[171, 846.4], [198.4, 857.4], [203.6, 848.9], [196, 842], [176, 835]]
-    return {"aclarar": 0.62, "vereda_min": 3.0, "zona": z, "frentes": fr, "piezas": e.out(), "suelo": soil("concrete", Polygon(z)), "arboles": [(192, 844.6, "round")], "arboles_fijos": True}
-
-
 # ---------------------------------------------------------------- costanera
 
 def costanera() -> dict:
@@ -802,4 +784,4 @@ def maluf() -> dict:
             "sin_arboles": [o.poly([(6, 5.5), (13, 5.5), (13, -1), (6, -1)])]}
 
 
-TODAS = {"yrigoyen": yrigoyen, "lubricentro": lubricentro, "salon": salon, "restaurante": restaurante, "muro_gris": muro_gris, "amarilla": amarilla, "costanera": costanera, "maluf": maluf}
+TODAS = {"yrigoyen": yrigoyen, "lubricentro": lubricentro, "salon": salon, "restaurante": restaurante, "muro_gris": muro_gris, "costanera": costanera, "maluf": maluf}

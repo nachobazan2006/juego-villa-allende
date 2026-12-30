@@ -15,6 +15,7 @@ from shapely.ops import nearest_points, unary_union
 import areas
 import comercios as com
 import obras
+import obras_centro
 import obras_costanera
 import obras_goycochea
 import obras_yrigoyen
@@ -22,7 +23,7 @@ import osm
 import roads
 
 KERB_YELLOW = "#edcf66"
-OBRAS = {**obras.TODAS, **obras_yrigoyen.TODAS, **obras_costanera.TODAS, **obras_goycochea.TODAS}
+OBRAS = {**obras.TODAS, **obras_yrigoyen.TODAS, **obras_costanera.TODAS, **obras_goycochea.TODAS, **obras_centro.TODAS}
 
 
 def load(folder: Path, names: list) -> list[dict]:

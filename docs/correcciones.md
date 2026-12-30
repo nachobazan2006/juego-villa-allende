@@ -92,7 +92,7 @@ Mismo formato que `rio_janeiro.json`; se aplica después. Suma: `frentes` (`id` 
 
 ## `recorrido.json` (franja hasta el VAS)
 
-Metros de la zona (x este, z sur). `ruta`: líneas; se generan las celdas a menos de `margen_m`. `raw`: carpeta de `data/raw`. `arroyo`: medio ancho, talud, fondo y nivel del agua.
+Metros de la zona (x este, z sur). `ruta`: líneas; se generan las celdas a menos de `margen_m`. `raw`: carpeta de `data/raw`. `arroyo`: medio ancho, talud, fondo y nivel del agua. `anchos`: ancho de calzada por calle de OSM. `antes`: ruta y sectores previos a la última ampliación, para no volver a sortear lo terminado (decisión 71).
 `edificios`: retoques por id de OSM (`name`, `kind`, `h`, `front`, `sin_cartel`). `nuevos`: edificios a mano (`poly`). `playas`: predios con estacionamiento. `playones` y `sin_casas`: círculos `[centro, radio]`. `totems`: cartel alto (`t` con `|` entre renglones); se corre solo al lugar libre más cercano.
 
 ## `rotondas.json` (sector relevado; se nombra en `sectores` de `recorrido.json`)

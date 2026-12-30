@@ -1,0 +1,72 @@
+{
+ "_doc": "Esquina noroeste de Yrigoyen y Goycoechea como estaba antes del centro (decisión 71). Sólo la usa la clave \"antes\" de recorrido.json, para que las casas de relleno ya terminadas no cambien; no se dibuja.",
+ "aclarar": 0.62,
+ "vereda_min": 3.0,
+ "zona": [
+  [
+   171,
+   846.4
+  ],
+  [
+   198.4,
+   857.4
+  ],
+  [
+   203.6,
+   848.9
+  ],
+  [
+   196,
+   842
+  ],
+  [
+   176,
+   835
+  ]
+ ],
+ "frentes": [
+  {
+   "id": "yri-amarilla",
+   "a": [
+    181.6,
+    850.7
+   ],
+   "b": [
+    197.4,
+    856.9
+   ],
+   "fondo": 9,
+   "h": 4.9,
+   "pared": "#d9a63c",
+   "locales": [
+    {
+     "w": 1,
+     "frente": "pared"
+    }
+   ]
+  },
+  {
+   "id": "yri-amarilla-muro",
+   "a": [
+    171.4,
+    846.7
+   ],
+   "b": [
+    181.4,
+    850.6
+   ],
+   "fondo": 8,
+   "h": 3.4,
+   "pared": "#4a4642",
+   "locales": [
+    {
+     "w": 1,
+     "frente": "pared"
+    }
+   ]
+  }
+ ],
+ "arboles_fijos": true,
+ "arboles": [],
+ "suelo": []
+}
