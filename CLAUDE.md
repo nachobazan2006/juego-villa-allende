@@ -39,7 +39,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 78).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 79).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 

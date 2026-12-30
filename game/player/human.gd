@@ -8,6 +8,7 @@ const WALK_CLIP_SPEED := 1.4  ## m/s a los que fue animado cada clip
 const RUN_CLIP_SPEED := 3.07
 ## Modelos cuya suela no queda a la altura del piso (m, medido en la malla parada).
 const LIFT := {"gigante_15": 0.11, "marlon_garcia": 0.052, "marlon_negra": 0.052, "marlon_rubio": 0.052, "marlon_rubio_negra": 0.052, "vecino_01": -0.035}
+const JOLT_S := 0.4
 const SIDES := ["L", "R"]     ## 0 izquierda, 1 derecha (igual que AttackDef.hand)
 
 var model := "male_09"        ## res://characters/<model>.scn; cambiar antes de agregarlo al árbol
@@ -37,6 +38,7 @@ var _lean := 0.0
 var _atk: AttackDef
 var _atk_t := 0.0
 var _flinch_t := 0.0
+var _jolt_t := 0.0            ## sacudón al recibir una patada en el piso
 var _hf := HumanFight.new()
 var _stop_t := 0.0            ## segundos que quedan de freno de impacto
 var _shake := 0.0             ## temblor durante el freno (m)
@@ -96,6 +98,29 @@ func flinch(kind := "") -> void:
 	_atk = null
 
 
+## Se encoge al recibir una patada estando tirado.
+func jolt() -> void:
+	_jolt_t = JOLT_S
+
+
+## Ya terminó de caer y sigue tirado.
+func lying() -> bool:
+	return down and not _rising and _fall_t > 0.5
+
+
+## Punto del mundo donde pegarle a alguien tirado, visto desde `from`: el tronco antes que las piernas.
+func low_spot(from: Vector3) -> Vector3:
+	var best := global_position
+	var best_d := INF
+	for b: String in ["Pelvis", "Spine2", "L Calf", "R Calf"]:
+		var p := _skel.global_transform * _skel.get_bone_global_pose(_bones[b]).origin
+		var d := Vector2(p.x - from.x, p.z - from.z).length() + (0.35 if b.ends_with("Calf") else 0.0)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
 ## Llamar cada cuadro: velocidad horizontal (m/s) y si está en el piso.
 func animate(delta: float, hspeed: float, grounded: bool) -> void:
 	if _skel == null:
@@ -105,6 +130,7 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 		position.x = randf_range(-_shake, _shake) if _stop_t > 0.0 else 0.0
 		return
 	_step_fall(delta)
+	_jolt_t = maxf(0.0, _jolt_t - delta)
 	if _fall_t >= 0.0:
 		hspeed = 0.0
 		grounded = true
@@ -170,6 +196,11 @@ func _fall_pose() -> float:
 	var w: float = p[HumanFall.WEIGHT]
 	var tilt: Vector3 = p[HumanFall.BODY]
 	var ankle := _skel.get_bone_global_rest(_bones["L Foot"]).origin.y + _base.y / _size
+	if _jolt_t > 0.0:
+		var k := sin(PI * sqrt(1.0 - _jolt_t / JOLT_S))      # se encoge rápido y afloja lento
+		p[HumanFall.SPINE] += Vector3(0.45, 0.3, 0) * k
+		for leg: int in [HumanFall.THIGH_L, HumanFall.THIGH_R]:
+			p[leg] += Vector3(0, 0.45, 0) * k
 	var spine: Vector3 = p[HumanFall.SPINE]
 	_skel.set_bone_pose_rotation(0, Quaternion.from_euler(Vector3(tilt.x, 0, tilt.z)) * _skel.get_bone_pose_rotation(0))
 	_turn("Spine1", Quaternion.from_euler(Vector3(spine.x, spine.z, 0)))

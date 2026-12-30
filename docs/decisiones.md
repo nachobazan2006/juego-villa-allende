@@ -281,12 +281,20 @@ Lo empezó Codex y se terminó acá. Fuente: 24 capturas del usuario, sólo como
 - El murito viejo frente a Bonafide se acortó: con la decisión 76 pasó a ser sólido y tapaba la escalera.
 - Chequeo: `tools/osm/tests/recorrer_rio.gd` maneja los 916 m; con `-- --pie` sube la escalera y la rampa de Zoom y la escalera de Bonafide. Rendimiento sin medir.
 
-## 78. Pelea fluida, a prueba (30/12/2026)
+## 78. Pelea fluida (30/12/2026)
 
-Opción `fluid` (en `Player`, `Sparring` y `Human`), **apagada en el juego** hasta que el usuario la apruebe. Se prueba en `bench/pelea.tscn` (Tab cambia entre la de antes y la nueva).
+Opción `fluid` (en `Player`, `Sparring` y `Human`), **encendida para el jugador y la gente** desde que el usuario la aprobó. Se prueba en `bench/pelea.tscn` (Tab cambia entre la de antes y la nueva).
 
 - `game/player/human_fight.gd`: nueve golpes como posturas de cuerpo entero (dato), con anticipación, contacto y vuelta. Los pies van clavados con IK y los puños siguen una trayectoria. Cada golpe arranca desde la postura que haya, así se encadenan sin saltos.
 - Tres variantes por `AttackDef`, sin repetir la última; la patada sale sólo con el otro a más de 1,25 m. Daño y tiempos siguen saliendo del `AttackDef`.
 - Freno de impacto de 60 ms (90 el fuerte) sólo en los dos cuerpos, no en `Engine.time_scale`: el tránsito sigue. Sacudida de cámara y reacción con resortes según el golpe (`Hit.kind`).
 - El clic vale hasta 0,18 s antes y la vuelta se puede cortar al 45 %.
-- Chequeo: `--headless --fixed-fps 60 res://bench/pelea.tscn -- --chequeo`. Sin capturas de movimiento ni recursos nuevos. Falta: esquive, bloqueo y que la use la gente.
+- Chequeo: `--headless --fixed-fps 60 res://bench/pelea.tscn -- --chequeo`. Sin capturas de movimiento ni recursos nuevos. Falta: esquive y bloqueo.
+- **Brazos:** la mano que cubre acompaña el giro del pecho (`COVER`), `_arm` corre el codo o el puño si quedaron adentro del torso y `_hinge` hace que el codo doble como bisagra.
+
+## 79. Golpear al que está en el piso (30/12/2026)
+
+- Con alguien tirado a menos de 1,5 m y nadie de pie adelante, el mismo botón patea (`patada_piso` y `pisoton`, alternadas; `combat/defs/4_piso.tres`, 9 de daño). Lo demora en levantarse, pero no lo mueve.
+- Tirado no choca con nadie (`Sparring._solid`): antes el cuerpo seguía chocando con el jugador y se corría. Ahora se le pasa por encima.
+- Si al levantarse quedaron encimados, se separan despacio (`_part`) en vez de saltar.
+- `Hit.ground` marca esas patadas; los demás golpes siguen sin efecto sobre un caído.

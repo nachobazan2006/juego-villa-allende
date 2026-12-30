@@ -66,7 +66,7 @@ func _pick_next() -> void:
 
 
 func take_hit(hit: Hit) -> void:
-	if is_down():
+	if is_down() and not hit.ground:
 		return
 	_attack = null
 	_leave_seat()
@@ -183,7 +183,7 @@ func _calm() -> void:
 ## Lo agarran: queda en manos de quien anima hasta fall().
 func hold() -> void:
 	held = true
-	collision_layer = 0
+	_solid(false)
 	velocity = Vector3.ZERO
 
 
@@ -194,11 +194,14 @@ func fall(v: Vector3, seconds: float) -> void:
 	_attack = null
 	_down_t = seconds
 	_visual.down = true
-	collision_layer = 0
+	_solid(false)
 
 
 func _physics_process(delta: float) -> void:
 	if held:
+		return
+	if _visual.stopped():               # freno de impacto
+		_visual.animate(delta, 0.0, true)
 		return
 	if seat and _sit != Sit.GO:
 		_sit_step(delta)
@@ -210,8 +213,7 @@ func _physics_process(delta: float) -> void:
 		_down_t -= delta
 		_visual.down = _down_t > HumanFall.RISE_S      # sigue quieto mientras se para
 		if _down_t <= 0.0:
-			_down_t = 0.0
-			collision_layer = Melee.NPC_LAYER
+			_get_up()
 			if health.is_dead():
 				health.revive(0.5)
 	else:
@@ -227,6 +229,7 @@ func _physics_process(delta: float) -> void:
 		face = _threat.global_position - global_position
 	if not is_down() and Vector2(face.x, face.z).length_squared() > 0.01:
 		rotation.y = lerp_angle(rotation.y, atan2(-face.x, -face.z), clampf(delta * 8.0, 0.0, 1.0))
+	_part()
 	move_and_slide()
 	_animate(delta, Vector2(velocity.x, velocity.z).length() if not is_down() else 0.0)
 
@@ -347,7 +350,9 @@ func _fight(delta: float) -> Vector3:
 		if _attack_t >= _attack.windup and _attack_t < _attack.windup + _attack.active + delta:
 			for t in Melee.targets(self, dir, _attack, Player.PLAYER_LAYER, _already):
 				_already.append(t)
-				t.call("take_hit", Hit.make(_attack.damage * 0.75, dir, _attack.knockback, self))
+				var hit := Hit.make(_attack.damage * 0.75, dir, _attack.knockback, self)
+				hit.kind = _visual.move()
+				t.call("take_hit", hit)
 		if _attack_t >= _attack.total():
 			_attack = null
 			_rest_t = randf_range(0.55, 1.3)

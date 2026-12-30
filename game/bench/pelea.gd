@@ -101,7 +101,9 @@ func _physics_process(delta: float) -> void:
 	if check:
 		_watch()
 	if _t > (40.0 if check else DEMO_S):
+		demo = false
 		if check:
+			await _floor_check()
 			_report()
 		get_tree().quit(1 if fails else 0)
 
@@ -121,6 +123,63 @@ func _watch() -> void:
 			var far := Vector2(p.x - who.global_position.x, p.z - who.global_position.z).length()
 			if not p.is_finite() or p.y < 0.04 or p.y > 2.1 or far > 1.15:
 				_fail("%s fuera de lugar en %s: %s" % [b, who.move(), p])
+
+
+func _click() -> void:
+	var e := InputEventAction.new()
+	e.action = "attack"
+	e.pressed = true
+	player._unhandled_input(e)
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+## Con el otro tirado: caminarle encima no lo mueve, las patadas entran y al levantarse no salta de lugar.
+func _floor_check() -> void:
+	while dummy.is_down():
+		await get_tree().physics_frame
+	var down := Hit.make(1.0, Vector3.FORWARD, 6.0, player, true)
+	dummy.take_hit(down)
+	await _ticks(55)
+	dummy._down_t = 30.0
+	var at := dummy.global_position
+	for pass_i in 4:
+		player.global_position = at + Vector3(0.1, 0, 1.6 if pass_i % 2 == 0 else -2.0)
+		rig.yaw = 0.0
+		Input.action_press("move_forward" if pass_i % 2 == 0 else "move_back")
+		await _ticks(55)
+		Input.action_release("move_forward")
+		Input.action_release("move_back")
+	var moved := dummy.global_position.distance_to(at)
+	print("Caminándole encima se corrió %.3f m" % moved)
+	if moved > 0.01:
+		_fail("caminando lo desplaza")
+	player.global_position = at + Vector3(0, 0, 1.0)
+	await _ticks(20)
+	var hp := dummy.health.hp
+	var landed := hits
+	for i in 6:
+		_click()
+		await _ticks(50)
+		moves.append(player.body().move())
+	print("Patadas en el piso: %d de 6, vida %.0f -> %.0f, se corrió %.3f m" % [hits - landed, hp, dummy.health.hp, dummy.global_position.distance_to(at)])
+	if hits - landed != 6 or dummy.health.hp >= hp or dummy.global_position.distance_to(at) > 0.01:
+		_fail("patadas en el piso")
+	dummy._down_t = 1.7
+	player.global_position = at
+	var last := at
+	var jump := 0.0
+	for i in 240:
+		await get_tree().physics_frame
+		jump = maxf(jump, dummy.global_position.distance_to(last))
+		last = dummy.global_position
+	var apart := dummy.global_position.distance_to(player.global_position)
+	print("Al levantarse encimados: salto máximo %.3f m por cuadro, quedan a %.2f m" % [jump, apart])
+	if jump > 0.05 or apart < 0.7 or dummy.collision_layer != Melee.NPC_LAYER:
+		_fail("al levantarse encimado")
 
 
 func _fail(text: String) -> void:
