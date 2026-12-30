@@ -135,3 +135,13 @@ Formato: decisión — motivo — alternativa descartada.
     - **Carriles** (`tools/osm/traffic.py` → `traffic` en `zone.json`): mano derecha, manos únicas y anchos de OSM, corridos donde hay estacionados. Sólo tramos desde los que siempre se puede seguir.
     - **Conducta** (`TrafficDriver`): frena por autos y personas, dobla despacio, cruza de a uno por orden de llegada, cede en pasos angostos, rodea autos abandonados. Al robarle el auto el conductor escapa o pelea. No hay semáforos ni bocinas.
     - Prueba: `res://bench/traffic_check.gd`. Rendimiento **no medido**.
+52. **Punta norte del Poli y comienzo de la vereda de Sáenz Peña** — `punta_norte.json`, aplicado después de la maqueta por `tools/osm/punta_norte.py`; el GLB no se toca.
+    - Hasta X 80,3 m saca terrazas, reja, gradas y árboles de vereda, y pone muros de mosaico, caño, murete curvo y árboles ramificados. De ahí al sur sigue la maqueta: las fotos no lo muestran.
+    - La pista se redondea al importar (cortes de esquina de hasta 7 m, 5 m de ancho). Medidas estimadas a ojo sobre 2 capturas (sep-2024 y ene-2026). Rendimiento sin medir.
+53. **Calidad "experimental"** — aprobada por el usuario el 30/12/2026: es la predeterminada. La gráfica anterior queda en `-- --calidad=media`. Todo vive en `game/world/fine_look.gd` y entra por `Meshes.fine`; mapa, colisiones y datos no cambian.
+    - Cielo con nubes, sol más alto, texturas de 512 (`layers_fino`), relieve sacado de la textura, palmeras y árboles nuevos, letras VILLA ALLENDE macizas y carteles de calle con el poste por debajo.
+    - Sin MSAA: costaba unos 3 ms por cuadro. Medido en Ryzen 5 5600GT (4 vistas fijas junto al cartel, con otra copia del juego abierta): `media` ~15,6 ms y `experimental` ~16,9 ms de promedio; +45 MB de video. En la PC objetivo (7520U), sin probar.
+54. **Terrazas del Poli sobre Sáenz Peña** — quedan sólo las de la maqueta; se sacó de `landmarks.json` la grada a mano que las pisaba y tapaba la pista.
+    - La maqueta trae cada copa en pedazos y salían 3 o 4 árboles por tronco, encima de los escalones: en ese tramo va uno por cantero (`quitar_arboles` y `arboles` en `punta_norte.json`). En el resto del predio sigue igual.
+    - **Vecinos sentados:** `punta_norte.seats` saca los lugares de los niveles de la maqueta → `seats` en `zone.json` → `Seat`. 8 sentados además de los 16 que caminan; llegan, se paran y se asustan solos. La pose es por código (`Human.sit`), sin animaciones nuevas.
+    - Los vecinos lejanos se borran todos juntos (antes de a uno: tardaban en aparecer en la zona nueva).

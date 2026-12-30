@@ -46,7 +46,7 @@
 - parking: 0.18 ha
 - forest: 0.00 ha
 - green: 2.95 ha
-- Árboles (OSM + dispersos): 4033
+- Árboles (OSM + dispersos): 4004
 
 ## Evaluación
 
@@ -71,9 +71,8 @@ Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copy
 - way/1302627428: huella recortada 1.9 m² sobre la vía pública
 - way/1458971085: huella recortada 24.8 m² sobre la vía pública
 - place/SPORT VILLA ALLENDE: corrido 11 m para no pisar la calle
-- árboles y postes: 62 corridos y 1 sacados por pisar calles, veredas, senderos o edificios
+- árboles y postes: 43 corridos y 1 sacados por pisar calles, veredas, senderos o edificios
 - árboles sacados de las veredas de enfrente del predio: 114
-- gradas: acortadas de 133 a 116 m para no pisar la calle
 - fachada/rio_7sentidos_norte: fondo 9.5 -> 7.5 m para no pisar la calle
 - fachada/rio_7sentidos_sur: fondo 38 -> 36 m para no pisar la calle
 - árbol en s=1.1185 t=-1.632: cae sobre la calle o la vereda, no se pone

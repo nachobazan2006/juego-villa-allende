@@ -32,9 +32,12 @@ static func add(ground: Meshes.Builder, bld: Meshes.Builder, boxes: Array, md: D
 			lays.append(Meshes.layer(str(nm)))
 		var mx := Vector3(m.x, 1.0, m.y)
 		var base := Terrain.height_at(center.x, center.y)
+		var plain := Meshes.layer("plain")
 		var nt := Lr.size()
 		for i in nt:
 			var o := i * 9
+			if Meshes.fine and lays[Lr[i]] == plain and FineLook.is_city_letter(Vector3(P[o] + center.x, P[o + 1], P[o + 2] + center.y)):
+				continue      # las letras en cubitos se cambian por texto con volumen
 			var a := Vector3(P[o], P[o + 1] + base, P[o + 2]) * mx
 			var b := Vector3(P[o + 3], P[o + 4] + base, P[o + 5]) * mx
 			var c := Vector3(P[o + 6], P[o + 7] + base, P[o + 8]) * mx

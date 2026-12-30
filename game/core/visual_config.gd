@@ -1,6 +1,6 @@
 class_name VisualConfig
 extends RefCounted
-## Capas visuales (res://config/visual.json): un preset por calidad (baja | media), cada capa on/off.
+## Capas visuales (res://config/visual.json): un preset por calidad (baja | media | experimental), cada capa on/off.
 
 var quality := "media"
 var layers: Dictionary = {}

@@ -1,0 +1,17 @@
+{
+ "size": 512,
+ "layers": {
+  "grass": 0,
+  "pasto_gastado": 1,
+  "asphalt": 2,
+  "pavers": 3,
+  "concrete": 4,
+  "tierra_clara": 5,
+  "brick": 6,
+  "bark": 7,
+  "leaf_clump": 8,
+  "grass_tuft": 9,
+  "tronco_palmera": 10,
+  "hoja_palmera": 11
+ }
+}

@@ -14,6 +14,9 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 	if ty == "steps":
 		_steps(bld, boxes, p, center, m, L)
 		return
+	if ty in ["strip", "loop_rail", "post", "rock", "tall_grass"]:
+		BorderProps.add(bld, cut, boxes, p, center, m)
+		return
 	var pa: Array = p["pos"]
 	var pos2 := Vector2(float(pa[0]), float(pa[1])) * m
 	var y := Terrain.height_at(pos2.x + center.x, pos2.y + center.y)

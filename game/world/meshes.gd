@@ -39,6 +39,7 @@ void fragment() {
 }
 """
 
+static var fine := false        ## calidad experimental (ver FineLook); se fija una vez al arrancar
 static var _opaque: ShaderMaterial
 static var _cutout: ShaderMaterial
 static var _layers: Dictionary = {}
@@ -61,6 +62,8 @@ static func init_textures() -> void:
 		var im := strip.get_region(Rect2i(0, i * size, size, size))
 		im.generate_mipmaps()
 		imgs.append(im)
+	if fine:
+		FineLook.upgrade_layers(imgs, _layers)
 	_array = Texture2DArray.new()
 	_array.create_from_images(imgs)
 
@@ -81,13 +84,13 @@ static func _make(code: String) -> ShaderMaterial:
 
 static func shared_material() -> ShaderMaterial:
 	if _opaque == null:
-		_opaque = _make(SHADER_OPAQUE)
+		_opaque = _make(FineLook.SHADER_OPAQUE if fine else SHADER_OPAQUE)
 	return _opaque
 
 
 static func cutout_material() -> ShaderMaterial:
 	if _cutout == null:
-		_cutout = _make(SHADER_CUTOUT)
+		_cutout = _make(FineLook.SHADER_CUTOUT if fine else SHADER_CUTOUT)
 	return _cutout
 
 
@@ -300,6 +303,51 @@ static func _trunk(b: Builder, r: float, h: float, spread: float, col := Color.W
 			0.0, TAU, Transform3D(tilt, Vector3(0, h * 0.86, 0)))
 
 
+## Árbol de tronco oscuro que se abre desde abajo en ramas gruesas, con copa alta y liviana (sin relleno).
+static func _branchy() -> ArrayMesh:
+	var b := Builder.new()
+	var cut := Builder.new()
+	var bark := layer("bark")
+	var leaf := layer("leaf_clump")
+	var dark := Color(0.7, 0.72, 0.74)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	b.add_lathe([Vector4(0, 0.36, 0.36, 0), Vector4(0.3, 0.26, 0.26, 0), Vector4(1.7, 0.22, 0.22, 0)], 7, dark, bark, 1.0, 1.6)
+	var tips: Array[Vector3] = []
+	for k in 4:
+		var a := TAU * k / 4.0 + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(a), 0, sin(a))
+		var p0 := Vector3(0, 1.35 + 0.12 * k, 0)
+		var p1 := p0 + out * rng.randf_range(0.9, 1.3) + Vector3.UP * rng.randf_range(1.5, 1.9)
+		_limb(b, p0, p1, 0.17, 0.12, dark, bark)
+		for j in 2:
+			var side := out.rotated(Vector3.UP, -0.6 + 1.2 * j)
+			var p2 := p1 + side * rng.randf_range(1.0, 1.6) + Vector3.UP * rng.randf_range(1.3, 2.3)
+			_limb(b, p1, p2, 0.11, 0.04, dark, bark)
+			tips.append(p2)
+	tips.append(Vector3(0, 6.4, 0))
+	var c := Vector3(0, 5.6, 0)
+	for t in tips:
+		for i in 5:
+			var p := t + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.5, 0.9), rng.randf_range(-1.0, 1.0))
+			var bs := Basis.looking_at(Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 0.8), rng.randf_range(-1, 1)).normalized(), Vector3.UP)
+			var s := rng.randf_range(0.75, 1.1)
+			var q: Array[Vector3] = [p + bs * Vector3(-s, s, 0), p + bs * Vector3(s, s, 0), p + bs * Vector3(s, -s, 0), p + bs * Vector3(-s, -s, 0)]
+			var n: Array[Vector3] = []
+			for v in q:
+				n.append(((v - c) / 3.0 + Vector3.UP * 0.4).normalized())
+			var tint := Color(0.98, 1.0, 0.86).darkened(rng.randf_range(0.0, 0.2))
+			cut.add_tri_smooth(q[0], q[1], q[2], n[0], n[1], n[2], tint, leaf, Vector2(0.01, 0.01), Vector2(0.99, 0.01), Vector2(0.99, 0.99))
+			cut.add_tri_smooth(q[0], q[2], q[3], n[0], n[2], n[3], tint, leaf, Vector2(0.01, 0.01), Vector2(0.99, 0.99), Vector2(0.01, 0.99))
+	return b.to_mesh(cut)
+
+
+static func _limb(b: Builder, p0: Vector3, p1: Vector3, r0: float, r1: float, col: Color, lay: int) -> void:
+	var d := p1 - p0
+	b.add_lathe([Vector4(0, r0, r0, 0), Vector4(d.length(), r1, r1, 0)], 5, col, lay, 1.0, 1.6, 0.0, TAU,
+		Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), p0))
+
+
 ## Bulto elipsoidal: base, panza ancha a 'wide_y', techo redondeado. Altura h desde 'base'.
 static func _lump(b: Builder, base: Vector3, wide_y: float, h: float, r: float, sides: int, col: Color, lay_name: String) -> void:
 	var w := clampf(wide_y / h, 0.3, 0.7)
@@ -339,6 +387,7 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		_trunk(tb, k[0], k[1], k[2])
 		_crown(tb, tc, Vector3(0, k[3], 0), k[4], Vector3(0, k[5], 0), k[6], k[7], k[8], k[9])
 		out[ty] = tb.to_mesh(tc)
+	out["ramificado"] = _branchy()
 	# arbusto, mata de pasto y tacho de basura: relleno (ver CellBuilder._scatter)
 	var sb := Builder.new()
 	var sc := Builder.new()
@@ -408,4 +457,6 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		fm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fh.arrays())
 		fm.surface_set_material(fm.get_surface_count() - 1, emissive_material(Color(0.95, 0.97, 1.0), 2.5))
 	out["flood"] = fm
+	if fine:
+		FineLook.replace_trees(out)
 	return out

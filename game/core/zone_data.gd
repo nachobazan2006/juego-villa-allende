@@ -42,6 +42,7 @@ static func load_zone(zone_id: String) -> ZoneData:
 		z.border_nodes[str(b)] = true
 	z.source = d["source"]
 	z.walk = WalkNet.from_dict(d.get("walk", {}))
+	z.walk.seats = Seat.list_from(d.get("seats", {}))
 	z.traffic = TrafficNet.from_dict(d.get("traffic", {}))
 	return z
 

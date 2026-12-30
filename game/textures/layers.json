@@ -36,6 +36,10 @@
   "shutter": 32,
   "leaf_clump": 33,
   "blossom_clump": 34,
-  "grass_tuft": 35
+  "grass_tuft": 35,
+  "mosaico_terracota": 36,
+  "mosaico_celeste": 37,
+  "tierra_clara": 38,
+  "pasto_gastado": 39
  }
 }

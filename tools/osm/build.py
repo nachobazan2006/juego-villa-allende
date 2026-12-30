@@ -25,6 +25,7 @@ import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
 import comercios as com  # noqa: E402
 import maqueta as mq  # noqa: E402
+import punta_norte as pn  # noqa: E402
 import clean  # noqa: E402
 import streets  # noqa: E402
 import traffic  # noqa: E402
@@ -106,8 +107,13 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     surfaces["road"] = surfaces["road"].difference(road_marks)
 
     mqr = None
+    tip = None      # retoques a mano sobre la maqueta (punta norte)
     if mq_spec:
         mqr = mq.resolve(mq_spec, zone, mq_park, paved)
+        tip_spec = pn.load(root / "data" / "corrections" / zone_id / "punta_norte.json")
+        if tip_spec:
+            tip = pn.apply(tip_spec, lmk.Frame(mq_park), mqr, mq_park, paved, paved_streets.difference(surfaces["sidewalk"]),
+                           surfaces["sidewalk"])
         for k in areas.GROUND_KINDS:
             if k not in ("green", "marking"):
                 ground[k] = ground[k].difference(mq_park)
@@ -174,12 +180,18 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     tree_pts = unary_union([Point(t[0], t[1]).buffer(2.0) for t in trees])
     trees += streets.street_lamps(feats, unary_union([surfaces["road"].buffer(0.2), footprint, jz, tree_pts, surfaces["path"].buffer(0.5)]), half)
 
+    if tip:
+        trees = pn.trees(trees, tip)
+        lm["props"] = pn.steps(lm["props"], tip["cut"]) + tip["props"]
+
     # red de peatones
-    trunks = [Point(t[0], t[1]).buffer(0.3) for t in trees]
-    walls = walk.oriented_boxes(mqr["boxes"]) if mqr else []
-    floor = unary_union([ground["walkway"]] + (mq.hard_floor(mqr) if mqr else []))
+    trunks = [Point(t[0], t[1]).buffer(0.3) for t in trees if t[2] != "bush"]
+    walls = (walk.oriented_boxes(mqr["boxes"]) if mqr else []) + (tip["solid"] if tip else [])
+    floor = unary_union([ground["walkway"]] + (mq.hard_floor(mqr) if mqr else [])
+                        + ([pn.track_floor(tip_spec, lmk.Frame(mq_park), tip)] if tip else []))
     walk_net = walk.build(paved_streets.difference(surfaces["sidewalk"]), surfaces["sidewalk"], floor,
                           unary_union([solid] + trunks + walls), junctions, half)
+    seats = pn.seats(tip_spec, lmk.Frame(mq_park), mqr["boxes"], walk_net, unary_union(trunks + walls)) if tip else {}
 
     # tramos relevados aparte: entran al final para no alterar el resto del mapa
     for name in ("rio_janeiro.json", "alrededores.json"):
@@ -220,7 +232,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     manifest = {
         "zone": zone["id"], "name": zone["name"], "size_m": zone["size_m"], "cell_m": zone["cell_m"],
         "cells_per_side": int(round(zone["size_m"] / zone["cell_m"])), "cells": cell_list,
-        "spawn": spawn, "graph": graph, "walk": walk_net,
+        "spawn": spawn, "graph": graph, "walk": walk_net, "seats": seats,
         "traffic": traffic.build(feats, [p for p in lm["props"] + cm["props"] + parked if p["type"] == "parked_car"], half),
         "source": {"file": meta["file"], "downloaded_utc": meta["downloaded_utc"],
                    "osm_base": meta["osm_base_timestamp"], "license": meta["license"]},

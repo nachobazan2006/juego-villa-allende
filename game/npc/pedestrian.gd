@@ -2,7 +2,8 @@ class_name Pedestrian
 extends Sparring
 ## Vecino que camina por la red peatonal. Se corre de los autos, escapa de las peleas y, si es bravo, devuelve.
 
-enum Mode { WALK, IDLE, FLEE, FIGHT }
+enum Mode { WALK, IDLE, FLEE, FIGHT, SIT }
+enum Sit { GO, UP, STAY, DOWN }
 
 const JAB := preload("res://combat/defs/1_jab.tres")
 const DIRECTO := preload("res://combat/defs/2_directo.tres")
@@ -30,6 +31,10 @@ var _best_d := INF
 var _dodge := Vector3.ZERO
 var _dodge_t := 0.0
 var _was_down := false
+var seat: Seat
+var _sit := Sit.GO
+var _walk_t := 0.0            ## tras levantarse camina un rato antes de volver a sentarse
+var _sit_k := 0.0             ## 0 al pie de la terraza, 1 en su lugar
 var _anim_dt := 0.0
 var _frame := 0
 
@@ -63,6 +68,7 @@ func take_hit(hit: Hit) -> void:
 	if is_down():
 		return
 	_attack = null
+	_leave_seat()
 	super(hit)
 	if hit.source is Player and brave and health.ratio() > 0.3:
 		provoke(hit.source)
@@ -72,6 +78,7 @@ func take_hit(hit: Hit) -> void:
 
 ## Se la agarra con alguien.
 func provoke(who: Node3D) -> void:
+	_leave_seat()
 	_threat = who
 	mode = Mode.FIGHT
 	_mode_t = 25.0
@@ -80,6 +87,7 @@ func provoke(who: Node3D) -> void:
 
 ## Sale corriendo para el lado contrario.
 func scare(from: Vector3, seconds: float) -> void:
+	_leave_seat()
 	_threat_pos = Vector2(from.x, from.z)
 	if mode == Mode.FLEE:
 		_mode_t = maxf(_mode_t, seconds)
@@ -96,6 +104,72 @@ func scare(from: Vector3, seconds: float) -> void:
 	_best_d = INF
 
 
+## Va a sentarse; con `now` aparece ya sentado.
+func take_seat(s: Seat, now := false) -> void:
+	seat = s
+	s.who = self
+	mode = Mode.SIT
+	_sit = Sit.GO
+	_mode_t = 12.0
+	if now:
+		_sit = Sit.STAY
+		_sit_k = 1.0
+		_mode_t = randf_range(30.0, 150.0)
+		global_position = s.feet
+		rotation.y = atan2(-s.facing.x, -s.facing.z)
+		_visual.sit = s.height
+
+
+func _leave_seat() -> void:
+	if seat == null:
+		return
+	seat.who = null
+	_walk_t = randf_range(70.0, 160.0)
+	_to = seat.node
+	_prev = -1
+	_best_d = INF
+	_stuck_t = 0.0
+	seat = null
+	_visual.sit = 0.0
+	velocity = Vector3.ZERO
+	mode = Mode.WALK
+
+
+## Subir, quedarse sentado y bajar: se mueve directo entre el pie de la terraza y su lugar.
+func _sit_step(delta: float) -> void:
+	velocity = Vector3.ZERO
+	var speed := 0.0
+	var face := seat.facing
+	var path := seat.feet - seat.ground
+	var ln := maxf(Vector2(path.x, path.z).length(), 0.1)
+	match _sit:
+		Sit.UP:
+			_sit_k = minf(1.0, _sit_k + delta * walk_speed / ln)
+			speed = walk_speed
+			face = -seat.facing
+			if _sit_k >= 1.0:
+				_sit = Sit.STAY
+				_mode_t = randf_range(40.0, 150.0)
+		Sit.STAY:
+			_mode_t -= delta
+			if -global_basis.z.dot(seat.facing) > 0.97:
+				_visual.sit = seat.height
+			if _mode_t <= 0.0:
+				_sit = Sit.DOWN
+				_visual.sit = 0.0
+				_mode_t = 0.7
+		Sit.DOWN:
+			_mode_t -= delta
+			if _mode_t <= 0.0:
+				_sit_k = maxf(0.0, _sit_k - delta * walk_speed / ln)
+				speed = walk_speed
+	global_position = seat.ground + path * _sit_k
+	rotation.y = lerp_angle(rotation.y, atan2(-face.x, -face.z), clampf(delta * 6.0, 0.0, 1.0))
+	if _sit == Sit.DOWN and _sit_k <= 0.0:
+		_leave_seat()
+	_animate(delta, speed)
+
+
 func _calm() -> void:
 	mode = Mode.WALK
 	_threat = null
@@ -106,6 +180,9 @@ func _calm() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if seat and _sit != Sit.GO:
+		_sit_step(delta)
+		return
 	velocity.y = 0.0 if is_on_floor() else velocity.y - gravity * delta
 	var want := Vector3.ZERO
 	if is_down():
@@ -131,12 +208,16 @@ func _physics_process(delta: float) -> void:
 	if not is_down() and Vector2(face.x, face.z).length_squared() > 0.01:
 		rotation.y = lerp_angle(rotation.y, atan2(-face.x, -face.z), clampf(delta * 8.0, 0.0, 1.0))
 	move_and_slide()
-	# lejos de la cámara se anima cada varios cuadros
+	_animate(delta, Vector2(velocity.x, velocity.z).length() if not is_down() else 0.0)
+
+
+## Lejos de la cámara se anima cada varios cuadros.
+func _animate(delta: float, speed: float) -> void:
 	_anim_dt += delta
 	_frame += 1
 	var every := crowd.anim_step(global_position) if crowd else 1
 	if _frame % every == 0:
-		_visual.animate(_anim_dt, Vector2(velocity.x, velocity.z).length() if not is_down() else 0.0, true)
+		_visual.animate(_anim_dt, speed, true)
 		_anim_dt = 0.0
 
 
@@ -148,6 +229,7 @@ func _decide(delta: float) -> Vector3:
 	_mode_t -= delta
 	_rest_t = maxf(0.0, _rest_t - delta)
 	_dodge_t -= delta
+	_walk_t -= delta
 	if crowd and mode != Mode.FIGHT:
 		var d := crowd.car_dodge(global_position)
 		if d != Vector3.ZERO:
@@ -162,6 +244,17 @@ func _decide(delta: float) -> Vector3:
 			return Vector3.ZERO
 		Mode.FIGHT:
 			return _fight(delta)
+		Mode.SIT:
+			var to := seat.ground - global_position
+			to.y = 0.0
+			if to.length() < 0.25:
+				_sit = Sit.UP
+				_sit_k = 0.0
+				return Vector3.ZERO
+			if _mode_t <= 0.0:      # algo le tapa el paso
+				_leave_seat()
+				return Vector3.ZERO
+			return to.normalized() * walk_speed
 		Mode.FLEE:
 			if _mode_t <= 0.0:
 				_calm()
@@ -177,6 +270,11 @@ func _follow(delta: float) -> Vector3:
 	var d := off.length()
 	if d < 0.7:
 		var had := _to
+		if mode == Mode.WALK and _walk_t <= 0.0 and crowd:
+			var s := crowd.seat_near(had)
+			if s and randf() < 0.3:
+				take_seat(s)
+				return Vector3.ZERO
 		_pick_next()
 		if mode == Mode.WALK:
 			if _to == had or randf() < 0.03:

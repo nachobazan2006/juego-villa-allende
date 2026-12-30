@@ -13,13 +13,13 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 ### Funciona
 - **A pie:** caminar, correr, saltar, combo de tres piñas, vida con recuperación, K.O. y reaparición, sparring en el Poli.
 - **Autos:** cuatro modelos, estacionados y manejables (E sube/baja), choques con abolladura y motor fundido, atropellos.
-- **Peatones:** 16 vecinos por veredas y cruces; esquivan, escapan o pelean (35 %).
+- **Peatones:** 16 vecinos por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
 - **Tráfico:** 14 autos (9 en calidad baja); frenan, ceden, rodean abandonados y se pueden robar. Sin semáforos ni bocinas.
 - **Misiones** A→B, HUD (F3 muestra métricas y posición) y borde del mapa cerrado.
 - **Fachadas relevadas:** Sáenz Peña, Lo de Pablo, Río de Janeiro (lado este), Santander, Chuii, Shell, plazoleta y Mercadito.
 
 ### Pendiente
-1. **Punta norte del Poli y borde de Sáenz Peña: es lo próximo, sin empezar.** Murete curvo, pista, muros de mosaico, barandas, árboles. Plan, medidas y descripción de las fotos en `PROMPT-punta-norte.md`; las 4 capturas las tiene que adjuntar el usuario.
+1. Punta norte del Poli: hecha hasta X 80 m sobre Sáenz Peña (decisión 52). El resto de la cuadra espera fotos.
 2. Medir el rendimiento de la versión actual (sólo si el usuario lo pide).
 3. Consultas abiertas sobre lo que no está en la maqueta (torres de luz, tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
 
@@ -34,7 +34,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Carteles con texto simple, sin logos. No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 51).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 54).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
@@ -59,7 +59,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 
 | Tema | Archivos |
 |---|---|
-| Configuración | `game/config/game.json` (zona, radios, `traffic_cars`), `game/config/visual.json` (capas y calidad; o `-- --calidad=baja`) |
+| Configuración | `game/config/game.json` (zona, radios, `traffic_cars`), `game/config/visual.json` (capas y calidad; o `-- --calidad=baja`); predeterminada: `experimental` (`game/world/fine_look.gd`), la gráfica anterior es `media` |
 | Jugador y cámara | `game/player/` (`player.gd`, `human.gd`, `camera_rig.gd`) |
 | Pelea | `game/combat/` (golpes en `defs/`) |
 | Autos y tráfico | `game/vehicles/` (`car.gd`, `car_body.gd`, `parked_cars.gd`, `traffic*.gd`; modelos en `defs/`) |
@@ -69,8 +69,8 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Texturas (arreglo 256×256) | `game/textures/layers.png` y `layers.json`; regenerar con `python tools/textures/make_textures.py` |
 | Personajes (Rocketbox, MIT) | `game/characters/`; regenerar con `tools/characters/build_characters.gd`; usar con `Human.model` |
 | Fachadas relevadas | `data/corrections/polideportivo/`: `comercios.json`, `rio_janeiro.json`, `alrededores.json` (`tools/osm/comercios.py`) |
-| Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); fuera del predio, `landmarks.json` |
-| Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico) |
+| Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
+| Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 
 ## Comandos
 

@@ -4,6 +4,7 @@ extends RefCounted
 
 var points := PackedVector2Array()
 var links: Array[PackedInt32Array] = []
+var seats: Array[Seat] = []
 var _cross: Dictionary = {}   # Vector2i(menor, mayor) -> true
 
 

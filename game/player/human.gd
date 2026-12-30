@@ -11,6 +11,7 @@ const SIDES := ["L", "R"]     ## 0 izquierda, 1 derecha (igual que AttackDef.han
 var model := "male_09"        ## res://characters/<model>.scn; cambiar antes de agregarlo al árbol
 var guard := false            ## puños en alto
 var down := false             ## tirado en el piso
+var sit := 0.0                ## alto del asiento sobre los pies (0 = de pie)
 var _set := ""                ## prefijo de los clips: "f_" para mujeres
 var _skel: Skeleton3D
 var _anim: AnimationPlayer
@@ -20,6 +21,8 @@ var _fore := [Vector3.DOWN, Vector3.DOWN]
 var _guard_k := 0.0
 var _air_k := 0.0
 var _down_k := 0.0
+var _sit_k := 0.0
+var _sit_h := 0.45
 var _twist := 0.0
 var _lean := 0.0
 var _atk: AttackDef
@@ -78,13 +81,37 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 		_aim("L Calf", Vector3(0.0, -0.8, -0.6), _air_k)
 		_aim("R Thigh", Vector3(-0.1, -1.0, 0.1), _air_k)
 		_aim("R Calf", Vector3(0.0, -0.8, -0.55), _air_k)
+	var seated := _sit_pose(delta)
 	_fight(delta)
 
 	# Caída de espaldas girando sobre los talones; se levanta más despacio de lo que cae.
 	_down_k = move_toward(_down_k, 1.0 if down else 0.0, delta * (3.2 if down else 1.4))
 	var fall := _down_k * _down_k if down else smoothstep(0.0, 1.0, _down_k)
 	rotation.x = fall * PI * 0.5
-	position.y = fall * 0.13
+	position.y = fall * 0.13 + seated
+	position.z = 0.5 * smoothstep(0.0, 1.0, _sit_k)
+
+
+## Sentado: la cadera baja al asiento (medio metro detrás de los pies) y las piernas se doblan. Devuelve cuánto baja el cuerpo.
+func _sit_pose(delta: float) -> float:
+	if sit > 0.0:
+		_sit_h = sit
+	_sit_k = move_toward(_sit_k, 1.0 if sit > 0.0 and not down else 0.0, delta * 1.8)
+	if _sit_k <= 0.0:
+		return 0.0
+	var k := smoothstep(0.0, 1.0, _sit_k)
+	var hip := _sit_h + 0.11
+	var drop := (hip - _skel.get_bone_global_pose(_bones["Pelvis"]).origin.y) * k
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		_aim(SIDES[i] + " Thigh", Vector3(0.16 * s, 0.0, 1.0), k)
+		var knee := _skel.get_bone_global_pose(_bones[SIDES[i] + " Calf"]).origin
+		var shin := knee.distance_to(_skel.get_bone_global_pose(_bones[SIDES[i] + " Foot"]).origin)
+		var c := clampf((hip - 0.09) / shin, 0.3, 1.0)      # asiento bajo: los pies van más adelante
+		_aim(SIDES[i] + " Calf", Vector3(0.0, -c, sqrt(1.0 - c * c)), k)
+		_aim(SIDES[i] + " UpperArm", Vector3(0.22 * s, -0.9, 0.35), k)
+		_aim(SIDES[i] + " Forearm", Vector3(-0.12 * s, -0.25, 1.0), k)
+	return drop
 
 
 func _fight(delta: float) -> void:

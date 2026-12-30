@@ -1,6 +1,6 @@
 # Maqueta del predio: qué reemplaza
 
-- Triángulos con volumen importados: 57174; pisos/líneas: 16 grupos; cajas de colisión: 122; árboles/palmeras/faroles: 205.
+- Triángulos con volumen importados: 49166; pisos/líneas: 20 grupos; cajas de colisión: 104; árboles/palmeras/faroles: 162.
 - Piezas con volumen fuera del predio (no importadas): 20.
 
 ## Hitos de landmarks.json que quedan sin usar (dentro del predio)

@@ -11,9 +11,10 @@ func _ready() -> void:
 	var b := Meshes.Builder.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	# dos capas: lejana (azulada, alta) y cercana (verde grisácea, baja)
-	_layer(b, rng, DIST, 60.0, 118.0, Color(0.55, 0.62, 0.74), 0.0)
-	_layer(b, rng, DIST * 0.86, 25.0, 58.0, Color(0.42, 0.5, 0.5), 1.0)
+	if Meshes.fine:
+		FineLook.hills(b, DIST)
+	else:
+		_layers(b, rng)
 	mesh = b.to_mesh()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -24,6 +25,12 @@ func _ready() -> void:
 	mesh.surface_set_material(0, mat)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 4000.0
+
+
+func _layers(b: Meshes.Builder, rng: RandomNumberGenerator) -> void:
+	# dos capas: lejana (azulada, alta) y cercana (verde grisácea, baja)
+	_layer(b, rng, DIST, 60.0, 118.0, Color(0.55, 0.62, 0.74), 0.0)
+	_layer(b, rng, DIST * 0.86, 25.0, 58.0, Color(0.42, 0.5, 0.5), 1.0)
 
 
 ## Arco de montañas entre los azimuts 200° y 340° (oeste = -X). y0 bajo el horizonte para que no se vea el borde.

@@ -66,3 +66,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Punta norte del Poli
+- Capturas de Street View enviadas por el usuario: sólo referencia visual. No se guardan en el repositorio ni se usan como textura.
+- Texturas nuevas (`mosaico_terracota`, `mosaico_celeste`, `tierra_clara`, `pasto_gastado`): pintadas por código en `tools/textures/make_textures.py`; producción propia.
+
+## Calidad experimental
+- `game/textures/layers_fino.png`: texturas pintadas por código en `tools/textures/make_textures_fino.py`; producción propia, sin fotos.

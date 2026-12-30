@@ -387,6 +387,63 @@ def wear(im: Image.Image, name: str, seed: int) -> Image.Image:
     return im
 
 
+# ---------- punta norte del Poli (dibujado a 256, se repite sin costuras) ----------
+
+def _mosaic(pal, circles, seed, count=620):
+    """Cerámica rota: baldosas irregulares (Voronoi) con junta clara y algunos círculos."""
+    r = np.random.default_rng(seed)
+    pts = r.uniform(0, FINAL, (count, 2))
+    col = np.array(pal, dtype=np.float32)[r.integers(0, len(pal), count)] * r.uniform(0.85, 1.1, (count, 1))
+    for cx, cy, rad, c in circles:
+        d = np.abs(pts - (cx, cy))
+        d = np.minimum(d, FINAL - d)
+        col[np.hypot(d[:, 0], d[:, 1]) < rad] = c
+    yy, xx = np.mgrid[0:FINAL, 0:FINAL]
+    best = np.full((FINAL, FINAL), 1e9)
+    second = best.copy()
+    idx = np.zeros((FINAL, FINAL), dtype=int)
+    for i, (px, py) in enumerate(pts):
+        dx, dy = np.abs(xx - px), np.abs(yy - py)
+        d = np.hypot(np.minimum(dx, FINAL - dx), np.minimum(dy, FINAL - dy))
+        near = d < best
+        second = np.where(near, best, np.minimum(second, d))
+        idx = np.where(near, i, idx)
+        best = np.where(near, d, best)
+    im = col[idx]
+    im[second - best < 1.3] = (176, 164, 150)
+    im = np.clip(im + r.normal(0, 5, (FINAL, FINAL, 1)), 0, 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([im, np.full((FINAL, FINAL), 255, np.uint8)]), "RGBA")
+
+
+def mosaico_terracota():
+    light, black = (226, 214, 196), (44, 40, 40)
+    return _mosaic([(188, 92, 52), (204, 112, 62), (168, 78, 48), (196, 128, 84), (178, 98, 70), (150, 74, 50)],
+                   [(30, 40, 17, light), (88, 66, 15, black), (150, 34, 19, light), (214, 62, 16, light), (60, 150, 18, light),
+                    (124, 170, 14, light), (186, 146, 18, black), (236, 180, 17, light)], 61)
+
+
+def mosaico_celeste():
+    return _mosaic([(120, 172, 190), (146, 192, 204), (102, 152, 176), (168, 204, 208), (134, 176, 178), (196, 208, 202)],
+                   [(70, 60, 13, (214, 200, 176)), (190, 160, 15, (84, 126, 160))], 62)
+
+
+def _soil(c0, c1, seed, grain):
+    """Mezcla de dos colores por manchas en varias escalas más grano fino."""
+    n = sum(np.array(_tile_noise(FINAL, c, seed + c), dtype=np.float32) * w for c, w in ((4, 0.45), (9, 0.3), (23, 0.25)))
+    k = np.clip(n * 1.5 + 0.5, 0, 1)[..., None]
+    g = np.random.default_rng(seed).normal(0, grain, (FINAL, FINAL, 1))
+    a = np.array(c0, dtype=np.float32) * (1 - k) + np.array(c1, dtype=np.float32) * k + g
+    return Image.fromarray(np.dstack([np.clip(a, 0, 255).astype(np.uint8), np.full((FINAL, FINAL), 255, np.uint8)]), "RGBA")
+
+
+def tierra_clara():
+    return _soil((176, 164, 148), (198, 188, 172), 71, 7)
+
+
+def pasto_gastado():
+    return _soil((92, 112, 52), (150, 142, 98), 72, 11)
+
+
 # ---------- follaje recortado (dibujado a 256) ----------
 
 def _leaf(d, x, y, ang, ln, wd, col):
@@ -626,6 +683,8 @@ def shutter():
 CHAR_LAYERS = [("skin", skin), ("face", face), ("hair", hair), ("denim", denim), ("shirt", shirt),
                ("sneaker", sneaker), ("corrugated", corrugated), ("slats", slats), ("glass", glass), ("shutter", shutter)]
 FOLIAGE = [("leaf_clump", leaf_clump), ("blossom_clump", blossom_clump), ("grass_tuft", grass_tuft)]
+GROUNDS = [("mosaico_terracota", mosaico_terracota), ("mosaico_celeste", mosaico_celeste), ("tierra_clara", tierra_clara),
+           ("pasto_gastado", pasto_gastado)]
 CUTOUT = {"reja", "palm_leaf"}
 
 LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfront", shopfront), ("door", door),
@@ -636,7 +695,7 @@ LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfron
 
 
 def main() -> None:
-    allc = LAYERS + CHAR_LAYERS + FOLIAGE
+    allc = LAYERS + CHAR_LAYERS + FOLIAGE + GROUNDS
     strip = Image.new("RGBA", (FINAL, FINAL * len(allc)))
     index = {}
     for i, (name, fn) in enumerate(allc):

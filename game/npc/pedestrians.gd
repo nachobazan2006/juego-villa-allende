@@ -10,6 +10,8 @@ const BRAVE := 0.35          ## proporción que devuelve los golpes
 const NEAR := 28.0           ## más cerca que esto sólo aparecen al arrancar
 const FAR := 85.0
 const GONE := 105.0
+const SITTERS := 8           ## sentados en las terrazas del Poli, además de los que caminan
+const MAX_SEATED := 14
 
 var count := 16
 var enabled := true
@@ -27,6 +29,8 @@ func setup(walk: WalkNet, focus: Vector3) -> void:
 	_cast_i = randi() % CAST.size()
 	for i in count:
 		_spawn(9.0)
+	for i in SITTERS:
+		_spawn_seated(9.0)
 
 
 ## Llamar cada cuadro físico con la posición del jugador o de su auto.
@@ -44,12 +48,17 @@ func update_focus(pos: Vector3, cam: Camera3D, delta: float) -> void:
 	if _next_t > 0.0:
 		return
 	_next_t = 0.25
+	var gone := false
 	for p: Pedestrian in get_children():
 		if p.global_position.distance_to(_focus) > GONE:
 			p.queue_free()
-			return
-	if get_child_count() < count:
+			gone = true
+	if gone:
+		return
+	if get_child_count() - seated() < count:
 		_spawn(NEAR)
+	elif seated() < SITTERS and get_child_count() < count + SITTERS:
+		_spawn_seated(NEAR)
 
 
 func clear() -> void:
@@ -81,6 +90,44 @@ func _spawn(min_d: float) -> void:
 		if crowded:
 			continue
 		spawn_at(i)
+		return
+
+
+func seated() -> int:
+	var n := 0
+	for p: Pedestrian in get_children():
+		if p.seat:
+			n += 1
+	return n
+
+
+## Un asiento libre al que se llega desde ese punto de la red.
+func seat_near(node: int) -> Seat:
+	if seated() >= MAX_SEATED:
+		return null
+	var free: Array[Seat] = []
+	for s in net.seats:
+		if s.node == node and s.is_free():
+			free.append(s)
+	return free.pick_random() if not free.is_empty() else null
+
+
+## Alguien que ya estaba sentado; más de la mitad de las veces, al lado de otro.
+func _spawn_seated(min_d: float) -> void:
+	if net == null or net.seats.is_empty():
+		return
+	var company := randf() < 0.65 and seated() > 0
+	for attempt in 40:
+		var i := randi() % net.seats.size()
+		var s := net.seats[i]
+		var d := s.feet.distance_to(_focus)
+		if not s.is_free() or d < min_d or d > FAR:
+			continue
+		if company and attempt < 30 and (i == 0 or net.seats[i - 1].is_free()) and (i + 1 >= net.seats.size() or net.seats[i + 1].is_free()):
+			continue
+		if _cam and d < 60.0 and _cam.is_position_in_frustum(s.feet + Vector3.UP):
+			continue
+		spawn_at(s.node).take_seat(s, true)
 		return
 
 

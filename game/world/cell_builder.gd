@@ -97,6 +97,8 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 				n2 = -n2
 			ground.add_quad(_v3(p1, center, 0.0), _v3(p2, center, 0.0), _v3(p2, center, lift), _v3(p1, center, lift),
 				Vector3(n2.x, 0, n2.y), Color(0.85, 0.85, 0.85), styles.L["concrete"], 1.0)
+			if Meshes.fine:
+				FineLook.curb_top(ground, _v3(p1, center, lift), _v3(p2, center, lift), n2)
 
 	for bv: Variant in d["buildings"]:
 		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m)
@@ -115,6 +117,8 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		_add_corner_sign(bld, labels, sv as Dictionary, styles, center, m)
 	if d.has("maqueta"):
 		MaquetaMesh.add(ground, bld, boxes, d["maqueta"] as Dictionary, center, m)
+		if Meshes.fine:
+			FineLook.city_sign(bld, center, m)
 
 	var trees: Dictionary = {}
 	var td: Variant = d["trees"]
@@ -140,7 +144,7 @@ static func gd_scatter(d: Dictionary) -> Array:
 			covered.append(g[k])
 	if d.has("maqueta"):
 		for s: Dictionary in (d["maqueta"] as Dictionary).get("suelo", []):
-			if s["capa"] != "grass":
+			if not s["capa"] in ["grass", "pasto_gastado"]:
 				covered.append(s["t"])
 	return [g.get("green", []), covered]
 
@@ -201,6 +205,7 @@ static func _scatter(trees: Dictionary, src: Array, boxes: Array, center: Vector
 				var fresh: Array[Transform3D] = []
 				trees[chunk] = fresh
 			(trees[chunk] as Array).append(xf)
+	bushes.append_array(trees.get("bush", []))   # los puestos a mano
 	if not bushes.is_empty():
 		trees["bush"] = bushes
 	var bins: Array[Transform3D] = []
@@ -613,6 +618,9 @@ static func _add_corner_sign(bld: Meshes.Builder, labels: Array, sg: Dictionary,
 	var pa: Array = sg["pos"]
 	var p := Vector2(float(pa[0]), float(pa[1])) * m
 	var y := Terrain.height_at(p.x + center.x, p.y + center.y)
+	if Meshes.fine:
+		FineLook.corner_sign(bld, labels, sg, Vector3(p.x, y, p.y), m)
+		return
 	var L := styles.L
 	bld.add_box(Vector3(p.x, y + 1.5, p.y), Vector3(0.08, 3.0, 0.08), Color(0.3, 0.3, 0.32), Basis.IDENTITY, L["metal"], 1.0)
 	var k := 0

@@ -44,6 +44,7 @@ func _ready() -> void:
 		if a.begins_with("--cam="):
 			_cam_view = PackedFloat32Array(Array(a.get_slice("=", 1).split(",")).map(func(v: String) -> float: return v.to_float()))
 			_overview = true
+	Meshes.fine = vis.on("fino")     # calidad experimental: antes de armar cualquier malla
 	_setup_input()
 	if cfg.bench or _overview:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -256,6 +257,8 @@ func _setup_environment() -> void:
 	sun.shadow_bias = 0.08
 	sun.shadow_normal_bias = 1.5
 	add_child(sun)
+	if Meshes.fine:
+		FineLook.light(env, sun, cfg.load_radius_m)
 
 
 ## Límite del mapa: paredes invisibles alrededor de la zona (en las calles se ven las vallas).
@@ -286,7 +289,7 @@ func _setup_floor() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(3000, 3000)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.5, 0.48, 0.36)
+	mat.albedo_color = Color(0.5, 0.48, 0.36) if not Meshes.fine else Color(0.3, 0.35, 0.2)
 	mat.roughness = 1.0
 	pm.material = mat
 	_far_ground.mesh = pm
