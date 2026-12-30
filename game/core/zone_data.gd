@@ -17,6 +17,9 @@ var border_nodes: Dictionary = {}  # String -> true
 var source: Dictionary = {}
 var light_box: Dictionary = {}  ## caja que cubre luz.dat {x, z, w, h}
 var lights: Array = []  ## fuentes de luz de noche [x, z, alto, color]
+var signals: Array = []  ## semáforos (TrafficLights)
+var streets: Array = []  ## nombres para el mapa [nombre, x, z, giro, largo]
+var places: Array = []  ## lugares del mapa [nombre, x, z, tipo]
 var walk: WalkNet
 var traffic: TrafficNet
 
@@ -52,6 +55,9 @@ static func load_zone(zone_id: String) -> ZoneData:
 	z.source = d["source"]
 	z.light_box = d.get("luz", {})
 	z.lights = d.get("luces", [])
+	z.signals = d.get("semaforos", [])
+	z.streets = d.get("calles", [])
+	z.places = d.get("lugares", [])
 	z.walk = WalkNet.from_dict(d.get("walk", {}))
 	z.walk.seats = Seat.list_from(d.get("seats", {}))
 	z.traffic = TrafficNet.from_dict(d.get("traffic", {}))

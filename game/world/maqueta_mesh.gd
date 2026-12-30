@@ -46,6 +46,8 @@ static func add(ground: Meshes.Builder, bld: Meshes.Builder, boxes: Array, md: D
 				continue
 			var col := Color8(C[i * 3], C[i * 3 + 1], C[i * 3 + 2])
 			bld.add_tri(a, b, c, n.normalized(), col, lays[Lr[i]], 2.0)
+			if absf(n.y) < 0.3 * n.length() and minf(a.y, minf(b.y, c.y)) - base < 1.0 and maxf(a.y, maxf(b.y, c.y)) - base > 1.0:
+				CellBuilder.maybe_solid_face(boxes, [a, b, c] as Array[Vector3], 0.12, base)
 	for bv: Variant in md.get("cajas", []):
 		var q: Array = bv
 		var p := Vector2(float(q[0]), float(q[2])) * m

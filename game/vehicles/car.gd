@@ -5,19 +5,24 @@ extends CharacterBody3D
 
 signal crashed(impact: float)      ## m/s perdidos de golpe
 signal ran_over(target: Node3D)
+signal punched(hit: Hit)           ## le pegaron a mano
 
 const CAR_LAYER := 4
 const BODY_MASK := 8 | 2           ## peatones (Melee.NPC_LAYER) y jugador a pie (Player.PLAYER_LAYER)
 const CRASH_MIN := 4.0             ## m/s de golpe que ya abollan
 const CRASH_DAMAGE := 3.2          ## daño por cada m/s por encima
 const RUN_OVER_MIN := 2.5
+const PUNCH_K := 0.35              ## la chapa aguanta más que una persona
 const PARKED_RANGE := 170.0
+const STAND := 0.14                ## moto apoyada en la pata
 
 @export var def: CarDef
 var paint := Color(0, 0, 0, 0)     ## color propio; transparente = el del modelo
 var speed := 0.0  ## m/s, positivo hacia adelante
 var driven := false
 var autopilot := false
+var who: Array = []                ## conductor de la calle: [modelo, nombre]
+var rider: Human                  ## a la vista, sólo en las motos
 var ai: TrafficDriver             ## conductor de la calle (null = nadie o el jugador)
 var gravity := 20.0
 var health: Health
@@ -26,6 +31,7 @@ var parked := false                ## arranca estacionado (sin procesar)
 var touched := false               ## alguna vez se usó o lo chocaron: no se borra al alejarse
 var spin_wheels := true
 var _meshes: Dictionary
+var _tilt: Node3D                  ## en la moto, lo que se inclina al doblar (en el auto, él mismo)
 var _still: MeshInstance3D
 var _body: MeshInstance3D
 var _lights: MeshInstance3D
@@ -48,7 +54,7 @@ func _ready() -> void:
 	display_name = def.display_name
 	add_to_group("cars")
 	collision_layer = CAR_LAYER
-	collision_mask = CellBuilder.WORLD_LAYER | CAR_LAYER
+	collision_mask = CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | CAR_LAYER
 	var col := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(def.size.x, def.size.y * 0.7, def.size.z)
@@ -69,6 +75,8 @@ func _ready() -> void:
 		_still.mesh = _meshes["parked"]
 		_still.set_surface_override_material(0, CarBody.paint_material(paint if paint.a > 0.0 else def.body_color))
 		_still.visibility_range_end = PARKED_RANGE
+		if def.bike:
+			_still.rotation.z = STAND
 		add_child(_still)
 		_sleep()
 	else:
@@ -76,11 +84,16 @@ func _ready() -> void:
 
 
 func _build_moving() -> void:
+	_tilt = self
+	if def.bike:
+		_tilt = Node3D.new()
+		_tilt.rotation.z = STAND
+		add_child(_tilt)
 	_body = MeshInstance3D.new()
 	_body.layers = 1 | DayNight.BODY_LAYER
 	_body.mesh = _meshes["body"]
 	_body.set_surface_override_material(0, CarBody.paint_material(paint if paint.a > 0.0 else def.body_color))
-	add_child(_body)
+	_tilt.add_child(_body)
 	# Luces: superficies emisivas aparte (con glow encendido brillan suave).
 	var lm := ArrayMesh.new()
 	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _meshes["heads"])
@@ -92,7 +105,7 @@ func _build_moving() -> void:
 	_lights.mesh = lm
 	_lights.visibility_range_end = 110.0
 	_lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_lights)
+	_tilt.add_child(_lights)
 	_glow = MeshInstance3D.new()
 	_glow.mesh = _glow_mesh(def)
 	_glow.visibility_range_end = 260.0
@@ -102,7 +115,7 @@ func _build_moving() -> void:
 	for p in CarBody.wheel_spots(def):
 		var pivot := Node3D.new()
 		pivot.position = p
-		add_child(pivot)
+		_tilt.add_child(pivot)
 		var w := MeshInstance3D.new()
 		w.layers = 1 | DayNight.BODY_LAYER
 		w.mesh = _meshes["wheel"]
@@ -137,8 +150,27 @@ func set_driven(on: bool) -> void:
 		wake()
 
 
+## Sube a alguien a la moto (vacío = la deja sola). En los autos no se ve.
+func set_rider(model: String) -> void:
+	if rider:
+		rider.queue_free()
+		rider = null
+	if model == "" or not def.bike:
+		return
+	rider = Human.new()
+	rider.model = model
+	_tilt.add_child(rider)
+	rider.ride(def)
+
+
 func is_wrecked() -> bool:
 	return health.is_dead()
+
+
+## Punto de la carrocería más cercano, a la altura del piso.
+func nearest(p: Vector3) -> Vector3:
+	var q := to_local(p)
+	return to_global(Vector3(clampf(q.x, -def.size.x * 0.5, def.size.x * 0.5), 0.0, clampf(q.z, -def.size.z * 0.5, def.size.z * 0.5)))
 
 
 ## Distancia en el plano desde un punto hasta la carrocería (0 = pegado).
@@ -211,6 +243,24 @@ func _check_crash(before: Vector3) -> void:
 		return
 
 
+## Una piña: abolla apenas, sacude la carrocería y avisa al que maneja.
+func take_hit(hit: Hit) -> void:
+	wake()
+	if hit.source:
+		var p := to_local(hit.source.global_position)
+		p.x = clampf(p.x, -def.size.x * 0.5, def.size.x * 0.5)
+		p.z = clampf(p.z, -def.size.z * 0.5, def.size.z * 0.5)
+		_dent(to_global(p), 0.09 if hit.heavy else 0.04)
+	health.apply(Hit.make(hit.damage * PUNCH_K, Vector3.ZERO, 0.0, hit.source))
+	_update_smoke()
+	var push := -signf(global_basis.x.dot(hit.dir)) * (0.05 if hit.heavy else 0.025)
+	var tw := create_tween()
+	tw.tween_property(_body, "rotation:z", push, 0.05)
+	tw.tween_property(_body, "rotation:z", -push * 0.5, 0.09)
+	tw.tween_property(_body, "rotation:z", 0.0, 0.1)
+	punched.emit(hit)
+
+
 ## Lo empuja otro auto.
 func shove(push: Vector3, at: Vector3, impact: float) -> void:
 	wake()
@@ -263,6 +313,8 @@ func _dent(at: Vector3, depth: float) -> void:
 		return
 	var p := to_local(at)
 	p.y = def.belt_h * 0.65
+	if def.bike:
+		depth *= 0.2
 	for mi: MeshInstance3D in [_body, _lights]:
 		mi.mesh = _dented(mi.mesh as ArrayMesh, p, depth)
 
@@ -332,11 +384,14 @@ func _process(delta: float) -> void:
 	# Ruedas: giran con la velocidad (también con piloto automático) y las delanteras doblan.
 	var v := get_real_velocity().dot(-global_basis.z) if not autopilot else speed
 	_spin = wrapf(_spin - v / def.wheel_r * delta, 0.0, TAU)
-	for i in 4:
-		var side := -1.0 if i % 2 == 0 else 1.0
+	for i in _wheels.size():
+		var side := -1.0 if i % 2 == 0 and not def.bike else 1.0
 		_wheel_meshes[i].basis = Basis(Vector3.RIGHT, _spin if spin_wheels else 0.0) * CarBody.wheel_basis(side)
-		if i < 2:
-			_wheels[i].rotation.y = lerpf(_wheels[i].rotation.y, _steer_vis * 0.45, clampf(delta * 12.0, 0.0, 1.0))
+		if i < _wheels.size() / 2:
+			_wheels[i].rotation.y = lerpf(_wheels[i].rotation.y, _steer_vis * (0.12 if def.bike else 0.45), clampf(delta * 12.0, 0.0, 1.0))
+	if def.bike:
+		var lean := STAND if rider == null else clampf(_steer_vis * absf(speed) * 0.045, -0.6, 0.6)
+		_tilt.rotation.z = lerpf(_tilt.rotation.z, lean, clampf(delta * 6.0, 0.0, 1.0))
 	var braking := driven and Input.get_axis("move_back", "move_forward") < 0.0 and speed > 0.5
 	if ai:
 		braking = ai.throttle < -0.1 or ai.limit < 0.3
@@ -366,7 +421,10 @@ static func _glow_mesh(d: CarDef) -> ArrayMesh:
 		return _glows[d]
 	var half := d.size * 0.5
 	var c := Meshes.Builder.new()
-	for sx: float in [-1.0, 1.0]:
+	if d.bike:
+		c.add_corona(Vector3(0, d.nose_h, -half.z + 0.12), Color(1.0, 0.94, 0.8), 0.9)
+		c.add_corona(Vector3(0, d.deck_h - 0.03, half.z + 0.05), Color(1.0, 0.12, 0.08), 0.5)
+	for sx: float in ([] if d.bike else [-1.0, 1.0]):
 		c.add_corona(Vector3(sx * (half.x - 0.28), d.nose_h - 0.13, -half.z - 0.05), Color(1.0, 0.94, 0.8), 0.85)
 		c.add_corona(Vector3(sx * (half.x - 0.24), d.deck_h - 0.2, half.z + 0.05), Color(1.0, 0.12, 0.08), 0.62)
 	var m := ArrayMesh.new()

@@ -5,7 +5,12 @@ extends RefCounted
 
 static var _slanted: FontVariation        ## letra inclinada para carteles en cursiva
 const WORLD_LAYER := 1
+const TRUNK_LAYER := 16      ## troncos, faroles y tachos: frenan a personas y autos, pero no a la cámara
 const LABEL_RANGE := 70.0  ## distancia máxima a la que se dibujan textos (carteles)
+## Lo que frena de cada árbol o poste: [radio, alto]. Lo que no figura (matas, arbustos) se atraviesa.
+const TRUNKS := {"round": [0.24, 2.7], "street": [0.17, 2.3], "jacaranda": [0.22, 2.9], "crespon": [0.12, 2.0], "tall": [0.35, 7.5],
+	"ramificado": [0.28, 1.9], "tipa": [0.36, 2.4], "sauce": [0.3, 2.2], "eucalipto": [0.56, 6.2], "cedro": [0.42, 3.4],
+	"palm": [0.3, 7.5], "pindo": [0.3, 7.5], "lamp": [0.12, 4.0], "flood": [0.2, 6.0], "bin": [0.28, 1.0]}
 
 
 ## Copia de estilos en estructuras simples, para leer sin riesgo desde otros hilos.
@@ -106,7 +111,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	for bv: Variant in d["buildings"]:
 		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m)
 	for fv: Variant in d.get("fences", []):
-		_add_fence(bld, cut, fv as Array, styles, center, m)
+		_add_fence(bld, cut, boxes, fv as Array, styles, center, m)
 	var cars: Array = []
 	for pv: Variant in d.get("props", []):
 		if pv["type"] == "parked_car":     # no es malla de la celda: es un auto al que se puede subir (ParkedCars)
@@ -123,6 +128,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		if Meshes.fine:
 			FineLook.city_sign(bld, center, m)
 
+	boxes = _settle(boxes)
 	var halos := Meshes.Builder.new()
 	for l: Dictionary in labels:
 		if l.get("kind", "") == "halo":
@@ -175,6 +181,104 @@ static func gd_scatter(d: Dictionary) -> Array:
 			if not s["capa"] in ["grass", "pasto_gastado"]:
 				covered.append(s["t"])
 	return [g.get("green", []), covered]
+
+
+## Pared dibujada que quizá no tiene choque. Se anota "a confirmar" y _settle la deja sólo si ahí no hay ya otra caja.
+## Cuenta lo que tapa el paso a la altura de la cintura; quedan afuera cordones, dinteles, carteles altos y caños finos.
+static func maybe_solid(boxes: Array, c: Vector3, size: Vector3, yaw: float, ground_y: float) -> void:
+	var y0 := c.y - size.y * 0.5 - ground_y
+	var y1 := y0 + size.y
+	var long := maxf(size.x, size.z)
+	var rail := long > 1.0 and minf(size.x, size.z) < 0.3 and y0 < 1.2 and y1 > 0.5      # caño largo de una reja o baranda
+	if rail or (y0 < 1.2 and y1 > 0.9 and size.y > 0.3 and long >= 0.1):
+		boxes.append([c, Vector3(maxf(size.x, 0.1), size.y, maxf(size.z, 0.1)), yaw, 0.0, ground_y + clampf((maxf(y0, 0.6) + minf(y1, 1.2)) * 0.5, y0, y1)])
+
+
+## Lo mismo para una cara o silueta parada: una caja por cada tramo que corta a la altura de la cintura (un arco deja su hueco).
+static func maybe_solid_face(boxes: Array, pts: Array[Vector3], thick: float, ground_y: float) -> void:
+	var y := ground_y + 1.0
+	var lo := INF
+	var hi := -INF
+	var cuts: Array[Vector3] = []
+	for k in pts.size():
+		var a := pts[k]
+		var b := pts[(k + 1) % pts.size()]
+		lo = minf(lo, a.y)
+		hi = maxf(hi, a.y)
+		if (a.y > y) != (b.y > y):
+			cuts.append(a.lerp(b, (y - a.y) / (b.y - a.y)))
+	if hi - lo < 0.5 or cuts.size() < 2:
+		return
+	var far := cuts[0]
+	for q in cuts:
+		if q.distance_to(cuts[0]) > far.distance_to(cuts[0]):
+			far = q
+	var dir := (far - cuts[0]).normalized()
+	cuts.sort_custom(func(p: Vector3, q: Vector3) -> bool: return p.dot(dir) < q.dot(dir))
+	for k in range(0, cuts.size() - 1, 2):
+		var mid := (cuts[k] + cuts[k + 1]) * 0.5
+		maybe_solid(boxes, Vector3(mid.x, (lo + hi) * 0.5, mid.z), Vector3(cuts[k].distance_to(cuts[k + 1]), hi - lo, thick), atan2(-dir.z, dir.x), ground_y)
+
+
+## Rellena por debajo una rampa de escalera (caja inclinada) para que no se entre por el costado, hasta 'top' metros de alto.
+static func fill_ramp(boxes: Array, ramp: Array, ground_y: float, top: float) -> void:
+	var size: Vector3 = ramp[1]
+	var t := Transform3D(Basis(Vector3.UP, float(ramp[2])) * Basis(Vector3.RIGHT, float(ramp[3])), ramp[0])
+	var a := t * Vector3(0, size.y * 0.5, -size.z * 0.5)
+	var b := t * Vector3(0, size.y * 0.5, size.z * 0.5)
+	if absf(a.y - b.y) < 0.6:
+		return
+	var n := ceili(a.distance_to(b) / 0.6)
+	for k in n:
+		var p := a.lerp(b, float(k) / n)
+		var q := a.lerp(b, float(k + 1) / n)
+		var h := minf(p.y, q.y) - 0.1 - ground_y
+		if h < 0.3 or h > top:
+			continue
+		var mid := (p + q) * 0.5
+		boxes.append([Vector3(mid.x, ground_y + h * 0.5, mid.z), Vector3(size.x, h, Vector2(q.x - p.x, q.z - p.z).length()), float(ramp[2])])
+
+
+static func _settle(boxes: Array) -> Array:
+	const G := 4.0
+	var out: Array = []
+	var grid := {}      # casillero -> [inversa, medio tamaño] de lo que ya choca
+	for pass_soft: bool in [false, true]:
+		for b: Array in boxes:
+			if (b.size() > 4) != pass_soft:
+				continue
+			var t := Transform3D(Basis(Vector3.UP, float(b[2])) * Basis(Vector3.RIGHT, float(b[3]) if b.size() > 3 else 0.0), b[0])
+			var size: Vector3 = b[1]
+			if pass_soft:
+				var along := t.basis.x * (size.x * 0.5) if size.x >= size.z else t.basis.z * (size.z * 0.5)
+				var n := maxi(2, ceili(along.length() / 0.25))
+				var free := false
+				for k in n + 1:
+					var p := t.origin + along * (2.0 * k / n - 1.0) * 0.98
+					p.y = float(b[4])
+					var hit := false
+					for h: Array in grid.get(Vector2i(floori(p.x / G), floori(p.z / G)), []):
+						var q := ((h[0] as Transform3D) * p).abs()
+						var hs: Vector3 = h[1]
+						if q.x < hs.x and q.y < hs.y and q.z < hs.z:
+							hit = true
+							break
+					if not hit:
+						free = true
+						break
+				if not free:
+					continue
+			out.append(b.slice(0, 4))
+			var half := size * 0.5 + Vector3(0.25, 0.0, 0.25)
+			var r := Vector2(half.x, half.z).length()
+			var item := [t.affine_inverse(), half]
+			for x in range(floori((t.origin.x - r) / G), floori((t.origin.x + r) / G) + 1):
+				for z in range(floori((t.origin.z - r) / G), floori((t.origin.z + r) / G) + 1):
+					var key := Vector2i(x, z)
+					if not grid.has(key):
+						grid[key] = []
+					(grid[key] as Array).append(item)
+	return out
 
 
 ## Relleno decorativo sin colisión: matas de pasto por sectores (sólo se dibujan cerca), arbustos sobre lo verde
@@ -354,6 +458,10 @@ static func _add_building(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array
 			best_front_len = len
 			front_mid = (p + q) * 0.5
 			front_n = n2
+		var parts := ceili(len / 2.0)      # cada tramo de pared, por si las cajas de la planta no llegan hasta ahí
+		for sg in parts:
+			var wm := p.lerp(q, (sg + 0.5) / parts) - n2 * 0.1
+			maybe_solid(boxes, Vector3(wm.x, base + h * 0.5, wm.y), Vector3(len / parts, h, 0.2), atan2(-dir.y, dir.x), base)
 		var segs := maxi(1, roundi(len / 3.0))
 		for f in floors:
 			var y0 := base + f * fh
@@ -613,7 +721,7 @@ static func _add_gable(bld: Meshes.Builder, c: Vector2, u: Vector2, v: Vector2, 
 	bld.add_tri(B, D, R2, Vector3(u.x, 0, u.y), wall, L["plaster"], 3.0)
 
 
-static func _add_fence(bld: Meshes.Builder, cut: Meshes.Builder, f: Array, styles: Styles, center: Vector2, m: Vector2) -> void:
+static func _add_fence(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, f: Array, styles: Styles, center: Vector2, m: Vector2) -> void:
 	var a := Vector2(float(f[0]), float(f[1])) * m
 	var b := Vector2(float(f[2]), float(f[3])) * m
 	var h := float(f[4])
@@ -627,6 +735,7 @@ static func _add_fence(bld: Meshes.Builder, cut: Meshes.Builder, f: Array, style
 	var mid := (a + b) * 0.5
 	var L := styles.L
 	var col := _pick(PackedColorArray([Color(0.95, 0.93, 0.88), Color(0.9, 0.85, 0.75), Color(0.85, 0.88, 0.9)]), "%f" % a.x)
+	boxes.append([Vector3(mid.x, y + h * 0.5, mid.y), Vector3(len, h, 0.22), atan2(-dir.y, dir.x)])
 	if kind == "tapia":
 		bld.add_box(Vector3(mid.x, y + h * 0.5, mid.y), Vector3(len, h, 0.2), col, bs, L["plaster"], 2.0)
 		return
@@ -767,5 +876,28 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 			body.shape_owner_add_shape(owner_id, shape)
 			body.shape_owner_set_transform(owner_id, Transform3D(Basis(Vector3.UP, float(b[2])) * Basis(Vector3.RIGHT, float(b[3]) if b.size() > 3 else 0.0), b[0]))
 		root.add_child(body)
+	_add_trunks(root, trees)
 	parent.add_child(root)
 	return root
+
+
+static func _add_trunks(root: Node3D, trees: Dictionary) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = TRUNK_LAYER
+	body.collision_mask = 0
+	for ty: String in trees:
+		if not TRUNKS.has(ty):
+			continue
+		var size: Array = TRUNKS[ty]
+		var shape := CylinderShape3D.new()      # una sola forma por especie
+		shape.radius = size[0]
+		shape.height = size[1]
+		var owner_id := -1
+		for xf: Transform3D in trees[ty]:
+			owner_id = body.create_shape_owner(body)
+			body.shape_owner_add_shape(owner_id, shape)
+			body.shape_owner_set_transform(owner_id, Transform3D(Basis.IDENTITY, xf.origin + Vector3.UP * shape.height * 0.5))
+	if body.get_shape_owners().is_empty():
+		body.free()
+	else:
+		root.add_child(body)

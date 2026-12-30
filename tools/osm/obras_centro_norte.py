@@ -5,6 +5,7 @@ import math
 import random
 
 import modelo
+import obras_centro_paseo as paseo
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import (BRICK, CREAM, G, N, PIEDRA, TILE, U, YAW, Centro, alto, cajones, casa, cerco, costado, fascia, mesa, pizarra, sombrilla, vid)
 from obras_goycochea import maceta, murete, parada, poste, seto, terraza
@@ -12,7 +13,7 @@ from obras_yrigoyen import B, C, P, awning, bar, bars, glass, hip
 
 NEGRO, YEL = "#1d1e21", "#edcf66"
 # pisos distintos del pasto y la vereda común: s0, s1, t0, t1, capa
-SUELO = [(405.5, 453.5, -43, N + 0.2, "concrete"), (437.7, 442.2, N - 1, -5, "concrete"), (369.9, 393.2, -52, N + 0.2, "concrete"), (357.6, 370.0, -28, N, "concrete"), (405.5, 407.2, -101, -43, "concrete"), (453, 455, -101, N, "concrete"),
+SUELO = [(505.2, 528, -30, N + 0.2, "ladrillo"), (405.5, 453.5, -43, N + 0.2, "concrete"), (437.7, 442.2, N - 1, -5, "concrete"), (369.9, 393.2, -52, N + 0.2, "concrete"), (357.6, 370.0, -28, N, "concrete"), (405.5, 407.2, -101, -43, "concrete"), (453, 455, -101, N, "concrete"),
          (229, 244.5, -16, N, "lajas"), (259.5, 264, -30, N, "gravel"), (121, 125, -22, N, "concrete"), (604.6, 616, N - 2, N, "concrete"), (656, 669, -13, N, "concrete"), (17, 31, N - 1, N, "concrete"),
          (725.5, 757, -13, -9.9, "ladrillo"), (731, 734, -20, N, "gravel"), (709, 711, -22, N, "lajas"), (672, 675, -13.5, N, "concrete"), (477, 493.3, -13.5, N, "concrete")]
 AUTOS = [[list(G(408, t)), list(G(434, t)), 9, YAW + 90] for t in (-15.5, -24.5)] + [[list(G(408, -33)), list(G(434, -33)), 7, YAW - 90]] + [[list(G(372, t)), list(G(390, t)), 6, YAW + 90] for t in (-16, -33, -48)]
@@ -287,32 +288,9 @@ def _c4(q: Centro) -> None:
 
 
 def _c5(q: Centro) -> None:
-    # galería de la esquina: base de ladrillo y armazón verde con cúpula
-    gr, w, d = "#2f6a52", 14.4, 11.0
-    det = [B(0, w, 0, 0.7, 0, 0.12, "#a5604a", "brick"), B(0, w, 2.6, 3.6, 0, 0.15, "#4a4038"), B(0, w, 3.5, 3.7, 0, 0.35, "#a5604a", "brick"), C(3.4, 3.05, "cen_angry", 2.5, 0.18), C(11.6, 3.05, "cen_dega", 2.5, 0.18)] + vid(w, "VDVVPV", 2.5, 0.7, gr) + [awning(a, a + 4.4, 2.62, "#8fb8d8", "#7fa9cc", 0.8) for a in (0.2, 5.0, 9.8)]
-    k = q.lote("galeria", 505.8, 520.2, N, d, 3.6, "#8a6a56", det)
-    f = costado(k, (0, -d), (0, 0), "#4a4038", "cen_angry", 2.4, (2.6, 3.6), ((1.0, 4.6), (5.4, 9.6))); f.box(0, d, 0, 0.7, 0, 0.1, "#a5604a", "brick")
-    for x in (0.2, 3.7, 7.2, 10.7, 14.2):
-        for z in (-0.2, -5.2, -10.4):
-            k.box(x - 0.06, x + 0.06, 3.6, 5.9, z - 0.06, z + 0.06, gr, "metal")
-    for z in (-0.2, -5.2, -10.4):
-        for y in (4.6, 5.9):
-            k.box(0.2, 14.2, y - 0.05, y + 0.05, z - 0.05, z + 0.05, gr, "metal")
-    for x in (0.2, 7.2, 14.2):
-        k.box(x - 0.05, x + 0.05, 5.85, 5.95, -10.4, -0.2, gr, "metal")
-    for i in range(5):                                   # torrecita con la chapa curva en la punta
-        a0, a1 = math.pi * i / 5, math.pi * (i + 1) / 5
-        p, r = (1.95 - 1.75 * math.cos(a0), 7.4 + 1.0 * math.sin(a0)), (1.95 - 1.75 * math.cos(a1), 7.4 + 1.0 * math.sin(a1))
-        for u, v in ((p, r), (r, p)):
-            k.face([[u[0], u[1], -0.2], [v[0], v[1], -0.2], [v[0], v[1], -3.4], [u[0], u[1], -3.4]], "#a9c4c8", "metal")
-    for x in (0.2, 3.7):
-        for z in (-0.2, -3.4):
-            k.box(x - 0.06, x + 0.06, 5.9, 7.4, z - 0.06, z + 0.06, gr, "metal")
-    for a in (4.4, 8.0, 11.2):                           # techitos a dos aguas de atrás
-        k.prof([(a, 3.6), (a + 3, 3.6), (a + 1.5, 5.3)], -10, -6, "#5f7a70", "corrugated")
-    q.arbol(504.2, -22, "palm"); pizarra(k, 4.4, 1.3, "cen_piz")
+    paseo.galeria(q)
     k = q.lote("pagofacil", 522, 533.4, N - 0.6, 10, 4.4, "#4a4d50", [B(0, 5.7, 3.0, 4.2, 0, 0.3, "#f0b41e"), B(5.7, 11.4, 3.0, 4.2, 0, 0.3, "#26272b"), C(2.85, 3.6, "cen_pf", 5.0, 0.33), C(8.55, 3.6, "cen_wu", 5.0, 0.33), P(0.2, 3.4, 0.05, 2.9, "#f0b41e"), C(1.8, 1.6, "cen_pf2", 1.9, 0.06), P(7.8, 11.2, 0.05, 2.9, "#2b2c30"), C(9.6, 1.6, "cen_wu2", 1.9, 0.06)] + glass(3.7, 7.5, 0.05, 2.7, 3, STEEL))
-    k.rail(1.0, 3.2, 0, 1.2, "#8d9297", 0.9, 1.1); k.rail(8.4, 10.8, 0, 1.2, "#8d9297", 0.9, 1.1); q.lote("tapia5", 520.2, 522, N - 2, 5, 3.0, "#d9d6cd")
+    k.rail(1.0, 3.2, 0, 1.2, "#8d9297", 0.9, 1.1); k.rail(8.4, 10.8, 0, 1.2, "#8d9297", 0.9, 1.1);
     q.lote("holacasa", 533.4, 540, N, 9, 3.9, "#f1efe9", fascia(6.6, "#6b1a2f", 2.7, 3.9, "cen_hola", 4.6, 0.35) + vid(6.6, "VPV", 2.6, 0.5, WHITE))
     k = q.lote("charote", 540, 547, N - 0.8, 9, 3.2, "#26272b", [B(0, 7, 2.6, 3.0, 0, 0.9, "#1f231b")] + vid(7, "VPV", 2.5, 0.8)); k.box(1.0, 6.0, 3.0, 5.5, 0.4, 0.7, "#20241c"); k.calco(3.5, 4.25, 0.73, "cen_charote", 4.8, luz=0.7)
     for x in (0.6, 6.4):

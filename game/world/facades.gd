@@ -265,6 +265,8 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 			bld.add_box(c, size, col, bs, lay, 1.0)
 			if bool(e.get("choca", false)):
 				boxes.append([c, size, yaw])
+			else:
+				CellBuilder.maybe_solid(boxes, c, size, yaw, base)
 		"panel":
 			var y: Array = e["y"]
 			_panel(bld, P, u0, u1, -float(e.get("d", 0.0)), base + float(y[0]), base + float(y[1]), col, lay, n3, float(e.get("rep", 1.0)))
@@ -293,6 +295,7 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 			var pitch := atan2(rise, run) * signf(zl.dot(n3))
 			var c := P.p((u0 + u1) * 0.5, -(float(d[0]) + float(d[1])) * 0.5, base + (float(y[0]) + float(y[1])) * 0.5 - 0.1)
 			boxes.append([c, Vector3(u1 - u0, 0.2, Vector2(run, rise).length()), yaw, pitch])
+			CellBuilder.fill_ramp(boxes, boxes[-1], base, INF)
 		"techo":         # cumbrera a lo largo del frente (eje u) o hacia adentro (eje d, triángulo a la calle)
 			var d: Array = e["d"]
 			var y := base + float(e["y"])
@@ -342,6 +345,8 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 				P.p(u0, back, base + float(y[1])), n3, col, L["reja"], 0.0, u1 - u0, 0.0, 1.0)
 			if bool(e.get("choca", false)):
 				boxes.append([P.p((u0 + u1) * 0.5, back, base + (float(y[0]) + float(y[1])) * 0.5), Vector3(u1 - u0, float(y[1]) - float(y[0]), 0.1), yaw])
+			else:
+				CellBuilder.maybe_solid(boxes, P.p((u0 + u1) * 0.5, back, base + (float(y[0]) + float(y[1])) * 0.5), Vector3(u1 - u0, float(y[1]) - float(y[0]), 0.1), yaw, base)
 		"maceta":
 			var d := float(e["d"])
 			var y := base + float(e.get("y", 0.0))
@@ -351,6 +356,7 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 				bld.add_cylinder(P.p(u0, -d, y), r, h, 8, col, lay)
 			else:
 				bld.add_box(P.p(u0, -d, y + h * 0.5), Vector3(r * 2.0, h, r * 2.0), col, bs, lay)
+			CellBuilder.maybe_solid(boxes, P.p(u0, -d, y + h * 0.5), Vector3(r * 2.0, h, r * 2.0), yaw, base)
 			var ph := float(e.get("planta", 0.0))
 			var pw := float(e.get("copa", r * 1.5))
 			for ang: float in ([0.4, 1.97] if ph > 0.0 else []):

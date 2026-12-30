@@ -16,6 +16,7 @@ var brave := false
 var mode := Mode.WALK
 var walk_speed := 1.4
 var run_speed := 4.8
+var held := false             ## lo mueve una animación (Carjack)
 var _prev := -1
 var _to := 0
 var _lane := 0.0             ## corrimiento a un costado para no ir todos en fila
@@ -179,7 +180,30 @@ func _calm() -> void:
 	_best_d = INF
 
 
+func body() -> Human:
+	return _visual
+
+
+## Lo agarran: queda en manos de quien anima hasta fall().
+func hold() -> void:
+	held = true
+	collision_layer = 0
+	velocity = Vector3.ZERO
+
+
+## Cae al piso con ese envión y se levanta a los `seconds`.
+func fall(v: Vector3, seconds: float) -> void:
+	held = false
+	velocity = v
+	_attack = null
+	_down_t = seconds
+	_visual.down = true
+	collision_layer = 0
+
+
 func _physics_process(delta: float) -> void:
+	if held:
+		return
 	if seat and _sit != Sit.GO:
 		_sit_step(delta)
 		return
@@ -188,9 +212,9 @@ func _physics_process(delta: float) -> void:
 	if is_down():
 		_was_down = true
 		_down_t -= delta
+		_visual.down = _down_t > HumanFall.RISE_S      # sigue quieto mientras se para
 		if _down_t <= 0.0:
 			_down_t = 0.0
-			_visual.down = false
 			collision_layer = Melee.NPC_LAYER
 			if health.is_dead():
 				health.revive(0.5)

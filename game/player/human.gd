@@ -6,14 +6,20 @@ extends Node3D
 
 const WALK_CLIP_SPEED := 1.4  ## m/s a los que fue animado cada clip
 const RUN_CLIP_SPEED := 3.07
+## Modelos cuya suela no queda a la altura del piso (m, medido en la malla parada).
+const LIFT := {"gigante_15": 0.11, "marlon_garcia": 0.052, "marlon_negra": 0.052, "marlon_rubio": 0.052, "marlon_rubio_negra": 0.052, "vecino_01": -0.035}
 const SIDES := ["L", "R"]     ## 0 izquierda, 1 derecha (igual que AttackDef.hand)
 
 var model := "male_09"        ## res://characters/<model>.scn; cambiar antes de agregarlo al árbol
 var guard := false            ## puños en alto
 var down := false             ## tirado en el piso
 var sit := 0.0                ## alto del asiento sobre los pies (0 = de pie)
+var grab := Vector3.INF       ## punto del mundo que agarra con las dos manos (INF = nada)
+var _grab_k := 0.0
+var _grab_at := Vector3.ZERO
 var _set := ""                ## prefijo de los clips: "f_" para mujeres
 var _skel: Skeleton3D
+var _base := Vector3.ZERO     ## corrimiento propio del modelo
 var _size := 1.0             ## escala del modelo (Marlon mide 1,95 m)
 var _anim: AnimationPlayer
 var _bones: Dictionary = {}
@@ -21,7 +27,8 @@ var _upper := [Vector3.DOWN, Vector3.DOWN]  ## dirección actual de brazo y ante
 var _fore := [Vector3.DOWN, Vector3.DOWN]
 var _guard_k := 0.0
 var _air_k := 0.0
-var _down_k := 0.0
+var _fall_t := -1.0           ## segundos de caída o de levantada (-1 = de pie)
+var _rising := false
 var _sit_k := 0.0
 var _sit_h := 0.45
 var _twist := 0.0
@@ -35,6 +42,8 @@ func _ready() -> void:
 	_skel = (load("res://characters/%s.scn" % model) as PackedScene).instantiate() as Skeleton3D
 	_skel.name = "Esqueleto"
 	_size = _skel.scale.y
+	_skel.position.y -= float(LIFT.get(model, 0.0))
+	_base = _skel.position
 	_skel.rotation.y = PI
 	add_child(_skel)
 	for m: MeshInstance3D in _skel.find_children("*", "MeshInstance3D", true, false):
@@ -66,6 +75,10 @@ func flinch() -> void:
 func animate(delta: float, hspeed: float, grounded: bool) -> void:
 	if _skel == null:
 		return
+	_step_fall(delta)
+	if _fall_t >= 0.0:
+		hspeed = 0.0
+		grounded = true
 	var clip := "idle"
 	var rate := 1.0
 	if hspeed > 2.4:
@@ -87,13 +100,91 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 		_aim("R Calf", Vector3(0.0, -0.8, -0.55), _air_k)
 	var seated := _sit_pose(delta)
 	_fight(delta)
+	_grab(delta)
 
-	# Caída de espaldas girando sobre los talones; se levanta más despacio de lo que cae.
-	_down_k = move_toward(_down_k, 1.0 if down else 0.0, delta * (3.2 if down else 1.4))
-	var fall := _down_k * _down_k if down else smoothstep(0.0, 1.0, _down_k)
-	rotation.x = fall * PI * 0.5
-	position.y = fall * 0.13 + seated
+	position.y = seated
+	if _fall_t >= 0.0:
+		position.y *= 1.0 - _fall_pose()
 	position.z = 0.5 * smoothstep(0.0, 1.0, _sit_k)
+
+
+## Avanza la caída o la levantada según `down`.
+func _step_fall(delta: float) -> void:
+	if down:
+		if _fall_t < 0.0 or _rising:
+			_fall_t = HumanFall.FALL[2][0] if _rising and _fall_t < 1.0 else 0.0     # lo voltean a medio levantar
+			_rising = false
+		_fall_t = minf(_fall_t + delta, HumanFall.FALL_S)
+	elif _fall_t >= 0.0:
+		if not _rising:
+			_rising = true
+			_fall_t = 0.0
+		_fall_t += delta
+		if _fall_t >= HumanFall.RISE_S:
+			stand()
+
+
+## De pie ya mismo, sin animación.
+func stand() -> void:
+	down = false
+	_rising = false
+	_fall_t = -1.0
+	_skel.position = _base
+
+
+## Aplica la postura y apoya el cuerpo en el piso. Devuelve cuánto manda sobre el clip (0 a 1).
+func _fall_pose() -> float:
+	var p := HumanFall.at(HumanFall.RISE if _rising else HumanFall.FALL, _fall_t)
+	var w: float = p[HumanFall.WEIGHT]
+	var tilt: Vector3 = p[HumanFall.BODY]
+	var ankle := _skel.get_bone_global_rest(_bones["L Foot"]).origin.y + _base.y / _size
+	var spine: Vector3 = p[HumanFall.SPINE]
+	_skel.set_bone_pose_rotation(0, Quaternion.from_euler(Vector3(tilt.x, 0, tilt.z)) * _skel.get_bone_pose_rotation(0))
+	_turn("Spine1", Quaternion.from_euler(Vector3(spine.x, spine.z, 0)))
+	_turn("Head", Quaternion(Vector3.RIGHT, spine.y))
+	var j := HumanFall.THIGH_L
+	for s: String in SIDES:
+		_aim(s + " Thigh", p[j], w)
+		_aim(s + " Calf", p[j + 1], w)
+		j += 2
+	for s: String in SIDES:
+		_aim(s + " UpperArm", p[j], w)
+		_aim(s + " Forearm", p[j + 1], w)
+		_aim(s + " Hand", p[j + 1], w)
+		j += 2
+	var trunk := _lowest(HumanFall.TRUNK)
+	var low := lerpf(minf(trunk, _lowest(HumanFall.LEGS)), trunk, smoothstep(0.42, 0.62, -tilt.x))
+	_skel.position = Vector3(0, lerpf(_base.y / _size, -low, w), -tilt.y) * _size
+	if _rising:
+		var hold := smoothstep(HumanFall.PLANT.x, HumanFall.PLANT.x + 0.2, _fall_t) * w
+		var foot := _skel.global_transform * _skel.get_bone_global_pose(_bones["R Foot"]).origin
+		foot.y = global_position.y + ankle * _size
+		_reach(["R Thigh", "R Calf", "R Foot"], foot, Vector3(-0.1, 0.2, 1), hold)
+	# manos y pies que quedaron por debajo del piso: se apoyan
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		_support([SIDES[i] + " Thigh", SIDES[i] + " Calf", SIDES[i] + " Foot"], ankle, Vector3(0.2 * s, 0.6, 1), w)
+		_support([SIDES[i] + " UpperArm", SIDES[i] + " Forearm", SIDES[i] + " Hand"], 0.08, Vector3(s, 0.5, -0.4), w)
+	return w
+
+
+func _lowest(touch: Dictionary) -> float:
+	var low := INF
+	for b: String in touch:
+		var sole := _skel.get_bone_global_rest(_bones[b]).origin.y + _base.y / _size if b.ends_with("Foot") or b.ends_with("Toe0") else 0.0
+		low = minf(low, _skel.get_bone_global_pose(_bones[b]).origin.y - float(touch[b]) - sole)
+	return low
+
+
+func _support(chain: Array[String], h: float, pole: Vector3, w: float) -> void:
+	var p := _skel.global_transform * _skel.get_bone_global_pose(_bones[chain[2]]).origin
+	var y := global_position.y + h * _size
+	if p.y >= y:
+		return
+	p.y = y
+	_reach(chain, p, pole, w)
+	if chain[2].ends_with("Hand"):
+		_aim(chain[2], Vector3(signf(pole.x) * 0.5, 0.0, -0.6), w)      # palma apoyada
 
 
 ## Sentado: la cadera baja al asiento (medio metro detrás de los pies) y las piernas se doblan. Devuelve cuánto baja el cuerpo.
@@ -115,7 +206,66 @@ func _sit_pose(delta: float) -> float:
 		_aim(SIDES[i] + " Calf", Vector3(0.0, -c, sqrt(1.0 - c * c)), k)
 		_aim(SIDES[i] + " UpperArm", Vector3(0.22 * s, -0.9, 0.35), k)
 		_aim(SIDES[i] + " Forearm", Vector3(-0.12 * s, -0.25, 1.0), k)
-	return drop * _size
+	return drop * _size - _base.y * k
+
+
+## Aparece ya sentado o ya de pie, sin transición.
+func snap_sit(height: float) -> void:
+	sit = height
+	_sit_k = 1.0 if height > 0.0 else 0.0
+
+
+## Manos hacia `grab`, con el cuerpo un poco echado adelante.
+func _grab(delta: float) -> void:
+	_grab_k = move_toward(_grab_k, 1.0 if grab != Vector3.INF else 0.0, delta * 6.0)
+	if _grab_k <= 0.0:
+		return
+	if grab != Vector3.INF:
+		_grab_at = grab
+	_turn("Spine1", Quaternion(Vector3.RIGHT, 0.25 * _grab_k))
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		_reach([SIDES[i] + " UpperArm", SIDES[i] + " Forearm", SIDES[i] + " Hand"], _grab_at - global_basis.x.normalized() * 0.13 * s, Vector3(0.5 * s, -1, 0), _grab_k)
+
+
+## Lleva la punta de una cadena de tres huesos (brazo o pierna) a un punto del mundo; `pole` = hacia dónde dobla (espacio del esqueleto).
+func _reach(chain: Array[String], goal: Vector3, pole: Vector3, w: float) -> void:
+	var a := _skel.get_bone_global_pose(_bones[chain[0]]).origin
+	var b := _skel.get_bone_global_pose(_bones[chain[1]]).origin
+	var c := _skel.get_bone_global_pose(_bones[chain[2]]).origin
+	var la := a.distance_to(b)
+	var lb := b.distance_to(c)
+	var to := _skel.global_transform.affine_inverse() * goal - a
+	var d := clampf(to.length(), absf(la - lb) + 0.02, la + lb - 0.005)
+	var n := to.normalized()
+	var side := (pole - n * pole.dot(n)).normalized()
+	var x := (la * la - lb * lb + d * d) / (2.0 * d)
+	var mid := a + n * x + side * sqrt(maxf(la * la - x * x, 0.0))
+	_aim(chain[0], mid - a, w)
+	_aim(chain[1], a + n * d - mid, w)
+
+
+## Pose fija arriba de una moto, con las manos en el manubrio y los pies en los pedalines. Se arma una sola vez.
+func ride(d: CarDef) -> void:
+	_anim.play(_set + "idle")
+	_anim.seek(0.0, true)
+	_anim.advance(0.0)
+	var hip := _skel.get_bone_global_pose(_bones["Pelvis"]).origin * _size + _base
+	position = Vector3(hip.x, d.seat_h + 0.12 - hip.y, d.seat_z + 0.04 + hip.z)
+	var lean := 0.12 if d.cub else 0.3
+	_turn("Spine", Quaternion(Vector3.RIGHT, lean))
+	_turn("Head", Quaternion(Vector3.RIGHT, -lean * 0.8))
+	var bike := get_parent() as Node3D
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0       # izquierda del cuerpo = -X de la moto
+		_reach([SIDES[i] + " Thigh", SIDES[i] + " Calf", SIDES[i] + " Foot"], bike.global_transform * Vector3(-0.19 * s, 0.42, d.seat_z - 0.12), Vector3(0.35 * s, 0.3, 1.0), 1.0)
+		_reach([SIDES[i] + " UpperArm", SIDES[i] + " Forearm", SIDES[i] + " Hand"], bike.global_transform * Vector3(-0.3 * s, d.belt_h + 0.06, d.seat_z - 0.47), Vector3(0.7 * s, -0.8, -0.2), 1.0)
+		_aim(SIDES[i] + " Hand", Vector3(0.0, -0.35, 1.0), 1.0)
+		for f in range(1, 5):
+			for j: String in ["", "1", "2"]:
+				var b: int = _bones.get("%s Finger%d%s" % [SIDES[i], f, j], -1)
+				if b >= 0:
+					_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b) * Quaternion(Vector3.BACK, 1.1))
 
 
 func _fight(delta: float) -> void:

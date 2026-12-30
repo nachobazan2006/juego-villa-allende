@@ -276,6 +276,7 @@ def main(out: Path = OUT):
     import carteles_barrio  # noqa: F401  (cada módulo registra sus carteles)
     import carteles_centro  # noqa: F401
     import carteles_goycochea  # noqa: F401
+    import carteles_rio  # noqa: F401
     import carteles_saenz  # noqa: F401
     from carteles_base import SIGNS
     ims = {"victoria": victoria(), "pollo": pollo(), "vp": vp(), "pirata": pirata(), "belgrano": belgrano(), **{n: f() for n, f in SIGNS.items()}}

@@ -177,8 +177,9 @@ func _run() -> void:
 	var folk: Pedestrians = _main.get("people")
 	var before := folk.get_child_count()
 	_main.call("_toggle_car")
-	_check(_main.get("driving") and _main.get("car") == victim and victim.ai == null, "se le saca el auto al conductor")
 	_check(folk.get_child_count() == before + 1, "el conductor se baja")
+	await _ticks(240)
+	_check(_main.get("driving") and _main.get("car") == victim and victim.ai == null, "se le saca el auto al conductor")
 	await _ticks(40)
 	await _shot("t_robo")
 	Input.action_press("move_forward")
@@ -206,6 +207,8 @@ func _run() -> void:
 	if not past:
 		print("  quedó en ", c2.global_position, " obstáculo en ", junk.global_position, " límite ", c2.ai.limit, " a ", c2.ai._block_d)
 
+	await _signals(t, player)
+
 	# Dos que se dejan pasar y uno se va lejos: el otro no tiene que seguir consultándolo.
 	t.clear()
 	await _ticks(5)
@@ -222,3 +225,47 @@ func _run() -> void:
 	OS.remove_logger(_errors)
 	print("Fallas: %d" % _fails)
 	quit(1 if _fails else 0)
+
+
+## Semáforos: en rojo frena antes de la línea, espera sin impacientarse y en verde sale.
+func _signals(t: Traffic, player: Player) -> void:
+	var li := t.lights
+	_check(li != null and li.crossings.size() > 0, "hay semáforos")
+	if li == null:
+		return
+	var both := false
+	for k in int(TrafficLights.CYCLE * 4.0):
+		li._t = k * 0.25
+		for x in li.crossings:
+			both = both or (li.state(x, 0) != TrafficLights.RED and li.state(x, 1) != TrafficLights.RED)
+	_check(not both, "nunca pasan la avenida y la transversal a la vez")
+	li.set_physics_process(false)
+	for x: TrafficLights.Crossing in li.crossings:
+		for phase in 2:
+			var lane := -1
+			for l in t.net.points.size():
+				var p := t.net.points[l]
+				if li._by_node.get(t.net.node[l]) == x and p.size() > 6 and p[-1].distance_to(x.center) < TrafficLights.REACH \
+						and (absf((p[-1] - p[-2]).normalized().dot(x.axis)) > 0.7) == (phase == 0):
+					lane = l
+					break
+			var what := "%s de %s" % ["avenida" if phase == 0 else "transversal", x.center]
+			if lane < 0:
+				print("  sin carril que llegue por la ", what)
+				continue
+			t.clear()
+			(_main.get("people") as Pedestrians).clear()
+			player.global_position = Vector3(x.center.x, 0.1, x.center.y) + Vector3(-x.axis.y - x.axis.x, 0, x.axis.x - x.axis.y) * 14.0
+			t.count = 0
+			await _ticks(5)
+			li._t = fposmod(x.shift + (20.0 if phase == 0 else 5.0), TrafficLights.CYCLE)    # justo la otra en verde
+			var c := t.spawn_at(lane, maxi(1, t.net.points[lane].size() - 12))
+			await _ticks(900)
+			var line := t.net.points[lane][-1]
+			var d := Vector2(c.global_position.x, c.global_position.z).distance_to(line) if is_instance_valid(c) else -1.0
+			_check(is_instance_valid(c) and c.moving() < 0.3 and d > 0.5 and d < 7.0 and c.ai.waiting, "espera en rojo, %s (a %.1f m)" % [what, d])
+			li._t = fposmod(x.shift + (1.0 if phase == 0 else 21.0), TrafficLights.CYCLE)
+			await _ticks(300)
+			_check(not is_instance_valid(c) or Vector2(c.global_position.x, c.global_position.z).distance_to(line) > 8.0, "sale en verde")
+	li.set_physics_process(true)
+	t.count = 0

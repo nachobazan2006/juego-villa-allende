@@ -12,6 +12,7 @@ var credit_label: Label
 var speed_label: Label  ## velocímetro grande (sólo manejando)
 var distance_label: Label  ## distancia recorrida
 var ko_label: Label
+var map: GameMap         ## radar y mapa grande (null si la zona no tiene plano)
 var clock_label: Label  ## hora del juego, arriba a la derecha
 var song_label: Label  ## canción de la radio, unos segundos al cambiar
 var _song_tw: Tween
@@ -65,7 +66,7 @@ func _ready() -> void:
 	ko_label.visible = false
 	song_label = _label(Vector2.ZERO, 24)
 	song_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	song_label.offset_top = 48
+	song_label.offset_top = 84
 	song_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	song_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
 	song_label.modulate.a = 0.0
@@ -117,6 +118,14 @@ func _ready() -> void:
 	credit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	credit_label.offset_right = -10
 	credit_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+
+## Radar y mapa. El crédito de OpenStreetMap queda siempre encima.
+func add_map(z: ZoneData, m: MissionRunner) -> void:
+	map = GameMap.new()
+	add_child(map)
+	map.setup(z, m)
+	move_child(credit_label, -1)
 
 
 ## Barra: fondo oscuro (hijo 0) y relleno (hijo 1).

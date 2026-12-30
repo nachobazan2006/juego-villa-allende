@@ -17,8 +17,11 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 			"caja":       # centro, tamaño, color, capa, giro en grados alrededor de z y de x
 				var r := Basis(Vector3.BACK, deg_to_rad(float(v[5]) if v.size() > 5 else 0.0)) * Basis(Vector3.RIGHT, deg_to_rad(float(v[6]) if v.size() > 6 else 0.0))
 				bld.add_box(o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r, Meshes.layer(str(v[4])), float({"brick": 2.6, "piedra": 2.2}.get(str(v[4]), 1.0)))
+				if r.y.y > 0.95:
+					CellBuilder.maybe_solid(boxes, o + bs * _v(v[1]), _v(v[2]), turn, o.y)
 			"cil":        # base, radio, alto, color, capa
 				bld.add_cylinder(o + bs * _v(v[1]), float(v[2]), float(v[3]), 8, Color.html(str(v[4])), Meshes.layer(str(v[5])))
+				CellBuilder.maybe_solid(boxes, o + bs * (_v(v[1]) + Vector3.UP * float(v[3]) * 0.5), Vector3(float(v[2]) * 1.8, float(v[3]), float(v[2]) * 1.8), turn, o.y)
 			"luz":        # centro, radio, color, fuerza, halo (de noche; el resplandor en el suelo lo pinta tools/osm/luces.py)
 				if float(v[5]) > 0.0:
 					labels.append({"kind": "halo", "pos": o + bs * _v(v[1]), "color": Color.html(str(v[3])), "size": float(v[5])})
@@ -34,6 +37,10 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 				bld.add_lathe(rings, 10, Color.html(str(v[3])), Meshes.layer(str(v[4])), 2.0, 1.0, 0.0, TAU, Transform3D(bs, o + bs * _v(v[1])))
 			"perfil":     # contorno [x, y], z desde y hasta, color, capa
 				_slab(bld, o, bs, _pts(v[1]), float(v[2]), float(v[3]), Color.html(str(v[4])), Meshes.layer(str(v[5])))
+				var side: Array[Vector3] = []
+				for q2 in _pts(v[1]):
+					side.append(o + bs * Vector3(q2.x, q2.y, (float(v[2]) + float(v[3])) * 0.5))
+				CellBuilder.maybe_solid_face(boxes, side, absf(float(v[3]) - float(v[2])), o.y)
 			"techo":      # contorno [x, z], y desde y hasta, color del borde, color de abajo, cuánto se achica abajo
 				_roof(bld, o, bs, _pts(v[1]), float(v[2]), float(v[3]), Color.html(str(v[4])), Color.html(str(v[5])), float(v[6]))
 			"texto":      # posición, texto, ancho, color, lado (1 adelante, -1 atrás), grados que se acuesta hacia atrás
@@ -47,6 +54,8 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 				for q3: Array in v[1]:
 					c3.append(o + bs * _v(q3))
 				var nn := (c3[1] - c3[0]).cross(c3[2] - c3[0]).normalized()
+				if absf(nn.y) < 0.35:
+					CellBuilder.maybe_solid_face(boxes, c3, 0.12, o.y)
 				for k in range(1, c3.size() - 1):
 					for sg: float in [1.0, -1.0]:
 						bld.add_tri(c3[0], c3[k], c3[k + 1], nn * sg, Color.html(str(v[2])), Meshes.layer(str(v[3])), float(v[4]))
@@ -63,6 +72,7 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 				_mesh(bld, o, bs, Color.html(str(v[1])), Meshes.layer(str(v[2])), Marshalls.base64_to_raw(str(v[3])))
 			"choca":      # centro, tamaño, grados de inclinación (rampas) y de giro
 				boxes.append([o + bs * _v(v[1]), _v(v[2]), turn + deg_to_rad(float(v[4]) if v.size() > 4 else 0.0), deg_to_rad(float(v[3]) if v.size() > 3 else 0.0)])
+				CellBuilder.fill_ramp(boxes, boxes[-1], o.y, 2.2)      # más arriba se pasa por debajo
 
 
 static func _mesh(bld: Meshes.Builder, o: Vector3, bs: Basis, col: Color, lay: int, raw: PackedByteArray) -> void:

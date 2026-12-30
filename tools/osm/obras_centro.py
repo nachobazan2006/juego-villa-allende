@@ -149,14 +149,12 @@ def cajones(k, x0, x1, z, y=0.12):
 
 
 def semaforo(q, s, t, giro=1):
-    """Semáforo de columna con brazo hacia la calzada (sólo decorado: el tráfico no lo mira)."""
+    """Semáforo de columna con brazo hacia la calzada. Las luces las prende el juego (game/vehicles/traffic_lights.gd)."""
     k = Obra(G(s, t), (U[0] * giro, U[1] * giro), q.bag)
-    k.cyl(0, 0, 0, 0.09, 5.6, "#3b3e42", "metal"); k.hit(-0.1, 0.1, 0, 3, -0.1, 0.1); z = 3.0
-    k.box(-0.05, 0.05, 5.5, 5.6, 0, z, "#3b3e42", "metal")
+    k.cyl(0, 0, 0, 0.09, 5.6, "#8d9297", "metal"); k.hit(-0.1, 0.1, 0, 3, -0.1, 0.1); z = 3.0
+    k.box(-0.05, 0.05, 5.5, 5.6, 0, z, "#8d9297", "metal")
     for a, b in ((0.0, 2.6), (z, 4.6)):
         k.box(-0.16, 0.16, b, b + 0.95, a - 0.16, a + 0.16, "#1c1d1f")
-        for i, c in enumerate(("#4fbf5a", "#5c4a1c", "#5c1f1c")):
-            k.box(-0.19, 0.19, b + 0.1 + i * 0.29, b + 0.28 + i * 0.29, a - 0.09, a + 0.09, c, "luz" if i == 0 else "plain")
 
 
 # ---------------------------------------------------------------- calle, veredas y arbolado
@@ -199,7 +197,7 @@ def _arboles(q: Centro) -> None:
                   (314, "street"), (343, "street"), (372, "tipa"), (384, "tipa"), (412, "tipa"), (422, "street"), (432, "tipa"), (458, "street"), (479, "street"), (526, "street"), (556, "street"), (580, "street"), (627, "street"), (660, "street"), (676, "street"), (721, "tipa")):
         q.arbol(s, cordon(s, -1) - 0.6, ty)
     for s, ty in ((19, "street"), (46, "street"), (58, "street"), (76, "jacaranda"), (89, "street"), (126, "street"), (142, "street"), (160, "street"), (176, "street"), (222, "street"), (268, "street"), (286, "street"), (331, "street"), (341, "tipa"), (362, "street"),
-                  (376, "street"), (428, "street"), (458, "street"), (474, "street"), (509, "ramificado"), (517, "ramificado"), (527, "ramificado"), (537, "ramificado"), (558, "street"), (577, "street"), (633, "street"), (668, "street")):
+                  (376, "street"), (428, "street"), (458, "street"), (474, "street"), (509, "ramificado"), (517, "ramificado"), (531, "ramificado"), (537, "ramificado"), (558, "street"), (577, "street"), (633, "street"), (668, "street")):
         q.arbol(s, cordon(s, 1) + 0.6, ty)
 
 
@@ -212,8 +210,13 @@ def centro() -> dict:
     suelo += [pave(a, b, N - 0.4, -5) for a, b in NB] + [pave(a, b, 5, S + 0.4) for a, b in SB] + [pave(-28, -6, N - 0.4, -5), pave(-28, -6, 5, S + 0.4)]
     suelo += [pave(a, b, -31, N, "green") for a, b in NB] + [pave(a, b, S, 31, "green") for a, b in SB] + [pave(-28, -6, -31, N, "green"), pave(-28, -6, S, 31, "green"), pave(82, 94.2, -104.5, -30, "green"), pave(105, 118, -104.5, -30, "green")]
     norte.armar(q); sur.armar(q); norte.rivadavia(q); _tendido(q); _arboles(q)
-    for s, t, g in ((-5.5, 6.6, 1), (5.5, -6.6, -1), (493.6, 6.6, 1), (505, -6.6, -1), (592.8, 6.6, 1), (604.2, -6.6, -1)):
-        semaforo(q, s, t, g)
+    cruces = []
+    for s in (0.0, 499.3, 598.5):
+        postes = [(s - 5.6, 6.6, 1), (s + 5.7, -6.6, -1)]
+        for p in postes:
+            semaforo(q, *p)
+        # desfase: a unos 40 km/h por la avenida se agarran en verde
+        cruces.append({"centro": [round(v, 2) for v in G(s, 0)], "eje": list(U), "desfase": round(s / 11.0, 1), "postes": [[round(v, 2) for v in G(a, t)] + [g] for a, t, g in postes]})
     # separador amarillo angosto donde la avenida se desdobla (sólo dibujo)
     k = Obra(G(705, 0), U, q.bag); k.box(0, 40, 0.0, 0.12, -0.12, 0.12, "#edcf66", "concrete")
     zona = [(-28, -30), (-28, 30), (692.4, 30), (692.4, 1), (757, 1), (757, -36), (704, -36), (704, -30), (455, -30), (455, -101), (405.2, -101), (405.2, -30), (393.8, -30), (393.8, -53), (369.5, -53), (369.5, -30), (118, -30), (118, -104.5), (82, -104.5), (82, -30)]
@@ -222,7 +225,7 @@ def centro() -> dict:
              (12, 40, 4, 1), (112, 160, 7, 1), (208, 244, 5, 1), (264, 288, 3, 1), (326, 356, 4, 1), (364, 388, 4, 1), (410, 440, 4, 1), (450, 488, 5, 1), (512, 560, 6, 1), (608, 645, 5, 1)]
     autos = [[list(G(a, cordon(a, l) - 1.1 * l)), list(G(b, cordon(b, l) - 1.1 * l)), n, YAW + (180 if l < 0 else 0)] for a, b, n, l in calle] + norte.AUTOS + sur.AUTOS
     return {"aclarar": 0.62, "vereda_min": 3.0, "zona": [list(G(*p)) for p in zona], "veredas_auto": [], "quitar_edificios": QUITAR, "suelo": suelo, "frentes": q.fr, "piezas": q.o.out(),
-            "arboles": [(round(x, 2), round(z, 2), t) for x, z, t in q.trees], "arboles_fijos": True, "estacionados": autos, "sendas": sendas}
+            "arboles": [(round(x, 2), round(z, 2), t) for x, z, t in q.trees], "arboles_fijos": True, "estacionados": autos, "sendas": sendas, "semaforos": cruces}
 
 
 QUITAR = ["way/1303167053", "way/1303167054", "way/1303167055"]   # Cordiez y dos volúmenes de OSM: van modelados a mano

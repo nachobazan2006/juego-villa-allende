@@ -3,6 +3,8 @@ extends Node3D
 ## Carga las misiones de la zona (res://missions/defs/*.tres), muestra marcadores y controla el estado.
 
 signal status_changed(text: String)
+signal started
+signal finished(ok: bool)
 
 var missions: Array[MissionDef] = []
 var active: MissionDef
@@ -73,9 +75,9 @@ func tick(delta: float, pos: Vector3, driving: bool) -> void:
 	if p.distance_to(active.target_xz) < active.radius:
 		if active.require_vehicle and not driving:
 			return
-		_finish("¡Llegaste! %s en %.1f s" % [active.target_label, elapsed])
+		_finish("¡Llegaste! %s en %.1f s" % [active.target_label, elapsed], true)
 	elif elapsed > active.time_limit:
-		_finish("Se acabó el tiempo. Volvé al marcador amarillo para reintentar.")
+		_finish("Se acabó el tiempo. Volvé al marcador amarillo para reintentar.", false)
 
 
 func _begin(m: MissionDef) -> void:
@@ -86,15 +88,17 @@ func _begin(m: MissionDef) -> void:
 	_target_marker.visible = true
 	for mk in _start_markers:
 		mk.visible = false
+	started.emit()
 
 
-func _finish(text: String) -> void:
+func _finish(text: String, ok: bool) -> void:
 	last_result = text
 	active = null
 	_cooldown = 3.0
 	_target_marker.visible = false
 	for mk in _start_markers:
 		mk.visible = true
+	finished.emit(ok)
 
 
 ## Texto para el HUD. 'cam_yaw' para la flecha relativa a la cámara.

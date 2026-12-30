@@ -45,7 +45,15 @@ def _(h):
     h.line([(58, 32), (50, 62), (68, 92), (98, 102)], WH, 13); h.line([(58, 32), (70, 36)], WH, 15); h.line([(90, 96), (98, 102)], WH, 15)
 
 
-linea("cen_seguridad", 1000, 130, "#f1f3f4", (500, 42, "SEGURIDAD CIUDADANA", "cal", 36, "#5a5f66", 700), (500, 96, "Centro de Operaciones y Monitoreo", "cal", 34, "#5a5f66", 880))
+@sign("cen_seguridad", 1160, 130, "#f1f3f4")
+def _(h):
+    c = "#5a5f66"
+    h.tx(370, 42, "SEGURIDAD CIUDADANA", "cal", 36, c, w=560); h.tx(370, 96, "Centro de Operaciones y Monitoreo", "cal", 34, c, w=700); h.line([(762, 30), (762, 102)], c, 3)
+    h.oval(842, 65, 46, 46, None, c, 5); h.line([(806, 82), (826, 62), (842, 78), (860, 50), (880, 74)], c, 5); h.line([(812, 92), (842, 86), (874, 92)], c, 4); h.line([(842, 78), (842, 34)], c, 4)
+    h.tx(1020, 42, "Municipalidad de", "cal", 24, c, w=230); h.tx(1020, 88, "Villa Allende", "cal", 36, c, w=230)
+
+
+linea("cen_com", 900, 60, "#e3b53a", (470, 31, "CENTRO DE OPERACIONES Y MONITOREO", "cal", 32, "#3a352a", 740))
 
 
 @sign("cen_import", 1000, 130, "#f4f5f6")
@@ -65,7 +73,11 @@ linea("cen_import_v", 90, 200, "#23508f", (45, 30, "LIBRERÍA", "arial", 12, WH,
 linea("cen_import_v2", 90, 200, "#23508f", (45, 30, "MAQUILLAJES", "arial", 10, WH, 80), (45, 75, "UÑAS", "arial", 13, WH, 50), (45, 120, "PESTAÑAS", "arial", 11, WH, 76), (45, 165, "BIJOUTERIE", "arial", 10, WH, 78))
 linea("cen_import_v3", 40, 220, "#23508f", *[(20, 14 + i * 21.5, c, "blk", 13, WH, 5 if c == "Í" else 16) for i, c in enumerate("JUGUETERÍA")])
 linea("cen_vende", 230, 120, "#f4f5f6", (115, 24, "VENDE", "blk", 26, "#e2483a", 180), (115, 74, "RE/MAX", "blk", 18, "#2a4f9c", 120))
-linea("cen_playa", 330, 46, "#f3ecb8", (180, 23, "PLAYA DEL CENTRO", "blk", 20, K, 280))
+@sign("cen_playa", 460, 90, "#f1c327")
+def _(h):
+    h.rect(4, 5, 456, 85, "#f6f2dc"); h.rect(16, 6, 74, 56, "#3a4fc0"); h.tx(45, 31, "E", "blk", 34, WH)
+    h.poly([(12, 80), (14, 66), (26, 64), (34, 54), (58, 54), (66, 64), (80, 66), (82, 80)], K, None, 0, False); h.oval(28, 80, 7, 7, K); h.oval(66, 80, 7, 7, K); h.poly([(33, 63), (37, 57), (55, 57), (60, 63)], "#cfe0ea", None, 0, False)
+    h.tx(268, 46, "PLAYA DEL CENTRO", "gillc", 48, K, w=356)
 
 
 @sign("cen_lavilla", 420, 92, "#e9b23a")
@@ -116,10 +128,12 @@ def _(h): h.rect(2, 2, 68, 68, "#1f9a4c"); cruz(h, 35, 35, 28, WH); cruz(h, 35, 
 linea("cen_drug", 280, 120, "#1a1b1d", (140, 34, "DRUGSTORE", "goth", 30, WH, 250), (140, 86, "LA TORRE", "goth", 30, WH, 230))
 
 
-@sign("cen_muni", 330, 170)
+@sign("cen_muni", 460, 270)
 def _(h):
-    h.oval(165, 32, 22, 28, "#4a4038"); h.oval(165, 32, 17, 23, "#8c7a62"); h.line([(150, 34), (180, 34)], "#4a4038", 3, False); h.line([(165, 12), (165, 54)], "#4a4038", 3, False)
-    h.tx(165, 92, "MUNICIPALIDAD", "blk", 21, "#4a4038", w=310); h.tx(165, 132, "VILLA ALLENDE", "blk", 21, "#4a4038", w=290)
+    c, d = "#5a4636", "#8a745c"
+    h.poly([(112, 14), (152, 22), (192, 14), (196, 62), (184, 92), (152, 112), (120, 92), (108, 62)], c, None, 0, False); h.poly([(120, 26), (152, 32), (184, 26), (187, 62), (177, 84), (152, 100), (127, 84), (117, 62)], d, None, 0, False)
+    h.poly([(126, 66), (142, 46), (152, 60), (164, 42), (180, 66)], c, None, 0, False); h.line([(126, 74), (180, 74)], c, 4); h.line([(134, 83), (170, 83)], c, 3); h.oval(152, 38, 6, 6, c)
+    h.tx(230, 166, "MUNICIPALIDAD", "gothr", 34, c, w=430, ln=c, lw=3); h.tx(230, 226, "VILLA ALLENDE", "gothr", 34, c, w=430, ln=c, lw=3)
 
 
 # ---------------------------------------------------------------- Maipú a Sargento Cabral
@@ -204,9 +218,80 @@ linea("cen_riling", 190, 60, None, (95, 32, "Riling", "tre", 30, "#b9bdc2", 170)
 
 # ---------------------------------------------------------------- Sargento Cabral a 9 de Julio y Balcarce
 linea("cen_angry", 240, 62, "#d3e2dc", (120, 32, "Vi Angry", "ink", 34, "#2d3d3a", 200))
-linea("cen_dega", 240, 62, "#d3e2dc", (120, 32, "Dega", "brush", 38, "#2d6a8a", 150))
-linea("cen_life", 150, 70, "#e8472c", (75, 35, "LIFE MUSIC", "blk", 20, YE, 134))
-linea("cen_sevende", 190, 110, "#eef2f6", (95, 34, "SE VENDE", "blk", 24, "#1f5fa8", 170), (95, 78, "3512111620", "blk", 18, "#1f5fa8", 170))
+linea("cen_dega", 300, 66, "#dfe6e2", (136, 28, "Deja vu", "free", 40, "#c23a78", 190), (188, 56, "BIJOUTERIE · ACCESORIOS", "gothr", 9, "#5a6a68", 180))
+linea("cen_life", 300, 96, "#e9e6dc", (150, 26, "LIFE MUSIC", "agency", 34, "#d8472c", 200), (150, 58, "The Music Store", "free", 20, "#4a4640", 170), (150, 84, "351-557-0441", "arial", 13, "#4a4640", 180))
+@sign("cen_sevende", 270, 170, "#eef0f2")
+def _(h):
+    c = "#23406e"
+    h.oval(212, 22, 13, 13, "#b9a57e"); h.poly([(200, 24), (212, 12), (224, 24)], c, None, 0, False); h.rect(0, 40, 270, 84, c); h.tx(135, 62, "SE VENDE", "blk", 31, WH, w=236)
+    h.tx(30, 106, "351", "blk", 15, c, w=40); h.tx(158, 106, "2111620", "blk", 29, c, w=196); h.tx(135, 136, "OPORTUNIDAD PARA", "arial", 14, c, w=200); h.tx(135, 156, "DESARROLLISTAS", "arial", 14, c, w=180)
+
+
+linea("cen_oviedo", 340, 120, "#84745a", (84, 62, "Bar", "timesr", 44, "#efe6cf", 110), (232, 62, "OVIEDO", "times", 44, "#efe6cf", 190))
+linea("cen_villa", 330, 44, None, (166, 23, "LA VILLA", "slabx", 30, "#4a4a4c", 250))
+linea("cen_paseo", 230, 44, None, (115, 23, "PASEO", "slabx", 30, "#4a4a4c", 200))
+linea("cen_disponible", 170, 90, "#f3f1ef", (85, 18, "ESPACIO", "times", 15, "#6a6468", 90), (85, 38, "PUBLICITARIO", "times", 15, "#6a6468", 136), (85, 58, "DISPONIBLE", "times", 15, "#6a6468", 116), (85, 80, "3543 61 4824", "arial", 10, "#c8324a", 110))
+
+
+@sign("cen_aparicio", 200, 90)
+def _(h):
+    c = "#23262e"
+    h.poly([(8, 66), (34, 22), (62, 22), (56, 32), (42, 32), (22, 66)], c, None, 0, False); h.poly([(46, 42), (60, 42), (72, 66), (58, 66)], c, None, 0, False)
+    h.tx(134, 28, "APARICIO &", "goth", 14, c, w=112); h.tx(134, 48, "ASOCIADOS", "goth", 14, c, w=112); h.rect(70, 60, 198, 74, c); h.tx(134, 67, "ESTUDIO JURÍDICO CONTABLE", "arial", 7, WH, w=118)
+
+
+@sign("cen_magia", 150, 150, "#d3222a")
+def _(h): coca(h, 75, 58, 124, WH); h.tx(75, 112, "Magia de Verdad", "arial", 11, WH, w=110)
+
+
+@sign("cen_envios", 110, 190, "#dadcda")
+def _(h):
+    c = "#2c312e"
+    h.oval(55, 40, 28, 28, None, c, 2.4); h.tx(55, 34, "El Almacén", "poor", 11, c, w=46); h.tx(55, 48, "Natural", "poor", 11, c, w=36)
+    for y, s, w in ((86, "TE LO LLEVAMOS", 88), (102, "A DOMICILIO", 74), (120, "SIN CARGO", 84)):
+        h.tx(55, y, s, "blk", 11, c, w=w)
+    for y in (142, 154, 166):
+        h.line([(22, y), (88, y)], "#8a8f8b", 3, False)
+
+
+@sign("cen_ofertas_v", 110, 190, "#e4e6e4")
+def _(h): h.tx(55, 22, "EL ALMACÉN", "imp", 15, "#2c312e", w=84); h.rect(16, 42, 94, 172, WH); h.tx(55, 66, "PROMOS", "blk", 13, "#3a7fc0", w=66); h.tx(55, 88, "DE HOY", "blk", 13, "#3a7fc0", w=60); h.oval(55, 128, 22, 22, "#7fc0dc"); h.tx(55, 128, "10%", "blk", 14, WH, w=34)
+
+
+@sign("cen_hermanos", 130, 200, "#efc21d")
+def _(h):
+    h.poly([(20, 22), (112, 14), (118, 96), (74, 116), (16, 100)], "#e9dfc4", None, 0, True); h.oval(66, 60, 34, 26, "#7fae3a"); h.oval(66, 60, 22, 16, "#5c8f2c"); h.tx(64, 140, "Los", "free", 15, "#7a2a1a", w=30); h.tx(66, 164, "Hermanos", "free", 28, "#7a2a1a", w=108)
+    for x, y in ((24, 122), (108, 120), (40, 186), (92, 188)):
+        h.oval(x, y, 8, 5, "#5c8f2c")
+
+
+@sign("cen_estante", 130, 200, "#7a5a34")
+def _(h):
+    cs = ("#e9c86a", "#d9843a", "#c9b078", "#e2d3a4", "#a8602c", "#efe0b0")
+    for j in range(5):
+        h.rect(4, 6 + j * 39, 126, 40 + j * 39, "#d9c08c"); h.rect(4, 36 + j * 39, 126, 42 + j * 39, "#5c4226")
+        for i in range(5):
+            h.oval(16 + i * 25, 24 + j * 39, 11, 11, cs[(i * 2 + j) % 6])
+
+
+@sign("cen_parrillas", 110, 200, "#17181a")
+def _(h): h.rect(0, 0, 110, 40, "#d3222a"); h.tx(55, 20, "CARNES", "imp", 20, WH, w=80); h.oval(56, 108, 40, 30, "#8c2a24"); h.oval(56, 108, 28, 19, "#c4524a"); h.oval(66, 102, 8, 6, "#efe0d4"); h.tx(55, 166, "AL VACÍO", "imp", 17, YE, w=76)
+
+
+# Goycoechea 640 a 645: no hay foto ni dato público de estos cuatro locales; nombres y rubros inventados (pedido del usuario)
+@sign("cen_celu", 340, 80, "#5a2f8c")
+def _(h): h.rect(20, 12, 52, 68, WH, 5); h.rect(24, 19, 48, 58, "#8fd0e8"); h.tx(196, 32, "CELU SIERRA", "eras", 28, WH, w=240); h.tx(196, 62, "Reparaciones · Accesorios", "tre", 12, "#e8dcf6", w=200)
+
+
+@sign("cen_espiga", 340, 80, "#3b2a1e")
+def _(h):
+    for i in range(5):
+        h.oval(30 + i * 7, 58 - i * 10, 9, 5, "#e9bd62", rot=-70); h.oval(42 + i * 7, 62 - i * 10, 9, 5, "#e9bd62", rot=-20)
+    h.tx(206, 32, "La Espiga", "script", 32, "#f3dfb0", w=210); h.tx(206, 64, "PANADERÍA Y CAFÉ", "goth", 11, "#f3dfb0", w=170)
+
+
+linea("cen_punto", 340, 80, "#1f6a72", (170, 32, "Punto y Coma;", "tre", 30, WH, 270), (170, 63, "LIBRERÍA · REGALERÍA", "goth", 11, "#d6ecee", 190))
+linea("cen_calma", 340, 80, "#e9dcc9", (170, 32, "calma", "gothr", 36, "#7a4a3a", 170), (170, 64, "ROPA · DECO", "goth", 10, "#7a4a3a", 120))
 
 
 @sign("cen_b", 110, 110)

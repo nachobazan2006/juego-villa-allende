@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## Muñeco de práctica: recibe piñas, se tambalea, se cae y se vuelve a levantar. No devuelve golpes.
 ## Es la base del peatón (npc/pedestrian.gd).
 
-const DOWN_S := 1.8      ## tirado por un golpe fuerte
+const DOWN_S := 2.9      ## contando lo que tarda en pararse; tirado por un golpe fuerte
 const KO_S := 5.0        ## tirado por quedarse sin vida
 const FRICTION := 14.0
 
@@ -17,7 +17,7 @@ var _down_t := 0.0
 
 func _ready() -> void:
 	collision_layer = Melee.NPC_LAYER
-	collision_mask = CellBuilder.WORLD_LAYER | Player.PLAYER_LAYER
+	collision_mask = CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | Player.PLAYER_LAYER
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -61,9 +61,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_down():
 		_down_t -= delta
+		_visual.down = _down_t > HumanFall.RISE_S      # sigue quieto mientras se para
 		if _down_t <= 0.0:
 			_down_t = 0.0
-			_visual.down = false
 			collision_layer = Melee.NPC_LAYER
 			if health.is_dead():
 				health.revive()

@@ -42,7 +42,9 @@ static func aim(from: CharacterBody3D, fallback: Vector3, mask: int, max_dist :=
 		var body := r["collider"] as Node3D
 		if body == null or not body.has_method("take_hit"):
 			continue
-		var to := body.global_position - from.global_position
+		# de un auto cuenta el punto más cercano de la carrocería, no el centro
+		var spot := (body as Car).nearest(from.global_position) if body is Car else body.global_position
+		var to := spot - from.global_position
 		to.y = 0.0
 		var d := to.length()
 		if d > 0.05 and d < best_d and fallback.dot(to / d) > 0.35:

@@ -28,11 +28,14 @@ class Obstacle:
 		return Vector2(maxf(absf(q.cross(axis)) - half.x, 0.0), maxf(absf(q.dot(axis)) - half.y, 0.0)).length()
 
 
+const FALL_OFF := 6.0              ## m/s de choque que tiran al de la moto
+var bikes := 0.2                   ## proporción de motos
 var count := 10
 var enabled := true
 var net: TrafficNet
 var people: Pedestrians
 var walker: Player
+var lights: TrafficLights       ## null = sin semáforos
 var others: Array[Node3D] = []   ## más gente a tener en cuenta
 var keep: Car                    ## el último que usó el jugador: no se borra
 var _focus := Vector3.ZERO
@@ -182,7 +185,7 @@ func blocked(pts: PackedVector2Array, from: int, to: int, me: Car) -> bool:
 	var box := BoxShape3D.new()
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
-	q.collision_mask = CellBuilder.WORLD_LAYER | Car.CAR_LAYER
+	q.collision_mask = CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | Car.CAR_LAYER
 	q.exclude = [me.get_rid()]
 	for k in range(from, to - 1):
 		var seg := pts[k + 1] - pts[k]
@@ -266,38 +269,68 @@ func _spawn(min_d: float) -> void:
 		return
 
 
-func spawn_at(lane: int, i: int) -> Car:
+## `model` null = al azar.
+func spawn_at(lane: int, i: int, model: CarDef = null) -> Car:
 	var p := net.points[lane]
 	var dir := (p[i + 1] - p[i]).normalized()
 	var c := Car.new()
-	c.def = ParkedCars.DEFS[ParkedCars.FLEET.pick_random()]
+	c.def = model if model else ParkedCars.BIKES.pick_random() if randf() < bikes else ParkedCars.DEFS[ParkedCars.FLEET.pick_random()]
 	c.paint = ParkedCars.PAINTS.values().pick_random()
 	c.position = Vector3(p[i].x, Terrain.height_at(p[i].x, p[i].y) + 0.03, p[i].y)
 	c.rotation.y = atan2(-dir.x, -dir.y)
 	var who := TrafficDriver.new()
 	c.ai = who
+	c.who = Pedestrians.CAST.pick_random()
 	add_child(c)
+	c.set_rider(c.who[0])
 	who.start(c, self, lane, i)
 	c.speed = 4.0
 	c.crashed.connect(_on_crashed.bind(c))
+	c.punched.connect(_on_punched.bind(c))
 	return c
 
 
 func _on_crashed(impact: float, c: Car) -> void:
 	if c.ai == null:
 		return
-	if c.is_wrecked():
+	if c.def.bike and impact > FALL_OFF:
+		throw_rider(c, c.velocity * 0.5)
+	elif c.is_wrecked():
 		evict(c, null)
 	else:
 		c.ai.shock_t = clampf(impact * 0.25, 1.5, 4.0)
 
 
-## El conductor se baja (le roban el auto o quedó fundido): escapa o, si es bravo, encara al ladrón.
-func evict(c: Car, thief: Player) -> void:
+## Le pegan al vehículo: el que va en moto se cae con un golpe fuerte; en auto, algunos se bajan a pelear y otros se van.
+func _on_punched(hit: Hit, c: Car) -> void:
 	if c.ai == null:
 		return
+	if c.def.bike and hit.heavy:
+		throw_rider(c, hit.dir * 3.0)
+	elif c.is_wrecked() or (hit.source is Player and randf() < 0.2 and c.speed < 1.5):
+		var p := evict(c, null)
+		if p and hit.source is Player and not c.is_wrecked():
+			p.provoke(hit.source)
+	else:
+		c.ai.shock_t = 0.0
+		c.ai.rush_t = 7.0
+
+
+## El de la moto sale despedido y queda en el piso un rato.
+func throw_rider(c: Car, v: Vector3) -> void:
+	var p := evict(c, null)
+	if p:
+		p.fall(v, 3.2)
+
+
+## El conductor se baja (le roban el auto o quedó fundido): escapa o, si es bravo, encara al ladrón.
+func evict(c: Car, thief: Player) -> Pedestrian:
+	if c.ai == null:
+		return null
 	c.ai.release()
 	c.ai = null
 	c.touched = true
-	if people:
-		people.step_out(c.global_position - c.global_basis.x * (c.def.size.x * 0.5 + 0.55), c.global_position, thief)
+	c.set_rider("")
+	if people == null:
+		return null
+	return people.step_out(c.global_position - c.global_basis.x * (c.def.size.x * 0.5 + 0.55), c.global_position, thief, c.who)

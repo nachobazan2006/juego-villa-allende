@@ -549,7 +549,7 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 					cut.add_quad_uv(v0, v1, v1 + Vector3.UP * 0.9, v0 + Vector3.UP * 0.9, Vector3(-dir.y, 0, dir.x), Color(0.55, 0.57, 0.6), L["reja"],
 						0.0, len, 0.0, 1.0)
 					bld.add_box(Vector3(midr.x, y + h + 0.88, midr.y), Vector3(len, 0.06, 0.06), Color(0.5, 0.52, 0.55), Basis(Vector3.UP, atan2(-dir.y, dir.x)), L["metal"], 1.0)
-				if brk:
+				if brk or h >= 0.4:
 					var mid3 := (pa2 + dir * s0 + pb2) * 0.5
 					boxes.append([Vector3(mid3.x, y + h * 0.5, mid3.y), Vector3(s1 - s0, h, 0.3), atan2(-dir.y, dir.x)])
 		"play_tower":

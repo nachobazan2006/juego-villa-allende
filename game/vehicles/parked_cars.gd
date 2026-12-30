@@ -11,6 +11,9 @@ const DEFS := [
 # Doce lugares con mayor presencia de compactos y sedanes. La camioneta de 5 m
 # conserva los lugares del mapa que ya ocupaba (índice 2 de cada 6).
 const FLEET := [0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 0, 6]
+## Motos: un lugar de cada BIKE_EVERY tiene dos en vez de un auto.
+const BIKES := [preload("res://vehicles/defs/moto110.tres"), preload("res://vehicles/defs/moto250.tres")]
+const BIKE_EVERY := 8
 const PAINTS := {
 	"blanco": Color(0.9, 0.9, 0.88), "gris": Color(0.5, 0.52, 0.55), "rojo": Color(0.5, 0.09, 0.08),
 	"azul": Color(0.13, 0.2, 0.38), "negro": Color(0.09, 0.09, 0.1),
@@ -34,8 +37,20 @@ func _on_attached(cell: Vector2i, spots: Array) -> void:
 		var key := "%.1f,%.1f" % [pos.x, pos.z]
 		if _taken.has(key):
 			continue
-		var c := Car.new()
 		var ticket := absi(hash(key))
+		if ticket / 97 % BIKE_EVERY == 0:
+			for k in 2:
+				var m := Car.new()
+				m.def = BIKES[(ticket + k) % 2]
+				m.paint = PAINTS.values()[(ticket / 7 + k * 3) % PAINTS.size()]
+				m.parked = true
+				m.position = pos + Basis(Vector3.UP, s["yaw"]) * Vector3(0, 0, -1.05 + 2.1 * k)
+				m.rotation.y = float(s["yaw"]) + 0.3
+				m.set_meta("spot", key)
+				add_child(m)
+				list.append(m)
+			continue
+		var c := Car.new()
 		c.def = DEFS[FLEET[ticket % FLEET.size()]]
 		var finish: String = s["color"]
 		if (ticket / FLEET.size()) % 3 == 0:

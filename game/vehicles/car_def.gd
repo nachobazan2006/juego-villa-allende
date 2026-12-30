@@ -39,3 +39,10 @@ enum Lights { SQUARE, SWEPT, TWIN }
 @export var spoiler := false
 @export var spare := false        ## auxilio en el portón
 @export var cargo := false        ## laterales de carga cerrados
+
+@export_group("Moto")
+@export var bike := false         ## dos ruedas, con el conductor a la vista (dibujo: MotoBody)
+@export var cub := false          ## ciclomotor con escudo
+@export var seat_h := 0.8         ## asiento: alto y posición a lo largo, en metros
+@export var seat_z := 0.18
+@export var engine_pitch := 1.0   ## tono del motor (más alto = motor más chico)

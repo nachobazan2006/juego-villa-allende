@@ -141,9 +141,10 @@ func _spawn_seated(min_d: float) -> void:
 		return
 
 
-func spawn_at(node: int) -> Pedestrian:
-	var who: Array = CAST[_cast_i % CAST.size()]
-	_cast_i += 1
+func spawn_at(node: int, who: Array = []) -> Pedestrian:
+	if who.is_empty():
+		who = CAST[_cast_i % CAST.size()]
+		_cast_i += 1
 	var p := Pedestrian.new()
 	p.net = net
 	p.crowd = self
@@ -161,11 +162,11 @@ func spawn_at(node: int) -> Pedestrian:
 
 
 ## Alguien que se baja de un auto en `pos`: escapa de `from` o, si es bravo y hay ladrón, lo encara.
-func step_out(pos: Vector3, from: Vector3, thief: Player) -> Pedestrian:
+func step_out(pos: Vector3, from: Vector3, thief: Player, who: Array = []) -> Pedestrian:
 	var node := net.nearest(Vector2(pos.x, pos.z))
 	if node < 0:
 		return null
-	var p := spawn_at(node)
+	var p := spawn_at(node, who)
 	p.global_position = Vector3(pos.x, Terrain.height_at(pos.x, pos.z) + 0.1, pos.z)
 	if thief and p.brave:
 		p.provoke(thief)

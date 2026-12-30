@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import math
 
+import obras_centro_paseo as paseo
 from obras import STEEL, WHITE
 from obras_centro import (G, PIEDRA, S, TILE, YAW, Centro, alto, cajones, casa, cerco, costado, fascia, mesa, pizarra, sombrilla, vid)
 from obras_goycochea import maceta, murete, parada, seto
 from obras_yrigoyen import B, C, P, awning, bar, bars, glass, hip
 
 NEGRO = "#1d1e21"
-SUELO = [(43, 61.8, S - 0.2, 18, "concrete"), (249, 250, S, 24, "concrete"), (344, 356.8, S - 0.2, 14.5, "gravel"), (340, 344, S - 0.2, 26, "gravel"), (605, 620, S - 0.2, 19, "ladrillo"), (645, 660, S - 0.2, 30, "concrete"),
+SUELO = [(43, 61.8, S - 0.2, 18, "concrete"), (249, 250, S, 24, "concrete"), (344, 356.8, S - 0.2, 14.5, "gravel"), (340, 344, S - 0.2, 26, "gravel"), (604.6, 628.6, S - 0.2, 27, "ladrillo"), (645, 660, S - 0.2, 30, "concrete"), (628.6, 645, S - 0.2, 11.2, "ladrillo"), (577.4, 580.4, S - 0.2, 18.6, "lajas"), (478, 493.4, S - 0.2, 11, "concrete"),
          (660, 691.6, S - 0.2, 24, "concrete"), (521, 541, S - 0.2, 13, "lajas"), (270, 272.5, S, 26, "lajas"), (541, 549, S - 0.2, 14, "concrete"), (82.5, 84.5, S, 17.5, "concrete")]
 AUTOS = [[list(G(47, 14.3)), list(G(59.5, 14.3)), 4, YAW + 90], [list(G(649.5, 17)), list(G(649.5, 25)), 1, YAW + 90], [list(G(662.5, 14)), list(G(671, 14)), 3, YAW + 90]]
 
@@ -213,121 +214,69 @@ def _c4(q: Centro) -> None:
     k = q.lote("calerfrut", 447.4, 455.8, S, 10, 6.0, "#efeeea", fascia(8.4, "#2f6a35", 2.7, 3.7, "cen_caler", 4.6, 0.6) + alto(8.4, 2, 4.2, 5.3, "#7a4a3a", 1.5) + [P(0.4, 8.0, 0.05, 2.6, "#1f2320")], material="ladrillo"); cajones(k, 0.6, 3.6, 1.1); cajones(k, 5.0, 7.8, 1.1); k.face([[0, 2.55, 1.9], [8.4, 2.55, 1.9], [8.4, 2.75, 0.3], [0, 2.75, 0.3]], "#6b5a30", "corrugated")
     q.lote("everr", 455.8, 462.4, S, 9, 5.4, "#b9a48c", [P(0, 6.6, 0, 3.6, "#5a4a42"), C(3.3, 3.0, "cen_everr", 3.8, 0.1)] + vid(6.6, "VPV", 2.4, 0.3) + alto(6.6, 2, 4.0, 5.0, "#e9e2d4", 1.6))
     k = q.lote("hiltex", 462.4, 476.4, S + 1.2, 12, 4.4, "#eceae6", [B(0, 14, 3.0, 4.5, 0, 0.5, "#4a4442"), C(7, 3.75, "cen_hiltex", 5.6, 0.53)] + vid(14, "VVPVV", 2.9, 0.3, WHITE) + [B(0.4, 13.6, 1.1, 1.4, 0.1, 0.13, "#f1efec"), C(3.4, 1.25, "cen_telas", 5.0, 0.15), C(10.6, 1.25, "cen_telas", 5.0, 0.15)]); q.arbol(468.5, S - 0.2, "tuft")
-    # Bar Oviedo / Life Music: dos plantas, ventanal corrido y terraza techada
-    w = 15.0
-    det = [B(0, w, 3.0, 3.9, 0, 0.5, "#efefec", "plaster"), B(1.6, 13.4, 5.6, 5.9, 0, 0.3, "#efefec", "plaster")] + glass(1.8, 13.2, 4.2, 5.5, 8, WHITE) + [P(3.0, 14.6, 0.05, 2.8, "#2b2623"), P(0.3, 2.2, 0.05, 2.6, "#e0b02c", "door", 1), B(0.1, 2.5, 2.3, 3.0, 0, 0.3, "#d8432c"), C(1.3, 2.65, "cen_life", 1.4, 0.33)]
-    k = q.lote("oviedo", 478.2, 493.2, S + 0.2, 11, 6.6, "#ecebe7", det); q.lote("medianera4", 476.4, 478.2, S + 1.2, 8, 3.0, "#d9d6cd")
-    k.box(-0.1, 2.0, 3.9, 6.9, -4, 0.7, "#efefec", "plaster"); k.box(0.4, 1.5, 4.5, 6.2, 0.7, 0.74, "#7f8f9a", "glass"); k.calco(1.0, 4.1, 0.78, "cen_sevende", 1.7)
-    k.face([[2.8, 2.6, 4.0], [w, 2.6, 4.0], [w, 3.2, 0], [2.8, 3.2, 0]], "#b9b4a4", "corrugated"); k.face([[w, 2.55, 4.0], [2.8, 2.55, 4.0], [2.8, 3.15, 0], [w, 3.15, 0]], "#8f8a7c", "corrugated")
-    for x in (2.9, 5.9, 8.9, 11.9, 14.9):
-        k.box(x - 0.05, x + 0.05, 0, 2.6, 3.85, 3.95, "#8d9297", "metal", True)
-    for x in (4.4, 7.4, 10.4, 13.2):
-        mesa(k, x, 1.9, 0, "#e0b02c", "#5a4030", "x")
-    k.luz(9, 2.4, 2, 9, "#ffd9a0", 0.9, 0.0, 3.4); costado(k, (0, -11), (0, 0), None, vano=((2, 5), (6, 9)))
+    paseo.oviedo(q)
 
 
 def _c5(q: Centro) -> None:
     ng = "#232529"
     k = q.lote("riling", 505.6, 515.2, S, 10, 4.2, "#33363c", fascia(9.6, ng, 2.8, 4.2, "cen_riling", 3.0, 0.4, 7.0) + vid(9.6, "VVPV", 2.6, 0.4)); costado(k, (9.6, 0), (9.6, -10), ng, "cen_riling", 2.6, (2.8, 4.2), ((0.8, 4.2), (5, 9)))
     k = q.lote("mark", 515.2, 521.4, S, 9, 4.0, "#4a4d52", [B(0, 6.2, 2.7, 4.2, 0, 0.4, "#54575c", "corrugated"), C(3.1, 3.45, "cen_mark", 6.0, 0.45)] + vid(6.2, "VPV", 2.5, 0.4)); pizarra(k, 1.0, 1.6, "cen_ofertas", 0.8, 1.2); pizarra(k, 5.2, 1.6, "cen_ofertas", 0.8, 1.2); maceta(k, 2.6, 1.0, "#b9775c"); maceta(k, 4.0, 1.0, "#b9775c")
-    # Grido: frente y pérgola azules con mesas
-    az = "#1a2fae"
-    k = q.lote("grido", 521.4, 530.4, S + 1.6, 9, 4.0, "#eceae6", [B(0, 9, 2.9, 4.2, 0, 0.3, az), C(4.5, 3.55, "cen_grido", 2.05, 0.33)] + vid(9, "VPVV", 2.7, 0.2, az))
-    for x in (0.1, 4.5, 8.9):
-        k.box(x - 0.06, x + 0.06, 0, 2.7, 3.2, 3.32, az, "metal", True)
-    k.box(0, 9, 2.65, 2.77, 3.2, 3.32, az, "metal")
-    for i in range(10):
-        k.box(0.1 + i * 0.97, 0.18 + i * 0.97, 2.68, 2.76, 0, 3.3, az, "metal")
-    for x in (1.4, 4.4, 7.4):
-        mesa(k, x, 1.6, 0, az, "#eceae6", "x")
-    murete(k, 0.2, 3.4, 0.45, 4.0, WHITE); k.luz(4.5, 2.4, 2, 8, "#cfdcff", 0.8, 0.0, 3.6)
-    for i, (a, b, c) in enumerate(((530.4, 535.6, "#2b2c30"), (535.6, 541, "#8c2f2a"))):
+    # Grido: columnas blancas, vidrio oscuro de piso a techo y pérgola azul de tablillas sobre la vereda
+    az, osc = "#2f6fd0", "#1b2440"
+    k = q.lote("grido", 521.4, 530.4, S + 1.6, 9, 4.3, "#e6e6e4", [P(0.4, 8.6, 0.05, 3.5, osc, "glass", 6), B(0, 9, 3.5, 4.5, 0, 0.3, az)])
+    for x in (0.2, 3.0, 5.6, 8.8):
+        k.box(x - 0.2, x + 0.2, 0, 3.5, 0, 0.35, "#e6e6e4", "plaster")
+    k.box(0.4, 8.6, 2.5, 2.62, 0, 0.12, az, "metal"); k.box(3.3, 4.5, 0.05, 2.5, 0.05, 0.1, "#7f8f9a", "glass"); k.box(3.86, 3.94, 0.05, 2.5, 0.08, 0.14, az, "metal"); k.calco(7.2, 3.02, 0.16, "cen_grido", 1.5, luz=0.7)
+    for x in (0.1, 3.0, 6.0, 8.9):
+        k.box(x - 0.05, x + 0.05, 0, 2.7, 3.2, 3.3, az, "metal", True)
+    for z in (0.4, 1.8, 3.25):
+        k.box(0, 9, 2.7, 2.8, z - 0.05, z + 0.05, az, "metal")
+    for i in range(26):
+        k.box(0.1 + i * 0.35, 0.16 + i * 0.35, 2.8, 2.86, 0.3, 3.4, az, "metal")
+    for x, z in ((1.4, 1.0), (1.4, 2.5), (6.9, 1.0), (6.9, 2.5)):
+        mesa(k, x, z, 0, "#e9ebee", "#f3f4f5", "x")
+    for a, b in ((0.3, 2.6), (5.8, 8.6)):
+        k.box(a, b, 0.0, 0.42, 3.55, 3.85, az, "plain", True); [k.ball(a + 0.25 + i * 0.45, 0.52, 3.7, 0.22, "#5f8a3c", "grass") for i in range(int((b - a) / 0.45))]
+    k.cyl(9.1, 0, 3.6, 0.03, 2.3, az, "metal"); k.box(8.65, 9.55, 2.25, 2.85, 3.57, 3.63, az); k.calco(9.1, 2.55, 3.65, "cen_grido", 0.85, luz=0.6); k.luz(4.5, 2.4, 2, 8, "#cfdcff", 0.8, 0.0, 3.6)
+    for i, (a, b, c, hojas) in enumerate(((530.4, 535.6, "#2b2c30", ("cen_estante", "cen_hermanos")), (535.6, 541, "#8c2f2a", ("cen_estante", "cen_parrillas")))):
         w = b - a
-        k = q.lote(f"paneles{i}", a, b, S, 9, 3.5, c, [B(0, w, 2.6, 3.5, 0, 0.3, "#33353a")] + vid(w, "VPV", 2.5, 0.4) + [P(0.3, 1.5, 0.3, 2.3, ("#e0b02c", "#d8432c")[i], "plain", 1, 0.12), P(w - 1.5, w - 0.4, 0.3, 2.3, ("#4fa85a", "#e9e6de")[i], "plain", 1, 0.12)])
-    # El Almacén Natural: pórtico negro de listones
-    k = q.lote("almacen", 541, 545, S + 0.8, 9, 4.6, ng, [B(0, 4, 2.7, 3.5, 0, 0.3, ng), C(2.0, 3.1, "cen_almacen", 3.3, 0.33)] + vid(4, "VP", 2.5, 0.4)); k = q.eje(541, 548.8, S)[2]
-    k.box(-0.0, 7.8, 4.6, 5.5, -0.5, -0.1, ng, "slats"); k.box(0, 0.35, 0, 4.6, -0.5, -0.1, ng, "slats", True); k.box(7.45, 7.8, 0, 5.5, -0.5, -0.1, ng, "slats", True); bars(k, 0.5, 3.6, 0.05, 2.2, -3.2, ng, 0.18); k.hit(0.4, 3.7, 0, 2.2, -3.25, -3.15); k.box(0, 7.8, 5.4, 5.5, -9, -0.1, ng, "metal")
+        k = q.lote(f"paneles{i}", a, b, S, 9, 3.5, c, [B(0, w, 2.6, 3.5, 0, 0.3, "#33353a")] + vid(w, "VPV", 2.5, 0.4) + [C(1.15, 1.4, hojas[0], 1.4, 0.16), C(w - 1.15, 1.4, hojas[1], 1.4 if i == 0 else 1.15, 0.16)])
+    # El Almacén Natural: pórtico negro de listones con cielo de madera, local vidriado a la derecha y paso con reja a la izquierda
+    k = q.lote("almacen", 541, 545.4, S + 0.8, 9, 4.7, ng, [P(0.2, 4.2, 0.05, 4.6, "#4a5a60", "glass", 4), B(0, 4.4, 2.6, 3.4, 0, 0.3, ng, "slats"), C(2.2, 3.0, "cen_almacen", 3.6, 0.33), C(0.75, 1.35, "cen_envios", 0.95, 0.1), C(3.55, 1.35, "cen_ofertas_v", 0.95, 0.1)] + [B(x - 0.05, x + 0.05, 0, 4.6, 0, 0.12, ng) for x in (0.1, 1.4, 2.8, 4.3)])
+    k = q.eje(541, 548.8, S)[2]
+    k.box(0, 7.8, 4.7, 5.7, -0.5, -0.1, ng, "slats"); k.box(0, 0.35, 0, 4.7, -0.5, -0.1, ng, "slats", True); k.box(7.45, 7.8, 0, 4.7, -0.5, -0.1, ng, "slats", True); k.box(0.2, 7.6, 4.6, 4.7, -4.6, -0.5, "#a5794e", "slats"); k.box(0, 3.4, 2.75, 3.3, -3.3, -3.1, ng, "slats")
+    k.box(0.35, 3.4, 2.4, 2.5, -3.24, -3.16, ng, "metal"); bars(k, 0.4, 3.4, 0.05, 2.5, -3.2, ng, 0.24, 0.04)
+    for i in range(6):                                   # rombos de la reja
+        k.box(0.65 + i * 0.48, 0.85 + i * 0.48, 1.1, 1.3, -3.23, -3.17, "#5a5d62", "metal")
+    k.hit(0.35, 3.4, 0, 2.5, -3.25, -3.15); murete(k, -0.4, 1.2, 0.8, 1.0, "#c9c3b4"); k.luz(5.5, 3.6, 0.8, 7, "#ffe2b4", 0.8, 0.0, 4.6)
+    for x in (4.4, 6.0):
+        k.cyl(x, 0, 1.6, 0.2, 0.75, "#26272b")
+    k.cyl(-0.2, 0, 1.9, 0.03, 2.5, "#8d9297", "metal"); k.cyl(-0.2, 2.2, 1.9, 0.05, 0.05, "#8d9297"); k.box(-0.45, 0.05, 1.95, 2.45, 1.93, 1.96, "#c8322c"); k.box(-0.38, -0.02, 2.02, 2.38, 1.95, 1.98, WHITE)
     # Credicoop: tejas a la vista, banda gris con tira de colores
     w = 17.0
     k = q.lote("credicoop", 549.2, 566.2, S + 3.0, 10, 3.2, "#8f9194", vid(w, "VVVPV", 2.4, 0.5, "#6b6e73") + [B(0, w, 2.55, 3.1, 0, 0.5, "#6b6e73"), B(9.0, 14.2, 2.4, 3.2, 0, 0.65, "#3b3f45"), C(11.6, 2.8, "cen_credicoop", 5.0, 0.68)]); hip(k, -0.3, w + 0.3, -10.3, 0.7, 3.15, 5.0, 4.2, "#e08a6a")
     for x in (4.2, 9.6):
         k.prof([(x, 3.9), (x + 2.6, 3.9), (x + 1.3, 5.3)], -4.5, -1.6, "#e08a6a", "roof_tiles")
     k.box(0, w, 0, 0.35, 0, 1.0, "#6b6e73", "concrete", True); k.stairs(11.4, 13.4, 1.7, 1.0, 0.35, 2, "#a9a9a6"); q.arbol(561, S + 1.2, "round")
-    # Municipalidad: paredón con el nombre, ala de tejas, jardín en la esquina con escultura y banderas
-    be = "#d9c9b0"
-    k = q.lote("muni", 568, 585, S + 10, 10, 5.2, be, alto(17, 5, 3.6, 4.6, "#8a4a3a", 1.9) + vid(17, "WWPPWW", 2.6, 0.5, "#6b4a3a", 0.8)); hip(k, -0.4, 17.4, -10.4, 0.7, 5.15, 6.8, 4.2, "#e08a6a"); k.box(5.6, 11.4, 2.75, 3.0, 0, 2.4, "#c9b89c", "concrete"); k.box(5.8, 6.1, 0, 2.75, 2.0, 2.3, be, "plaster", True); k.box(10.9, 11.2, 0, 2.75, 2.0, 2.3, be, "plaster", True)
-    f = q.eje(585, 592.6, S)[2]
-    f.box(3.6, 4.1, 0, 4.4, -12, -4.4, be, "plaster", True); g = f.side((4.12, -4.4), (4.12, -12)); g.calco(3.8, 2.6, 0.03, "cen_muni", 4.2, luz=0.4); f.box(0.2, 3.6, 0, 4.4, -12, -10.2, be, "plaster", True)
-    f.box(-0.0, 0.3, 0, 0.5, -16, -10, "#a5604a", "brick")
-    c = f.side((0, -20), (0, -12)); c.box(0, 8, 0, 4.6, -5, 0, be, "plaster", True)
-    for i in range(3):
-        c.box(0.8 + i * 2.5, 2.2 + i * 2.5, 0.9, 2.1, 0, 0.05, "#5a4636", "glass"); c.box(0.7 + i * 2.5, 2.3 + i * 2.5, 0, 0.9, 0, 0.07, "#a5604a", "brick")
-    p = q.eje(566.4, 592.6, S)[2]                        # jardín: 0 = Jujuy
-    for i, x in enumerate((10.0, 11.0, 12.0)):
-        p.cyl(x, 0, -5.4, 0.04, 6.4, "#e9e7e1", "metal"); p.box(x + 0.04, x + 1.0, 5.4, 6.2, -5.41, -5.39, ("#7fb4e0", "#c4322c", "#f1efe9")[i])
-    for i in range(12):                                  # escultura de aros
-        a = math.tau * i / 12
-        p.box(4.6 + 0.8 * math.cos(a) - 0.06, 4.6 + 0.8 * math.cos(a) + 0.06, 1.5 + 1.2 * math.sin(a) - 0.33, 1.5 + 1.2 * math.sin(a) + 0.33, -3.6, -3.45, "#8a9a5c", "metal", False, math.degrees(math.atan2(1.2 * math.cos(a), -0.8 * math.sin(a))) - 90)
-    p.box(4.2, 5.0, 0, 0.3, -3.9, -3.2, PIEDRA, "piedra", True)
-    for s, t, ty in ((589.5, 16, "bush"), (586.5, 13.5, "bush"), (580, 13, "round"), (573, 13, "jacaranda"), (583, 12.6, "jacaranda"), (570, 16, "bush"), (577, 17.5, "bush")):
-        q.arbol(s, t, ty)
-
-
-def _torre(q: Centro) -> None:
-    """Galería La Torre: recova blanca de arcos, torre con techo de tejas, fuente y mesas en la esquina de Jujuy."""
-    bl, tj = "#f3f1ec", "#e5946f"
-    # ala de la avenida, dos plantas con arcos
-    w = 11.0
-    det = [e for i in range(4) for x in [1.4 + i * 2.7] for e in (P(x - 0.95, x + 0.95, 0.05, 2.0, "#2b3a36", "glass", 2), P(x - 0.8, x + 0.8, 3.9, 4.7, "#6f8a94", "glass", 2))]
-    k = q.lote("torre_ala", 617.6, 628.6, S, 12, 5.8, bl, det)
-    for i in range(4):
-        x = 1.4 + i * 2.7
-        for r, y, c in ((0.95, 2.0, "#2b3a36"), (0.8, 4.7, "#6f8a94")):
-            k.prof([(x + r * math.cos(math.pi * j / 8), y + r * 0.75 * math.sin(math.pi * j / 8)) for j in range(9)], 0.0, 0.045, c)
-    k.face([[-0.1, 2.8, 1.3], [w + 0.1, 2.8, 1.3], [w + 0.1, 3.5, 0], [-0.1, 3.5, 0]], tj, "roof_tiles"); k.face([[-0.2, 5.6, 0.8], [w + 0.2, 5.6, 0.8], [w + 0.2, 6.5, -2.4], [-0.2, 6.5, -2.4]], tj, "roof_tiles")
-    f = k.side((w, 0), (w, -12))                          # costado al patio
-    for i in range(3):
-        f.prof([(1.0 + i * 3.4, 0.05), (3.0 + i * 3.4, 0.05), (3.0 + i * 3.4, 2.0)] + [(2.0 + i * 3.4 + math.cos(math.pi * j / 8), 2.0 + 0.7 * math.sin(math.pi * j / 8)) for j in range(1, 8)] + [(1.0 + i * 3.4, 2.0)], 0, 0.05, "#2b3a36")
-    f.face([[0, 2.9, 1.2], [12, 2.9, 1.2], [12, 3.5, 0], [0, 3.5, 0]], tj, "roof_tiles")
-    # cuerpo del fondo con la galería alta y la torre
-    k = q.lote("torre_fondo", 606, 617.6, S + 9.5, 9, 5.4, bl, vid(11.6, "VPVV", 2.4, 0.3)); k.face([[-0.1, 2.7, 1.6], [11.7, 2.7, 1.6], [11.7, 3.4, 0], [-0.1, 3.4, 0]], tj, "roof_tiles"); k.face([[-0.2, 5.3, 0.6], [11.8, 5.3, 0.6], [11.8, 6.2, -3], [-0.2, 6.2, -3]], tj, "roof_tiles")
-    for x in (2.2, 5.0):
-        k.prof([(x - 0.9, 3.6), (x + 0.9, 3.6), (x + 0.9, 4.3)] + [(x + 0.9 * math.cos(math.pi * j / 8), 4.3 + 0.6 * math.sin(math.pi * j / 8)) for j in range(1, 8)] + [(x - 0.9, 4.3)], 0, 0.05, "#5a5048")
-    k.box(7.0, 11.4, 0, 8.6, -4.2, 0.4, bl, "plaster", True); hip(k, 6.5, 11.9, -4.7, 0.9, 5.6, 6.5, 1.0, tj); k.box(7.4, 11.0, 6.0, 9.2, -3.8, 0.0, bl, "plaster"); hip(k, 6.8, 11.6, -4.4, 0.6, 9.2, 10.7, 2.3, tj)
-    for g, ln in ((k.side((7.4, 0.0), (11.0, 0.0)), 3.6), (k.side((11.0, 0.0), (11.0, -3.8)), 3.8), (k.side((7.4, -3.8), (7.4, 0)), 3.8)):
-        m = ln / 2
-        g.prof([(m - 0.7, 7.0), (m + 0.7, 7.0), (m + 0.7, 7.9)] + [(m + 0.7 * math.cos(math.pi * j / 8), 7.9 + 0.55 * math.sin(math.pi * j / 8)) for j in range(1, 8)] + [(m - 0.7, 7.9)], 0, 0.05, "#4a453f")
-    k.cyl(9.2, 10.6, -1.9, 0.03, 1.1, NEGRO, "metal"); k.box(8.9, 9.6, 11.3, 11.6, -1.92, -1.88, NEGRO)
-    k.box(5.2, 8.0, 3.7, 4.95, 1.1, 1.3, "#1a1b1d"); k.calco(6.6, 4.32, 1.33, "cen_drug", 2.7, luz=0.8)
-    # fuente y mesas con sombrillas rosadas
-    k = q.eje(605, 617.6, S)[2]
-    k.cyl(2.6, 0, -3.6, 1.6, 0.5, "#e4dccb", "concrete"); k.cyl(2.6, 0.5, -3.6, 1.35, 0.02, "#7fa9b8", "water"); k.cyl(2.6, 0.5, -3.6, 0.18, 0.9, "#d9cfba", "concrete"); k.cyl(2.6, 1.4, -3.6, 0.75, 0.12, "#d9cfba", "concrete"); k.cyl(2.6, 1.5, -3.6, 0.1, 0.5, "#d9cfba", "concrete"); k.cyl(2.6, 2.0, -3.6, 0.35, 0.1, "#d9cfba", "concrete"); k.hit(1.2, 4.0, 0, 1.0, -5.0, -2.2)
-    for i, (x, z) in enumerate(((6.0, -1.6), (9.4, -1.8), (6.4, -5.0), (9.8, -5.4))):
-        mesa(k, x, z, 0, "#8c2f2a", "#6b2a26", "x"); sombrilla(k, x, z, ("#e8a8a4", "#d9c9b0")[i % 2], 0, 1.25)
-    k.luz(7, 2.8, -4, 10, "#ffdca8", 1.0, 0.0, 5.0)
-    for s, t in ((606.2, 8.6), (612, 8.9), (617.2, 9.0), (606.4, 15.5), (623, 8.9)):
-        q.arbol(s, t, "jacaranda")
+    paseo.municipalidad(q)
 
 
 def _c6(q: Centro) -> None:
-    _torre(q)
-    # bloque de dos plantas con ventanas oscuras
-    w = 16.4
-    det = [P(0, w, 3.6, 6.4, "#e0dfdb"), P(0, w, 4.0, 5.4, "#5f6f7a", "glass", 9), B(0, w, 5.4, 6.4, 0, 0.1, "#6b6e73")] + [B(x - 0.2, x + 0.2, 0, 6.4, 0, 0.3, "#eceae6", "plaster") for x in (0.2, 4.2, 8.2, 12.2, 16.2)]
-    for i, (c, y) in enumerate((("#5a2f7c", 3.4), ("#1f2023", 3.6), ("#1f2023", 3.6), ("#e08a2c", 3.6))):
-        a = 0.4 + i * 4.0
-        det += [B(a, a + 3.6, 2.6, y, 0, 0.35, c)] + glass(a + 0.1, a + 2.3, 0.3, 2.5, 2) + glass(a + 2.4, a + 3.5, 0.05, 2.5, 1)
-    k = q.lote("dosplantas6", 628.6, 645, S + 0.6, 12, 6.6, "#d9d8d4", det)
-    for i, c in enumerate(("#d94f8a", "#e9e6de", "#2b2c30", "#c9bda6")):
-        k.box(1.0 + i * 0.5, 1.35 + i * 0.5, 0.9, 1.6, 0.13, 0.16, c)
-    am = "#e8b820"
-    k = q.lote("amarillo6", 645, 649, S, 10, 3.6, am, [P(0.7, 1.7, 0.9, 1.9, "#8a6a2c", "slats")]); k.box(1.2, 4.2, 2.4, 5.0, -0.2, 0.15, "#1d1e21")
-    k = q.eje(649, 660, S)[2]                            # playa: x 0..4.6 oficina, 4.6..11 acceso
-    k.box(0, 4.6, 0, 0.9, -5, 0, am, "plaster", True); k.box(0.1, 4.5, 0.9, 2.5, -4.9, -0.1, "#3a3c40", "glass", True); bars(k, 0.1, 4.5, 0.9, 2.5, -0.05, am, 0.3, 0.05); k.box(-0.1, 4.7, 2.5, 2.65, -5.1, 0.6, "#d9d6cc", "metal"); k.box(0.2, 3.6, 2.65, 3.15, 0.0, 0.15, "#f3ecb8"); k.calco(1.9, 2.9, 0.17, "cen_playa", 3.3, luz=0.4)
-    k.box(5.0, 10.8, 2.5, 2.62, -18, -8, "#a9aeb0", "corrugated")
-    for x in (5.1, 10.7):
-        for z in (-8.2, -17.8):
-            k.box(x - 0.06, x + 0.06, 0, 2.5, z - 0.06, z + 0.06, "#8d9297", "metal", True)
+    paseo.paseo(q); paseo.locales(q)
+    # Playa del Centro: a la derecha el local amarillo con el cartel publicitario, en el medio la entrada y a la izquierda la garita
+    am = "#ecb02a"
+    k = q.lote("amarillo6", 645, 649, S, 10, 4.0, am, [P(1.0, 2.1, 1.3, 2.1, "#8a6a2c", "slats"), P(2.8, 3.8, 0.05, 2.3, "#7a5138", "door"), B(0, 4, 3.85, 4.05, 0, 0.15, "#d99a1e", "plaster")]); f = k.side((0, -10), (0, 0)); f.box(6.4, 7.6, 0.05, 2.2, 0, 0.05, "#7a5138", "door"); f.box(0, 10, 3.85, 4.05, 0, 0.1, "#d99a1e", "plaster")
+    k.box(1.0, 4.1, 3.3, 6.0, 0.2, 0.4, "#3a3235"); k.calco(3.0, 4.6, 0.43, "cen_disponible", 1.7)
+    k = q.eje(649, 660, S)[2]                            # x 0..4.8 garita, 4.8..11 acceso
+    k.box(0, 4.8, 0, 0.95, -0.25, 0, am, "plaster", True); k.box(4.55, 4.8, 0, 0.95, -4.4, 0, am, "plaster", True); bars(k, 0.1, 4.7, 0.95, 2.45, -0.12, "#26272b", 0.2, 0.035); k.hit(0, 4.8, 0.9, 2.45, -0.2, -0.05); k.box(0, 4.8, 2.42, 2.5, -0.16, -0.08, "#26272b", "metal")
+    k.box(0.5, 4.3, 0, 2.6, -4.4, -1.6, "#e9c46a", "slats", True); k.box(1.6, 3.0, 1.1, 2.0, -1.6, -1.55, "#4a5a60", "glass"); k.box(0.2, 4.6, 2.6, 2.75, -4.7, -0.9, "#a9aeb0", "corrugated")
+    k.box(0.4, 4.6, 2.62, 3.44, -0.1, 0.05, "#f1c327"); k.calco(2.5, 3.03, 0.07, "cen_playa", 4.2, luz=0.5); k.box(4.85, 5.0, 0, 2.4, -0.2, 0.1, "#5a4636", "slats", True)
+    for x in (0.9, 4.1):
+        k.box(x - 0.03, x + 0.03, 2.4, 2.7, -0.14, -0.08, "#26272b", "metal")
+    k.box(5.0, 10.8, 2.6, 2.72, -18, -7, "#a9aeb0", "corrugated"); k.luz(8, 2.4, -10, 10, "#ffe9c8", 0.8, 0.0, 3.5)
+    for x in (5.2, 10.6):
+        for z in (-7.2, -12.5, -17.8):
+            k.box(x - 0.06, x + 0.06, 0, 2.6, z - 0.06, z + 0.06, am, "metal", True)
     # Import.cba: planta baja vidriada, balcón de balaustres y planta alta blanca
     w = 13.4
     k = q.lote("import", 660, 673.4, S + 5.2, 12, 3.9, "#f1f1ef", vid(w, "VVPVV", 2.6, 0.2, WHITE) + [B(0, w, 2.7, 4.2, 0, 0.5, "#f4f5f6"), C(6.7, 3.4, "cen_import", 10.4, 0.53), C(0.75, 1.5, "cen_import_v", 0.85, 0.14), C(3.0, 1.5, "cen_import_v3", 0.36, 0.14), C(12.6, 1.5, "cen_import_v2", 0.85, 0.14)])
@@ -337,14 +286,25 @@ def _c6(q: Centro) -> None:
     for x in (2.0, 5.2, 8.0):
         k.box(x, x + 1.3, 4.3, 5.9, -2.2, -2.15, "#8a5b3c", "door")
     k.cyl(3, 6.6, -6, 0.55, 1.2, "#efe9da"); k.cyl(8, 6.6, -8, 0.55, 1.2, "#d9c6b4"); k.box(12.2, 14.2, 0, 0.7, 1.4, 4.4, WHITE, "plaster", True); k.ball(13.2, 0.9, 2.9, 0.7, "#8aa05a", "grass"); k.box(-0.6, 1.0, 0, 0.7, 1.4, 4.0, WHITE, "plaster", True); k.ball(0.2, 0.9, 2.7, 0.6, "#8aa05a", "grass")
-    # Seguridad Ciudadana: gran losa sobre columnas, oficinas con franja amarilla
+    # Seguridad Ciudadana (vieja estación de servicio): losa grande sobre columnas oscuras, nave a la derecha y otra losa baja hacia la esquina
+    gc, bl = "#55514f", "#ecebe6"
     k = q.eje(674.4, 691.6, S)[2]
-    k.box(0.2, 17.0, 4.4, 5.9, -15.5, 0.2, "#e4e2dc", "plaster"); k.box(0.1, 17.1, 4.4, 5.9, 0.2, 0.3, "#f1f3f4"); k.box(0.1, 3.6, 4.4, 5.9, 0.3, 0.34, "#3f93d2"); k.calco(1.95, 5.15, 0.36, "cen_103", 3.9, 1.2, 0.5); k.calco(9.8, 5.15, 0.33, "cen_seguridad", 9.6, luz=0.5)
-    r = k.side((0.2, -15.5), (0.2, 0.2)); r.box(0, 15.7, 4.4, 5.9, 0, 0.08, "#f1f3f4"); r.calco(13.4, 5.15, 0.1, "cen_103", 3.9, 1.2, 0.5); r.calco(6.0, 5.15, 0.1, "cen_seguridad", 9.4, luz=0.5)
-    for x in (1.6, 8.6, 15.6):
-        for z in (-1.4, -8.0):
-            k.box(x - 0.3, x + 0.3, 0, 4.4, z - 0.3, z + 0.3, "#cfccc4", "concrete", True)
-    k = q.lote("monitoreo", 675, 691, S + 9, 6.4, 4.4, "#6b5a50", [B(0, 16, 2.7, 3.2, 0, 0.2, "#e8b820")] + vid(16, "VVPVVV", 2.6, 0.8, "#e8b820")); k.box(3, 5, 0.42, 0.5, 0.5, 0.95, "#8d9297", "metal", True); k.luz(8, 3.8, 4, 13, "#eef2ff", 0.9, 0.0, 4.5)
+    k.box(5.0, 17.0, 4.6, 4.8, -13.5, 0.4, "#dddad2", "plaster"); k.box(4.9, 17.1, 4.7, 6.2, 0.4, 0.5, "#f1f3f4"); k.box(4.9, 5.0, 4.7, 6.2, -13.5, 0.5, "#f1f3f4"); k.box(17.0, 17.1, 4.7, 6.2, -13.5, 0.5, "#f1f3f4"); k.box(5.0, 17.0, 6.0, 6.1, -13.5, 0.4, "#b9b4a8", "concrete")
+    k.box(4.9, 6.9, 4.7, 6.2, 0.5, 0.53, "#3f93d2"); k.calco(5.95, 5.45, 0.55, "cen_103", 2.0, luz=0.5); k.calco(12.0, 5.45, 0.52, "cen_seguridad", 10.0, luz=0.5)
+    for g in (k.side((4.88, -13.5), (4.88, 0.5)), k.side((17.12, 0.5), (17.12, -13.5))):
+        g.calco(1.2, 5.45, 0.03, "cen_103", 2.2, luz=0.5); g.calco(7.8, 5.45, 0.02, "cen_seguridad", 10.4, luz=0.5)
+    for x, z in ((6.4, -1.2), (10.4, -1.2), (6.4, -6.0), (10.4, -6.0)):
+        k.box(x - 0.22, x + 0.22, 0, 4.6, z - 0.35, z + 0.35, gc, "plaster", True)
+    k.box(13.4, 13.9, 0, 4.7, -0.4, 0.3, bl, "plaster", True); k.box(16.6, 17.1, 0, 4.7, -0.4, 0.3, bl, "plaster", True); k.box(13.4, 17.1, 4.1, 4.7, -0.4, 0.3, bl, "plaster"); k.box(13.4, 17.1, 0, 4.6, -8.8, -8.4, "#2f2d2c", "plaster", True); k.box(16.8, 17.1, 0, 4.6, -8.4, -0.4, "#6b6763", "plaster", True); k.box(13.4, 13.6, 2.8, 4.6, -8.4, -0.4, "#3a3735", "plaster")
+    k.box(12.0, 13.2, 0, 1.3, 1.2, 1.5, bl, "plaster", True); k.box(13.2, 17.0, 0, 0.6, 1.2, 1.4, bl, "plaster", True); k.box(13.2, 17.0, 0, 0.5, 0.4, 1.2, "#6d8d4b", "grass", True)
+    k.box(0.2, 4.4, 3.5, 4.2, -9.0, -0.4, "#d9d6cd", "plaster"); k.box(0.1, 4.5, 3.6, 4.2, -9.1, -0.3, "#a0645a", "plaster")
+    for z in (-1.6, -7.4):
+        k.box(2.1, 2.5, 0, 3.5, z - 0.2, z + 0.2, gc, "plaster", True)
+    for x in (7.2, 9.0):
+        k.box(x, x + 1.4, 0.42, 0.5, -1.4, -1.0, "#8d8a84", "concrete", True)
+    k = q.lote("monitoreo", 678.2, 687.6, S + 9.5, 5.5, 4.5, "#5f5c5a", vid(9.4, "VVPVV", 2.7, 0.5, "#8d9297") + [B(0, 9.4, 2.8, 3.5, 0, 0.35, "#e3b53a"), C(4.7, 3.15, "cen_com", 9.0, 0.38), P(0, 9.4, 3.5, 4.5, "#7f8f9a", "glass", 7)])
+    q.lote("cochera103", 687.6, 691.4, S + 10, 5, 3.4, "#4f7a4c", [B(0, 3.8, 3.2, 3.45, 0, 0.1, "#3f6440")]); q.eje(674.4, 691.6, S)[2].luz(8.5, 4.3, -4, 14, "#eef2ff", 0.9, 0.0, 5.0)
+    k = q.eje(674.4, 691.6, S)[2]; k.cyl(12.6, 0, 2.4, 0.03, 2.2, "#8d9297", "metal"); k.box(12.3, 12.9, 1.7, 2.5, 2.43, 2.46, WHITE); k.box(12.38, 12.82, 2.0, 2.44, 2.46, 2.47, "#c8322c"); k.box(12.46, 12.74, 2.08, 2.36, 2.47, 2.48, "#2a5fa8")
 
 
 def armar(q: Centro) -> None:

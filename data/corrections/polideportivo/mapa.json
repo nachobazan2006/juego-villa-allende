@@ -1,0 +1,25 @@
+{
+  "_doc": "Lugares con nombre en el mapa del juego: nombre, x, z (metros de la zona), tipo (deporte, comida, compras, nafta, servicio).",
+  "lugares": [
+    ["Polideportivo", 0, 0, "deporte"],
+    ["Estación Villa Anita", -36, 45, "comida"],
+    ["Betos", 0, 104, "comida"],
+    ["Papanato", 38, -94, "comida"],
+    ["Hoppiness", 46, -72, "comida"],
+    ["Shell", -78, -253, "nafta"],
+    ["Colegio San José", -497, 86, "servicio"],
+    ["Hospital Josefina Prieur", -510, 717, "servicio"],
+    ["La Veleta", -166, 718, "comida"],
+    ["Cordiez", -100, 714, "compras"],
+    ["Municipalidad", 33, 828, "servicio"],
+    ["Bomberos", 167, 640, "servicio"],
+    ["Comisaría", 228, 1109, "servicio"],
+    ["ACA", 489, 1153, "nafta"],
+    ["YPF", 535, 1097, "nafta"],
+    ["Axion", 546, 1157, "nafta"],
+    ["LTO", 463, 1178, "compras"],
+    ["Disco", 629, 1251, "compras"],
+    ["Vidón Bar", 995, 1176, "comida"],
+    ["Villa Allende Shopping", 1560, 1200, "compras"]
+  ]
+}

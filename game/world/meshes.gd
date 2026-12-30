@@ -559,6 +559,7 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		_trunk(tb, k[0], k[1], k[2])
 		_crown(tb, tc, Vector3(0, k[3], 0), k[4], Vector3(0, k[5], 0), k[6], k[7], k[8], k[9])
 		out[ty] = tb.to_mesh(tc)
+	out["crespon"] = out["jacaranda"]
 	out["ramificado"] = _branchy()
 	out["tipa"] = out["ramificado"]
 	out["sauce"] = out["round"]

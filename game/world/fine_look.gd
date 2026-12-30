@@ -384,6 +384,8 @@ static func replace_trees(out: Dictionary) -> void:
 	out["eucalipto"] = _tree(26, 0.56, 6.2, Vector3(0, 13.2, 0), Vector3(6.4, 5.4, 6.4), 17, 11, Color(0.9, 0.97, 0.84), "leaf_clump", Color(0.97, 0.93, 0.86), "concrete", 0.55)
 	out["sauce"] = _tree(27, 0.3, 2.2, Vector3(0, 4.4, 0), Vector3(3.6, 3.3, 3.6), 11, 12, Color(1.04, 1.12, 0.78), "leaf_clump", Color(0.8, 0.76, 0.7))
 	out["cedro"] = _tree(28, 0.42, 3.4, Vector3(0, 9.4, 0), Vector3(4.6, 6.8, 4.6), 16, 11, Color(0.62, 0.76, 0.66), "leaf_clump", Color(0.7, 0.62, 0.56))
+	# crespón: arbolito de vereda de tronco claro y flor rosada
+	out["crespon"] = _tree(29, 0.09, 1.5, Vector3(0, 3.0, 0), Vector3(1.4, 1.2, 1.4), 6, 6, Color(1.25, 0.72, 0.85), "blossom_clump", Color(0.95, 0.88, 0.8))
 	out["bush"] = _bush()
 
 

@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## Personaje a pie: caminar, correr, saltar y pegar (combinación de piñas). Movimiento relativo a la cámara.
 
 signal hit_landed(target: Node3D)
+signal swung                  ## tiró una piña
 
 const PLAYER_LAYER := 2
 const COMBO := [
@@ -31,6 +32,7 @@ var _queued := false
 var _already: Array[Node3D] = []
 var _attack_dir := Vector3.FORWARD
 var _guard_t := 0.0
+var _down_t := 0.0         ## tirado en el piso (se cayó de la moto)
 ## Sólo para capturas de control: --pose=<m/s> anima el cuerpo a esa velocidad sin moverlo.
 var _pose_speed := -1.0
 
@@ -58,11 +60,11 @@ func _ready() -> void:
 
 
 func _walk_mask() -> int:
-	return CellBuilder.WORLD_LAYER | Car.CAR_LAYER | Melee.NPC_LAYER
+	return CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | Car.CAR_LAYER | Melee.NPC_LAYER
 
 
 func can_act() -> bool:
-	return controls_enabled and not health.is_dead()
+	return controls_enabled and not health.is_dead() and _down_t <= 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -100,6 +102,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if was_airborne and is_on_floor() and fall_speed > SAFE_FALL_SPEED:
 		take_hit(Hit.make((fall_speed - SAFE_FALL_SPEED) * FALL_DAMAGE, Vector3.ZERO, 0.0, null))
+	if _down_t > 0.0:
+		_down_t -= delta
+		_visual.down = _down_t > HumanFall.RISE_S or health.is_dead()
 	_guard_t = maxf(0.0, _guard_t - delta)
 	_visual.guard = _guard_t > 0.0
 	var hs := Vector2(velocity.x, velocity.z).length() if _pose_speed < 0.0 else _pose_speed
@@ -115,7 +120,10 @@ func _update_attack(delta: float) -> void:
 		return
 	_attack_t += delta
 	if _attack_t >= _attack.windup and _attack_t < _attack.windup + _attack.active + delta:
-		for t in Melee.targets(self, _attack_dir, _attack, Melee.NPC_LAYER, _already):
+		var hits := Melee.targets(self, _attack_dir, _attack, Melee.NPC_LAYER, _already)
+		if hits.is_empty() and _already.is_empty():      # la gente primero; si no hay, el vehículo
+			hits = Melee.targets(self, _attack_dir, _attack, Car.CAR_LAYER, _already)
+		for t in hits:
 			_already.append(t)
 			t.call("take_hit", Hit.make(_attack.damage, _attack_dir, _attack.knockback, self, _attack.heavy))
 			hit_landed.emit(t)
@@ -135,7 +143,10 @@ func _start_attack(i: int) -> void:
 	# Pega hacia donde mira la cámara, corrigiendo hacia un blanco cercano.
 	var fallback := rig.flat_basis() * Vector3.FORWARD if rig else facing
 	_attack_dir = Melee.aim(self, fallback, Melee.NPC_LAYER)
+	if _attack_dir == fallback:
+		_attack_dir = Melee.aim(self, fallback, Car.CAR_LAYER, 1.7)
 	_visual.punch(_attack)
+	swung.emit()
 
 
 func take_hit(hit: Hit) -> void:
@@ -156,8 +167,27 @@ func respawn(pos: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	_guard_t = 0.0
-	_visual.down = false
+	_visual.stand()
+	_down_t = 0.0
 	health.revive()
+
+
+## Se cae con ese envión y tarda en levantarse.
+func tumble(v: Vector3, seconds: float) -> void:
+	velocity = v
+	_down_t = seconds
+	_attack = null
+	_visual.down = true
+
+
+func body() -> Human:
+	return _visual
+
+
+## Lo mueve una animación (Carjack): sin controles ni choques, pero a la vista.
+func set_held(on: bool) -> void:
+	set_active(not on)
+	visible = true
 
 
 func set_active(on: bool) -> void:

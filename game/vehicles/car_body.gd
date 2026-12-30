@@ -61,6 +61,8 @@ class Part:
 
 ## {"parked": malla completa con ruedas, "body": sin ruedas, "wheel": rueda, "heads"/"tails": ópticas}
 static func get_meshes(def: CarDef) -> Dictionary:
+	if def.bike:
+		return MotoBody.get_meshes(def)
 	if not _cache.has(def):
 		_cache[def] = _build(def)
 	return _cache[def]
@@ -98,12 +100,65 @@ static func to_mesh(parts: Array[Part]) -> ArrayMesh:
 
 
 static func wheel_spots(def: CarDef) -> Array[Vector3]:
+	if def.bike:
+		return [Vector3(0, def.wheel_r, def.axle_front * def.size.z), Vector3(0, def.wheel_r, def.axle_rear * def.size.z)]
 	var x := def.size.x * 0.5 - 0.13
 	var out: Array[Vector3] = []
 	for z: float in [def.axle_front * def.size.z, def.axle_rear * def.size.z]:
 		for sx: float in [-1.0, 1.0]:
 			out.append(Vector3(sx * x, def.wheel_r, z))
 	return out
+
+
+## Posición a lo largo (m) de la bisagra y del cierre de la puerta delantera.
+static func door_span(d: CarDef) -> Vector2:
+	var t0 := d.cowl + 0.035
+	var t1 := 0.05 if d.cargo else minf(d.roof_rear + 0.045, d.axle_rear - 0.055)
+	return Vector2(t0, t1 if (d.windows < 2 or d.open_bed) else (t0 + t1) * 0.5) * d.size.z
+
+
+## Puerta del conductor para la animación del robo: {"door": hoja con origen en la bisagra, "hole": hueco oscuro}.
+static func door_meshes(d: CarDef) -> Dictionary:
+	var paint := Part.new()
+	var trim := Part.new()
+	var glass := Part.new()
+	var hole := Part.new()
+	var span := door_span(d)
+	var out := Vector3.LEFT
+	var hinge := Vector3(-d.size.x * 0.5, 0, span.x)
+	const N := 5
+	for i in N:
+		var a := _section(d, lerpf(span.x, span.y, float(i) / N) / d.size.z)
+		var b := _section(d, lerpf(span.x, span.y, float(i + 1) / N) / d.size.z)
+		for j in 4:
+			var q: Array[Vector3] = [a[j], b[j], b[j + 1], a[j + 1]]
+			for k in 4:
+				q[k] = Vector3(-q[k].x - 0.028, q[k].y, q[k].z)
+			paint.quad(q[0] - hinge, q[1] - hinge, q[2] - hinge, q[3] - hinge, out, Color.WHITE)
+			var x := Vector3(0.05, 0, 0)
+			trim.quad(q[0] - hinge + x, q[1] - hinge + x, q[2] - hinge + x, q[3] - hinge + x, -out, Color(0.2, 0.2, 0.21))
+			x.x = 0.012
+			hole.quad(q[0] + x, q[1] + x, q[2] + x, q[3] + x, out, Color(0.02, 0.02, 0.025))
+	# vidrio: sigue la caída del parabrisas
+	var by := d.belt_h - 0.06
+	var ry := d.size.y - 0.1
+	var xb := -d.size.x * 0.45 - 0.035
+	var xt := -d.size.x * (0.405 if d.cargo or d.spare else 0.365) - 0.045
+	var w: Array[Vector3] = [Vector3(xb, by, span.x), Vector3(xb, by, span.y), Vector3(xt, ry, span.y), Vector3(xt, ry, clampf(d.roof_front * d.size.z + 0.05, span.x, span.y - 0.15))]
+	hole.quad(w[0], w[1], w[2], w[3], out, Color(0.02, 0.02, 0.025))
+	for k in 4:
+		w[k] += Vector3(-0.012, 0, 0) - hinge
+	var mid := (w[0] + w[1] + w[2] + w[3]) * 0.25
+	for s: float in [-1.0, 1.0]:
+		var o := Vector3(s * 0.006, 0, 0)
+		for k in 4:
+			var e := w[(k + 1) % 4]
+			trim.quad(w[k] + o, e + o, e.lerp(mid, 0.13) + o, w[k].lerp(mid, 0.13) + o, Vector3(s, 0, 0), DARK)
+		glass.quad(w[0].lerp(mid, 0.13) + o, w[1].lerp(mid, 0.13) + o, w[2].lerp(mid, 0.13) + o, w[3].lerp(mid, 0.13) + o, Vector3(s, 0, 0), Color(0.2, 0.28, 0.34))
+	var hm := ArrayMesh.new()
+	hm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, hole.arrays())
+	hm.surface_set_material(0, materials()[1])
+	return {"door": to_mesh([paint, trim, glass]), "hole": hm, "hinge": hinge}
 
 
 static func _build(d: CarDef) -> Dictionary:

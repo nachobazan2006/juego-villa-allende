@@ -1,7 +1,7 @@
 extends Node3D
 ## Escena principal: arma el mundo según config/game.json y la línea de comando.
 ## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, clic izquierdo o F pegar, E subir/bajar del auto, R otra canción, Q radio,
-## T adelantar una hora, Esc liberar/capturar mouse, F3 métricas.
+## H bocina, M mapa, T adelantar una hora, Esc liberar/capturar mouse, F3 métricas.
 
 const KO_WAIT_S := 4.0
 const ENTER_M := 1.8   ## distancia a la carrocería para poder subirse
@@ -17,10 +17,12 @@ var hud: Hud
 var recorder: BenchRecorder
 var autopilot: Autopilot
 var driving := false
+var jack: Carjack             ## robo en curso
 var sparring: Sparring
 var people: Pedestrians
 var traffic: Traffic
 var radio: CarRadio
+var sounds: Sounds
 var day: DayNight
 var _spawn_pos := Vector3.ZERO
 var _ko_t := 0.0
@@ -125,6 +127,8 @@ func _ready() -> void:
 
 	hud = Hud.new()
 	add_child(hud)
+	if zone:
+		hud.add_map(zone, missions)
 	hud.clock_label.text = day.clock()
 	day.minute_changed.connect(func(t: String) -> void: hud.clock_label.text = t)
 	if not cfg.bench and not _overview:
@@ -152,7 +156,17 @@ func _ready() -> void:
 		if sparring:
 			traffic.others.append(sparring)
 		add_child(traffic)
+		if not zone.signals.is_empty():
+			traffic.lights = TrafficLights.new()
+			traffic.lights.name = "Semaforos"
+			add_child(traffic.lights)
+			traffic.lights.setup(zone.signals, zone.traffic)
 		traffic.setup(zone.traffic, player.position, people, player)
+	if not cfg.bench and not _overview:
+		sounds = Sounds.new()
+		sounds.name = "Sonidos"
+		add_child(sounds)
+		sounds.setup(player, day, traffic, missions)
 	player.hit_landed.connect(func(t: Node3D) -> void:
 		if people:
 			people.alarm(t.global_position)
@@ -194,7 +208,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "attack": [KEY_F], "radio_next": [KEY_R], "radio_toggle": [KEY_Q],
-		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T],
+		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T], "horn": [KEY_H], "map": [KEY_M],
 	}
 	if not InputMap.has_action("attack"):
 		InputMap.add_action("attack")
@@ -376,7 +390,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle_car() -> void:
-	if player.health.is_dead():
+	if player.health.is_dead() or jack or not player.can_act() and not driving:
 		return
 	if not driving:
 		var near := _near_car()
@@ -384,10 +398,30 @@ func _toggle_car() -> void:
 			car = near
 			if traffic:
 				traffic.keep = car
-				traffic.evict(car, player)
-			_set_driving(true)
+			if traffic and car.ai:
+				_start_jack()
+			else:
+				_set_driving(true)
 	elif absf(car.speed) < 4.0:
 		_set_driving(false)
+
+
+## Saca al conductor a la fuerza y recién después se sube.
+func _start_jack() -> void:
+	var target := car
+	var who := traffic.evict(target, player)
+	jack = Carjack.new()
+	add_child(jack)
+	jack.start(target, player, who)
+	if sounds:
+		jack.opened.connect(func() -> void: sounds.play("puerta", target.global_position + Vector3.UP, -3.0))
+		jack.thrown.connect(func(n: Node3D) -> void: sounds.play("golpe", n.global_position, -3.0, 0.75))
+	jack.done.connect(func() -> void:
+		jack = null
+		if is_instance_valid(target):
+			_set_driving(true)
+		if people:
+			people.alarm(player.global_position))
 
 
 ## Auto más cercano al alcance de la mano (null si no hay).
@@ -412,7 +446,7 @@ func _exit_spot() -> Vector3:
 	cap.height = 1.7
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = cap
-	q.collision_mask = CellBuilder.WORLD_LAYER | Car.CAR_LAYER
+	q.collision_mask = CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | Car.CAR_LAYER
 	for o: Vector3 in [Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(-hw, 0, hl * 0.6), Vector3(hw, 0, hl * 0.6), Vector3(0, 0, hl), Vector3(0, 0, -hl)]:
 		var p := car.global_transform * o + Vector3.UP * 0.1
 		q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.95)
@@ -423,7 +457,12 @@ func _exit_spot() -> Vector3:
 
 func _on_crash(impact: float) -> void:
 	# el cinturón aguanta los toques; un choque fuerte lastima
-	if driving and impact > 11.0:
+	if driving and car.def.bike and impact > 7.0:
+		var v := car.velocity * 0.4 - car.global_basis.z * impact * 0.25
+		_set_driving(false)
+		player.tumble(v + Vector3.UP * 1.5, 3.0)
+		player.take_hit(Hit.make((impact - 5.0) * 4.0, Vector3.ZERO, 0.0, null))
+	elif driving and impact > 11.0:
 		player.take_hit(Hit.make((impact - 11.0) * 3.0, Vector3.ZERO, 0.0, null))
 
 
@@ -438,6 +477,9 @@ func _on_ran_over(t: Node3D) -> void:
 func _set_driving(on: bool) -> void:
 	driving = on
 	car.set_driven(on)
+	car.set_rider(player.body().model if on else "")
+	if sounds:
+		sounds.set_car(car if on else null)
 	if radio:
 		radio.set_on(on, car)
 		if not on:
@@ -447,7 +489,7 @@ func _set_driving(on: bool) -> void:
 			car.crashed.connect(_on_crash)
 			car.ran_over.connect(_on_ran_over)
 		player.set_active(false)
-		rig.set_target(car, 7.5, 1.8)
+		rig.set_target(car, 5.2 if car.def.bike else 7.5, 1.6 if car.def.bike else 1.8)
 		rig.auto_follow = true
 	else:
 		player.global_position = _exit_spot()
@@ -510,6 +552,9 @@ func _process(delta: float) -> void:
 	_backdrop.follow(rig.camera.global_position)
 	day.focus = pos
 	missions.tick(delta, pos, driving)
+	if hud.map:
+		hud.map.parked = Vector2(car.global_position.x, car.global_position.z) if not driving else Vector2.INF
+		hud.map.follow(body, rig.yaw, absf(car.speed) if driving else 0.0, delta)
 	hud.mission_label.text = missions.hud_text(pos, rig.yaw)
 	if _last_pos != Vector3.INF:
 		var step := Vector2(pos.x - _last_pos.x, pos.z - _last_pos.z).length()
@@ -530,12 +575,12 @@ func _process(delta: float) -> void:
 		hud.distance_label.text = "Recorrido: %s" % (("%.0f m" % _distance_m) if _distance_m < 1000.0 else ("%.2f km" % (_distance_m / 1000.0)))
 	if driving:
 		var state := " · Motor fundido: buscate otro" if car.is_wrecked() else ""
-		hud.status_label.text = "%s%s\nE: bajar · WASD: manejar · Espacio: freno de mano%s · Esc: mouse · F3: métricas" % [
+		hud.status_label.text = "%s%s\nE: bajar · Espacio: freno de mano · H: bocina · M: mapa%s" % [
 			car.display_name, state, " · R: otra canción · Q: radio" if radio and radio.has_songs() else ""]
 	else:
-		var nc := _near_car()
-		var near := " · E: subir (%s)" % nc.display_name if nc else ""
-		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Clic/F: pegar · T: +1 hora · Esc: mouse · F3: métricas" % near
+		var nc := _near_car() if jack == null else null
+		var near := (" · E: bajar al conductor (%s)" if nc.ai else " · E: subir (%s)") % nc.display_name if nc else ""
+		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Clic/F: pegar · M: mapa · T: +1 hora" % near
 	if hud.stats_label.visible:
 		hud.stats_label.text = "FPS %d · %.1f ms\nDraw calls %d · Prim %d\nCeldas %d (+%d) · Mem %.0f MB · Video %.0f MB\nPos %.0f, %.0f" % [
 			Engine.get_frames_per_second(), delta * 1000.0,

@@ -88,7 +88,7 @@ func _run() -> void:
 	_check(s.call("is_down"), "el gancho lo tumba")
 	await _ticks(35)
 	await _shot("5_tumbado")
-	await _ticks(130)
+	await _ticks(170)
 	_check(not s.call("is_down"), "se levanta")
 
 	# K.O. y recuperación.

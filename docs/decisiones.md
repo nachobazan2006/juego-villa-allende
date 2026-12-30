@@ -244,3 +244,39 @@ El recorrido ahora puede crecer hacia el oeste (celdas con índice negativo). Pa
 ## 72. La Veleta desde el GLB del usuario
 
 El local entero (fachada, terraza e interior) es `maqueta/La-Veleta.glb`; `tools/osm/modelo.py` lo pone en el lote, guarda sólo las caras visibles y arma los choques. Sirve para otros locales en GLB con el frente hacia +Z. Cambios sobre el modelo: los nombres del frente van con los logos dibujados (decisión 65), los vidrios quedan invisibles pero chocan, y los colores se aclaran. El modelo no tiene puerta al estacionamiento, así que esa entrada se sacó.
+
+## 73. Semáforos, sonidos y mapa en pantalla
+
+- **Semáforos:** funcionan los tres cruces de la Goycoechea (`game/vehicles/traffic_lights.gd`, posiciones en `zone.json`): verde 15 s para la avenida y 10 s para la calle, amarillo 3 s, todo rojo 1,5 s, desfasados para ir en onda. El tráfico los respeta; el jugador hace lo que quiere. Tiempos inventados.
+- **Sonidos:** los 16 `.wav` de `game/audio/` los genera `tools/audio/make_sounds.py` (sin grabaciones ajenas) y los maneja `Sounds`: motor, frenada, bocina (H), choque, piñas, pasos, puerta, misiones, pájaros de día y grillos de noche.
+- **Mapa:** radar abajo a la izquierda y mapa grande con M (rueda = zoom, arrastrar = mover; pausa el juego). El plano `mapa.dat` sale de `tools/osm/mapa.py`, un píxel por metro; los lugares con nombre están en `data/corrections/polideportivo/mapa.json`.
+
+## 74. Correcciones de la Goycoechea entre Sargento Cabral y Maipú
+
+Con el PDF del usuario (16 páginas), en `tools/osm/obras_centro_paseo.py` y `obras_centro_sur.py`: Bar Oviedo y Life Music, Grido, El Almacén Natural, Municipalidad, Paseo La Villa, Playa del Centro y Seguridad Ciudadana. Los dos espacios peatonales pedidos se caminan: el pasaje entre la galería de ladrillo y Pago Fácil, que lleva al patio, y el del Paseo La Villa entre sus dos frentes.
+**Inventado a pedido:** los cuatro locales entre el Paseo y la playa (Celu Sierra, La Espiga, Punto y Coma, Calma); no hay foto ni se encontró dato público. Medidas estimadas; Seguridad Ciudadana quedó más angosta que la real. Árbol nuevo: `crespon` (flor rosada).
+
+## 75. Motos, piñas a vehículos y robo con animación (30/12/2026)
+
+- **Motos:** un `Car` con `CarDef.bike`, sin clase propia; las dibuja `MotoBody` (110 con escudo y 250). El conductor es un `Human` en pose fija, armada una sola vez para que no cueste por cuadro. Son el 20 % del tránsito y ocupan uno de cada ocho lugares de estacionamiento, de a dos. Un choque de más de 7 m/s tira al jugador (6 m/s al resto).
+- **Piñas a vehículos:** `Car.take_hit()` con el 35 % del daño y una abolladura chica. La gente tiene prioridad: el auto recibe sólo si el golpe no alcanza a nadie. El conductor toca bocina y se va; parado, a veces se baja a pelear. Un golpe fuerte tira al de la moto.
+- **Robo:** `Carjack` mueve al jugador y al conductor por código (ir a la puerta, abrir, sacar, subir; entre 1,5 y 3 s). La puerta es una hoja suelta que aparece sólo durante la animación, porque la carrocería es una sola malla. Los vehículos vacíos se abordan al instante, como antes.
+- **Caídas:** posturas clave en `game/player/human_fall.gd`; `Human` apoya en el piso el tronco o las piernas en cada cuadro y corrige manos y pies. Nadie se mueve hasta terminar de pararse. `Human.LIFT` compensa los modelos cuya suela no quedaba en el piso (El Gigante, Marlon y un vecino).
+- Chequeo: `game/bench/robo_check.gd`. Rendimiento sin medir.
+
+## 76. Choque en árboles, tapias y paredes sueltas (30/12/2026)
+
+- **Troncos, palmeras, faroles y tachos:** un cilindro fino por especie (`CellBuilder.TRUNKS`) en una capa aparte (`TRUNK_LAYER`), que frena a personas y autos pero no a la cámara. Las copas, matas, plantas y arbustos se atraviesan.
+- **Tapias y rejas** entre casas: chocan siempre.
+- **Paredes dibujadas sin choque:** cada pieza parada a la altura de la cintura se anota con `maybe_solid` y, al terminar la celda, `_settle` le pone una caja sólo si ahí no había otra. Así lo nuevo sale sólido sin marcarlo a mano; un hueco se deja no dibujando nada. Las escaleras quedan macizas por debajo (`fill_ramp`).
+
+## 77. Río de Janeiro entre el Poli y la rotonda (30/12/2026)
+
+Lo empezó Codex y se terminó acá. Fuente: 24 capturas del usuario, sólo como referencia visual. Generador: `tools/osm/obras_rio_corredor.py`; carteles: `tools/textures/carteles_rio.py`.
+
+- **Con foto:** Zoom (869), paseo de Mapfre a Wöllen (1025 a 1047), Copello (1008), Eyro, Pet One (1070) y Text Text, Bonafide con terraza (1107), Agofa, Numen y Consultorios Médicos. Conde y Cremolatti ya estaban.
+- **Simulado, para reemplazar cuando haya fotos:** las casas (`casas()`), los taludes de tierra y su arbolado (`banquinas()`) y todo el tramo desde el 786 hasta el Poli.
+- **Estimado:** alturas, anchos, plataformas y desniveles. La calzada sigue plana; el relieve está en terrazas, taludes y banquinas. Constanza se dejó como en enero de 2026, aunque figura cerrada desde marzo. El renglón ilegible del cartel de odontología quedó liso.
+- **`antes` por etapas:** `recorrido.json` ahora admite un `antes` dentro de otro, así cada ampliación conserva el relleno que ya estaba dibujado afuera de su zona. Sirve también para juntar ramas.
+- El murito viejo frente a Bonafide se acortó: con la decisión 76 pasó a ser sólido y tapaba la escalera.
+- Chequeo: `tools/osm/tests/recorrer_rio.gd` maneja los 916 m; con `-- --pie` sube la escalera y la rampa de Zoom y la escalera de Bonafide. Rendimiento sin medir.

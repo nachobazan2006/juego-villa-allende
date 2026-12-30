@@ -25,6 +25,7 @@ import cells as cmod  # noqa: E402
 import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
 import comercios as com  # noqa: E402
+import mapa  # noqa: E402
 import maqueta as mq  # noqa: E402
 import obras_papanato  # noqa: E402
 import punta_norte as pn  # noqa: E402
@@ -306,12 +307,16 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
 
     lit, png, src = luces.pintar(cell_dicts, zone["cell_m"])
     (out_dir / "luz.dat").write_bytes(png)
+    (out_dir / "mapa.dat").write_bytes(mapa.pintar(cell_dicts, lit))
 
     spawn = min(graph["nodes"].values(), key=lambda p: p[0] ** 2 + p[1] ** 2) if graph["nodes"] else [0, 0]
     manifest = {
         "zone": zone["id"], "name": zone["name"], "size_m": zone["size_m"], "cell_m": zone["cell_m"],
         "cells_per_side": int(round(zone["size_m"] / zone["cell_m"])), "cells": cell_list,
         "luz": lit, "luces": [[round(q[0], 1), round(q[1], 1), q[2], q[4]] for q in src],
+        "calles": mapa.calles(net_feats, net_area),
+        "lugares": mapa.lugares(root / "data" / "corrections" / zone_id / "mapa.json"),
+        "semaforos": [q for s in (rec["sectores"] if rec else []) for q in s.get("semaforos", [])],
         "spawn": spawn, "graph": graph, "walk": walk_net, "seats": seats,
         "traffic": traffic.build(net_feats, [p for p in base_props + (ext["parked"] if ext else []) if p["type"] == "parked_car"], net_area),
         "source": {"file": meta["file"], "downloaded_utc": meta["downloaded_utc"],

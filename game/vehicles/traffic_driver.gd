@@ -16,6 +16,7 @@ var steer := 0.0
 var limit := 0.0            ## velocidad a la que quiere ir ahora
 var pace := 1.0             ## apurado o tranquilo
 var still_t := 0.0          ## segundos parado
+var rush_t := 0.0           ## asustado: acelera para irse
 var shock_t := 0.0          ## quedó duro después de un choque
 var _pts := PackedVector2Array()
 var _nar := PackedByteArray()
@@ -29,6 +30,7 @@ var _think_t := 0.0
 var _blocker: Node3D
 var _block_d := INF         ## m hasta lo que lo frena
 var _detour := -1           ## índice donde termina el rodeo
+var waiting := false        ## parado por un semáforo, o en la fila de uno
 var _back_t := 0.0          ## marcha atrás para tener lugar
 
 
@@ -105,6 +107,7 @@ func tick(delta: float) -> void:
 		_stops.pop_front()
 	_extend()
 	shock_t = maxf(0.0, shock_t - delta)
+	rush_t = maxf(0.0, rush_t - delta)
 	_think_t -= delta
 	if _think_t <= 0.0:
 		_think_t += 0.1
@@ -133,7 +136,7 @@ func tick(delta: float) -> void:
 		if car.speed <= 0.4:
 			car.speed = 0.0
 	else:
-		throttle = clampf((limit - car.speed) * 0.7, -1.0, 0.45)
+		throttle = clampf((limit - car.speed) * 0.7, -1.0, 1.0 if rush_t > 0.0 else 0.45)
 		if throttle < 0.0:
 			throttle = maxf(throttle, -0.45) if limit > car.speed - 5.0 else -1.0
 
@@ -146,7 +149,7 @@ func _think(pos: Vector2) -> void:
 	if shock_t > 0.0:
 		limit = 0.0
 		return
-	var v := _spd[_i] * pace
+	var v := _spd[_i] * pace * (1.5 if rush_t > 0.0 else 1.0)
 	# curvas y puntos del camino que siguen
 	var samples := PackedVector2Array()
 	var dists := PackedFloat32Array()
@@ -194,9 +197,20 @@ func _think(pos: Vector2) -> void:
 					_blocker = o.body
 					_block_d = dists[s] - nose
 				break
-	# cruce: pasa de a uno, por orden de llegada
+	# cruce: pasa de a uno, por orden de llegada; con semáforo, según la luz
+	var red := false
 	if _held >= 0 and not _stops.is_empty() and _stops[0].y == _held:
 		_held_until = _stops[0].x + 4      # dos cruces pegados: sigue con el mismo turno
+	elif _held < 0 and stop_d < 8.0 + car.speed * 1.3 and _light(_stops[0]) >= 0:
+		# semáforo: el amarillo frena sólo al que llega con distancia; el que ya pisó la línea sigue
+		var l := _light(_stops[0])
+		var room := stop_d - nose - 0.6
+		if (l == TrafficLights.RED and room > -1.5) or (l == TrafficLights.YELLOW and room > car.speed * car.speed / (2.0 * COMFORT)):
+			v = minf(v, _vmax(0.0, room) if room > 0.3 else 0.0)
+			red = true
+		elif stop_d < 3.0:
+			_held = _stops[0].y
+			_held_until = _stops[0].x + 4
 	elif _held < 0 and stop_d < 8.0 + car.speed * 1.3:
 		var n := _stops[0].y
 		if traffic.take(n, self, _wait_t > 7.0):
@@ -212,10 +226,23 @@ func _think(pos: Vector2) -> void:
 		v = minf(v, _vmax(0.0, nar_d - nose - 2.5) if nar_d - nose > 2.8 else 0.0)
 	limit = v
 	var other := _blocker as Car
+	if not red and other and other.ai and other.ai.waiting and _block_d < 9.0:
+		red = true
+	waiting = red
+	if waiting:
+		still_t = 0.0
+		return
 	if other and _back_t <= 0.0:
 		var left := other.ai == null and not other.driven and other.moving() < 0.3
 		if (left and _detour < _i) or still_t > 4.0:
 			_unstick(pos, other)
+
+
+## Luz del cruce que viene (-1 = sin semáforo).
+func _light(stop: Vector2i) -> int:
+	if traffic.lights == null:
+		return -1
+	return traffic.lights.light(stop.y, (_pts[stop.x] - _pts[maxi(stop.x - 1, 0)]).normalized())
 
 
 func in_narrow() -> bool:

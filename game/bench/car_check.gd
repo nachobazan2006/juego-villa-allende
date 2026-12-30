@@ -63,7 +63,8 @@ func _run() -> void:
 	for c: Node3D in parked:
 		var q := PhysicsShapeQueryParameters3D.new()
 		var b := BoxShape3D.new()
-		b.size = Vector3(1.8, 0.8, 4.4)
+		var d: CarDef = c.get("def")
+		b.size = Vector3(d.size.x, 0.8, d.size.z) if d.bike else Vector3(1.8, 0.8, 4.4)
 		q.shape = b
 		q.transform = Transform3D(c.global_basis, c.global_position + Vector3.UP)
 		q.collision_mask = 1 | 4

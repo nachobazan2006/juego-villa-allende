@@ -26,14 +26,14 @@ import sector
 import streets
 
 
-def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: list, feats: list, antes: bool = False) -> dict | None:
+def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: list, feats: list, etapa: dict | None = None) -> dict | None:
     """antes: el recorrido como era antes de la última ampliación (clave "antes" del json), para no volver a sortear lo ya terminado."""
     path = root / "data" / "corrections" / zone_id / "recorrido.json"
     if not path.exists():
         return None
     spec = json.loads(path.read_text(encoding="utf-8"))
-    if antes:
-        spec = {**spec, **spec["antes"], "anchos": {}}
+    if etapa is not None:
+        spec = etapa
     raw = root / "data" / "raw" / spec["raw"]
     meta = json.loads((raw / "meta.json").read_text(encoding="utf-8"))
     extra = osm.parse(json.loads((raw / meta["file"]).read_text(encoding="utf-8")), proj)
@@ -59,7 +59,14 @@ def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: lis
     region = unary_union([c[2] for c in cells])
     rivers = [f.geom for f in extra if f.tags.get("waterway") == "river"]
     secs = sector.load(path.parent, spec.get("sectores", []))
-    prev = load(root, zone_id, zone, proj, corr, base_feats, feats, True) if "antes" in spec and not antes else None
+    prev = None
+    if "antes" in spec:
+        anterior = {k: v for k, v in spec.items() if k != "antes"}
+        # La ampliación del centro introdujo los anchos corregidos; su etapa anterior usaba OSM.
+        if "ruta" in spec["antes"] and "anchos" not in spec["antes"]:
+            anterior["anchos"] = {}
+        anterior.update(spec["antes"])
+        prev = load(root, zone_id, zone, proj, corr, base_feats, feats, anterior)
     return {"antes": prev, "spec": spec, "sectores": secs, "meta": meta, "feats": merged, "cells": cells, "region": region, "river": unary_union(rivers)}
 
 
@@ -161,7 +168,7 @@ def parapets(chan, area, rails=(), river=None) -> list:
 def build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid, log: list) -> dict:
     out = _build(rec, zone, types, base_area, base_paved, base_solid, log)
     if rec["antes"]:
-        _keep(out, _build(rec["antes"], zone, types, base_area, base_paved, base_solid, []), rec)
+        _keep(out, build(rec["antes"], zone, types, base_area, base_paved, base_solid, []), rec)
     return out
 
 
