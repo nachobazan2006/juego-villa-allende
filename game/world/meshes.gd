@@ -194,15 +194,16 @@ static func corona_material() -> ShaderMaterial:
 
 
 static var _decal: ShaderMaterial
-static var _decal_rects: Dictionary = {}
+static var _decal_rects: Dictionary = {}    # nombre -> recorte en la lámina, de 0 a 1
 
 
 static func decal_material() -> ShaderMaterial:
 	if _decal == null:
 		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://textures/carteles.json"))
+		var sheet := Vector2(meta["size"][0], meta["size"][1])
 		for n: String in meta["rects"]:
 			var r: Array = meta["rects"][n]
-			_decal_rects[n] = Rect2(r[0], r[1], r[2], r[3])
+			_decal_rects[n] = [Rect2(Vector2(r[0], r[1]) / sheet, Vector2(r[2], r[3]) / sheet), float(r[3]) / float(r[2])]
 		var img := (load("res://textures/carteles.png") as Texture2D).get_image()
 		img.generate_mipmaps()
 		_decal = _make(SHADER_DECAL)
@@ -212,17 +213,18 @@ static func decal_material() -> ShaderMaterial:
 
 ## Calcomanía {name, pos, basis, w, h, luz} como un cuadrado de la malla.
 static func add_decal(b: Builder, l: Dictionary) -> void:
-	var r: Rect2 = _decal_rects.get(l["name"], Rect2())
-	if r.size.x <= 0.0:
+	if not _decal_rects.has(l["name"]):
+		push_warning("Falta el cartel " + str(l["name"]))
 		return
+	var r: Rect2 = _decal_rects[l["name"]][0]
 	var bs: Basis = l["basis"]
 	var w := float(l["w"])
-	var h := float(l["h"]) if float(l["h"]) > 0.0 else w * r.size.y / r.size.x
+	var h := float(l["h"]) if float(l["h"]) > 0.0 else w * float(_decal_rects[l["name"]][1])
 	var x := bs.x * w * 0.5
 	var y := bs.y * h * 0.5
 	var p: Vector3 = l["pos"]
 	b.add_quad_uv(p - x - y, p + x - y, p + x + y, p - x + y, bs.z, Color.WHITE, int(float(l["luz"]) * 100.0),
-		r.position.x / 2048.0, r.end.x / 2048.0, r.position.y / 1024.0, r.end.y / 1024.0)
+		r.position.x, r.end.x, r.position.y, r.end.y)
 
 
 ## Mapa de luz de la zona (luz.dat es un PNG) y la caja que cubre.

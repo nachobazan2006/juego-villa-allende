@@ -35,7 +35,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 67).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 70).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
@@ -63,7 +63,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Configuración | `game/config/game.json` (zona, radios, `traffic_cars`), `game/config/visual.json` (capas y calidad; o `-- --calidad=baja`); predeterminada: `experimental` (`game/world/fine_look.gd`), la gráfica anterior es `media` |
 | Jugador y cámara | `game/player/` (`player.gd`, `human.gd`, `camera_rig.gd`) |
 | Día/noche | `game/world/day_night.gd`; luces: `tools/osm/luces.py`, `luces.json`, `Obra.luz()` |
-| Logos y murales | `tools/textures/carteles.py` (genera `carteles.png`) + `Obra.calco()` (decisión 67) |
+| Logos y murales | `python tools/textures/carteles.py` genera `carteles.png`; dibujos en `carteles_base.py`, `carteles_saenz.py` y `carteles_barrio.py`; se pegan con `Obra.calco()` o `"k": "calco"` (decisión 67) |
 | Pelea | `game/combat/` (golpes en `defs/`) |
 | Autos y tráfico | `game/vehicles/` (`car.gd`, `car_body.gd`, `parked_cars.gd`, `traffic*.gd`; modelos en `defs/`) |
 | Radio del auto | `game/vehicles/car_radio.gd`; carpeta de mp3 en `game/config/radio.json` (sólo de esta PC, fuera de git) |
@@ -73,6 +73,9 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Texturas (arreglo 256×256) | `game/textures/layers.png` y `layers.json`; regenerar con `python tools/textures/make_textures.py` |
 | Personajes (Rocketbox, MIT) | `game/characters/`; regenerar con `tools/characters/build_characters.gd`; usar con `Human.model`. Vecinos propios: `tools/characters/vecinos.json` → `atlas_vecinos.py` → `build_vecinos.gd` |
 | Fachadas relevadas | `data/corrections/polideportivo/`: `comercios.json`, `rio_janeiro.json`, `alrededores.json` (`tools/osm/comercios.py`) |
+| Papanato y Hoppiness | `tools/osm/obras_papanato.py`, `tools/osm/obras_hoppiness.py` (decisión 68) |
+| Estación Villa Anita y Betos | `tools/osm/obras_estacion.py` (decisión 69) |
+| Avenida Goycoechea y LTO por dentro | `tools/osm/obras_goycochea.py`, carteles en `carteles_goycochea.py` (decisión 70) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

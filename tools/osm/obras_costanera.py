@@ -188,13 +188,13 @@ def comercios() -> dict:
     o.box(m - 0.75, m + 0.75, 3.3, 5.6, -1.3, -1.24, "#d9dcd8", "glass"); o.box(m - 1.4, m - 0.78, 3.3, 5.6, -1.24, -1.18, "#8a4a30", "shutter"); o.box(m + 0.78, m + 1.4, 3.3, 5.6, -1.24, -1.18, "#8a4a30", "shutter")
     o.box(m - 2.9, m - 2.1, 3.4, 4.0, -1.0, -0.65, "#e8e8e4")
     o.box(0.3, 5.4, 0.05, 2.6, 0, 0.03, "#2a2622"); _fruit(o, 2.0, 5.3, 1.5)          # local abierto y frutas
-    _win(o, 5.9, 8.6, 0.5, 2.5, "#4a4f50", WHITE, 3); o.text(6.8, 2.05, 0.12, "HUEVOS", 1.3, "#f4f2ea"); o.text(6.8, 1.6, 0.12, "MAPLE", 1.0, "#f4f2ea"); o.text(8.0, 1.8, 0.12, "CREMA", 0.8, "#f4f2ea")
+    _win(o, 5.9, 8.6, 0.5, 2.5, "#4a4f50", WHITE, 3); o.calco(7.25, 1.6, 0.13, "vidrio_huevos", 2.6, luz=0.4)
     if a > 9.8:
         _win(o, 8.9, 9.8, 0.05, 2.5, "#c9d0d0", WHITE)
     o.face([(5.4, 2.95, 0.0), (5.4, 2.55, 2.6), (a + 1.6, 2.55, 2.6), (a + 1.6, 2.95, 0.0)], "#8f8c86", "corrugated", 2.0); o.face([(a + 1.6, 2.94, 0.0), (a + 1.6, 2.54, 2.6), (5.4, 2.54, 2.6), (5.4, 2.94, 0.0)], "#a33a30", "corrugated", 2.0)
     for x in (5.5, a + 1.4):
         o.cyl(x, 0, 2.5, 0.06, 2.55, "#d9d5cc", "metal")
-    o.box(-0.4, 5.5, 2.6, 4.05, 1.9, 2.0, "#eef0e4"); o.text(2.55, 3.42, 2.03, "La Costanera", 4.2, "#8fa23c"); o.box(-0.4, 5.5, 2.62, 2.92, 2.0, 2.02, "#5f8f3e"); o.text(2.55, 2.77, 2.04, "VENTAS POR MAYOR Y MENOR", 4.4, "#ffffff"); o.text(2.55, 3.85, 2.03, "VERDULERÍA", 2.2, "#6d8f3a")
+    o.box(-0.4, 5.5, 2.6, 4.05, 1.9, 2.0, "#eef0e4"); o.calco(2.55, 3.325, 2.02, "costanera", 5.9, luz=0.6)
     for x in (-0.3, 5.4):
         o.cyl(x, 0, 1.95, 0.05, 2.6, "#b9b6ae", "metal")
     for i in range(3):                               # cajones apilados y pizarras
@@ -208,14 +208,14 @@ def comercios() -> dict:
     o.box(2.2, 3.3, 2.05, 2.5, 0.05, 0.35, "#e8e8e4"); o.box(L - 0.1, L + 0.7, 0, 1.15, 0.7, 1.5, "#e3bf2f", "plaster", True); o.box(L + 0.05, L + 0.5, 0.4, 1.0, 1.5, 1.53, "#8d9092")
     # pasaje de Miriam: locales chicos atrás, jardín con reja y árbol grande
     o, L = _lote(64.8, 70.8, 9.6, bag)
-    _body(o, 0.2, L, 3.0, 5, WHITE, "plaster", -6.5); o.box(L - 1.9, L - 0.1, 2.1, 2.9, -6.5, -6.1, "#8f2f55"); o.text(L - 1.0, 2.5, -6.06, "MIRIAM", 1.4, "#ffffff")
+    _body(o, 0.2, L, 3.0, 5, WHITE, "plaster", -6.5); o.box(L - 1.9, L - 0.1, 2.1, 2.9, -6.5, -6.1, "#8f2f55"); o.calco(L - 1.0, 2.5, -6.08, "miriam", 1.8, luz=0.4)
     for x in (L - 1.6, L - 3.2):
         _win(o, x, x + 0.9, 0.05, 2.1, GLASS, WHITE, 1, "glass", -6.5); _grille(o, x, x + 0.9, 0.05, 2.1, -6.38)
     for x0, x1 in ((0.3, 2.9),):
         bars(o, x0, x1, 0.1, 1.5, -0.6, IRON, 0.16); o.box(x0, x1, 1.45, 1.5, -0.63, -0.57, IRON); o.hit(x0, x1, 0, 1.5, -0.65, -0.55)
     for x, z, r in ((0.8, -1.4, 0.6), (1.7, -1.8, 0.7), (2.4, -1.2, 0.5), (1.2, -2.6, 0.8)):
         _bush(o, x, r * 0.8, z, r)
-    o.cyl(0.35, 0, 0.3, 0.05, 3.6, "#8d9092", "metal"); o.box(-0.1, 1.5, 2.3, 3.6, 0.25, 0.35, "#a8322e"); o.text(0.7, 3.15, 0.38, "MIRIAM", 1.3, "#ffffff")
+    o.cyl(0.35, 0, 0.3, 0.05, 3.6, "#8d9092", "metal"); o.box(-0.1, 1.5, 2.3, 3.6, 0.25, 0.35, "#a8322e"); o.calco(0.7, 2.95, 0.37, "miriam_poste", 1.6, luz=0.5)
     o.box(0.0, 0.9, 0, 1.25, 0.8, 1.4, "#c22f2b", "plaster", True); o.box(-1.0, -0.05, 0, 1.25, 0.8, 1.4, "#8b8f93", "plaster", True); _board(o, 3.4, 0.9, 0.45, 1.3, "#d2553f")
     # lavandería: frente gris de dos plantas en tres paños
     o, L = _lote(70.8, 80.3, 11.0, bag)
@@ -224,7 +224,7 @@ def comercios() -> dict:
     for x0, x1 in ((0.7, L * 0.4), (L * 0.64, L - 0.5)):
         _win(o, x0, x1, 3.3, 5.0, "#4f5a60", g2, 3); _grille(o, x0, x1, 3.3, 5.0, 0.16, "#c9cccc", 0.2)
         _win(o, x0, x1, 0.3 if x0 > 2 else 0.05, 2.5, "#59646a", g2, 3); _grille(o, x0, x1, 0.4, 2.5, 0.16, "#c9cccc", 0.2)
-    o.text(L * 0.24, 2.85, 0.1, "LA LAVANDERÍA", 3.3, "#5f8fd0"); o.box(L * 0.44, L * 0.58, 0.9, 2.5, 0.3, 0.33, "#2f6fb8"); _disc(o, L * 0.51, 1.9, 0.5, 0.36, "#e8f1fa"); o.text(L * 0.51, 1.9, 0.38, "100", 0.6, "#2f6fb8")
+    o.text(L * 0.24, 2.85, 0.1, "LA LAVANDERÍA", 3.3, "#5f8fd0"); o.calco(L * 0.51, 1.75, 0.33, "lavanderia", 1.6, luz=0.5)
     o.box(-0.35, 0.35, 0, 1.5, 1.0, 1.5, WHITE, "plaster", True)
     # servicio técnico: casita de ladrillo con galpón blanco detrás
     o, L = _lote(80.3, 87.2, 11.0, bag)
@@ -233,7 +233,7 @@ def comercios() -> dict:
         o.box(2.0 + i * 0.95, 2.6 + i * 0.95, 5.2, 5.6, -4.5, -4.46, "#6b757b", "glass")
     for x0, x1 in ((0.5, 2.3), (L - 2.3, L - 0.5)):
         _win(o, x0, x1, 0.9, 2.3, "#6d777c", WHITE); _grille(o, x0, x1, 0.9, 2.3, 0.14, "#efefec", 0.22); o.box(x0 + 0.3, x1 - 0.3, 1.3, 1.75, 0.18, 0.2, "#e9e9e6"); o.text((x0 + x1) / 2, 1.52, 0.22, "REPARACIÓN", 1.05, "#26282b")
-    _win(o, L / 2 - 0.55, L / 2 + 0.55, 0.05, 2.3, "#59646a", DARK, 2); o.box(L / 2 - 1.1, L / 2 + 1.1, 2.5, 3.75, 0.1, 0.18, "#eceeee"); o.text(L / 2, 3.5, 0.2, "SERVICIO TÉCNICO", 1.95, "#26282b"); o.box(L / 2 - 0.55, L / 2 + 0.55, 2.7, 3.2, 0.18, 0.2, "#b5312c")
+    _win(o, L / 2 - 0.55, L / 2 + 0.55, 0.05, 2.3, "#59646a", DARK, 2); o.box(L / 2 - 1.1, L / 2 + 1.1, 2.5, 3.75, 0.1, 0.18, "#eceeee"); o.calco(L / 2, 3.125, 0.2, "cb_electronica", 2.2, luz=0.5)
     o.box(0.3, L - 0.3, 0, 0.16, 0, 1.3, "#b9b4a8", "concrete")
     # entrada de autos y ferretería / corralón
     o, L = _lote(87.2, 101.5, 11.0, bag)
@@ -242,7 +242,7 @@ def comercios() -> dict:
     for i in range(3):
         x0 = 0.35 + i * (f - 0.5) / 3; x1 = x0 + (f - 0.5) / 3 - 0.3
         o.box(x0, x1, 0.02, 2.75, 0, 0.05, "#d29a2a", "shutter"); _win(o, (x0 + x1) / 2 - 0.55, (x0 + x1) / 2 + 0.55, 3.75, 4.55, "#4a5054", ye); _grille(o, (x0 + x1) / 2 - 0.55, (x0 + x1) / 2 + 0.55, 3.75, 4.55, 0.13, "#26282b")
-    o.box(0.9, f - 0.9, 2.9, 3.5, 0, 0.12, "#f0e9ea"); o.box(0.9, 3.9, 2.9, 3.5, 0.12, 0.14, "#d8527c"); o.box(f - 3.9, f - 0.9, 2.9, 3.5, 0.12, 0.14, "#d8527c"); o.text(2.4, 3.2, 0.17, "FERRETERÍA", 2.7, "#ffffff"); o.text(f - 2.4, 3.2, 0.17, "CORRALÓN", 2.5, "#ffffff")
+    o.box(0.9, f - 0.9, 2.9, 3.5, 0, 0.12, "#f0e9ea"); o.calco(f / 2, 3.2, 0.14, "ferreteria", f - 1.6, 0.7, 0.5)
     for x in (0.1, f * 0.68):
         o.box(x, x + 0.9, 0, 2.0, 0.12, 0.22, "#7d8286", "corrugated", gx=5)
     for x in (-0.12, f + 0.05):                      # muritos amarillos que separan los playones
@@ -255,17 +255,17 @@ def comercios() -> dict:
     _body(o, 0.2, L - 2.3, 3.5, 2.4, "#f3eeea", "plaster", 0.2); _win(o, 0.8, L - 2.9, 0.25, 2.4, "#8a9296", "#b8432f", 4, "glass", 0.2); _grille(o, 0.8, L - 2.9, 0.25, 2.4, 0.34, "#b8432f", 0.45)
     for x in (1.5, 2.6, 3.6):
         _bush(o, x, 0.75, 0.42, 0.22)
-    o.cyl(L - 0.6, 0, 2.6, 0.07, 4.2, "#3f5a48", "metal"); o.box(L - 2.4, L - 0.65, 2.7, 3.6, 2.56, 2.64, "#f0e79a"); o.text(L - 1.5, 3.15, 2.68, "SANREMO", 1.5, "#7a4a9a")
+    o.cyl(L - 0.6, 0, 2.6, 0.07, 4.2, "#3f5a48", "metal"); o.box(L - 2.4, L - 0.65, 2.7, 3.6, 2.56, 2.64, "#f0e79a"); o.calco(L - 1.525, 3.15, 2.66, "sanremo", 1.75, luz=0.5)
     # El Chiru: carnicería y verdulería
     o, L = _lote(109.6, 118.2, 10.6, bag)
     _body(o, 0, L, 6.0, 13, "#f1f0ec"); o.box(-0.05, L + 0.05, 5.85, 6.1, 0, 0.1, "#dad9d4"); o.box(0.3, L - 0.3, 2.5, 3.2, 0, 0.06, "#4b5054"); _win(o, 0.3, L - 1.6, 0.35, 2.45, "#5b5f58", WHITE, 2); _win(o, L - 1.4, L - 0.4, 0.05, 2.45, "#3a3e40", WHITE)
     h = L / 2
-    for x0, x1, t, sub, c1 in ((0.35, h - 0.05, "CARNICERÍA", "TERNERA - POLLO - CERDO", "#8fae5c"), (h + 0.05, L - 0.35, "VERDULERÍA", "FRUTAS - VERDURAS - FRUTOS SECOS", "#7fa23e")):
+    for x0, x1, t, c1 in ((0.35, h - 0.05, "carniceria", "#8fae5c"), (h + 0.05, L - 0.35, "verduleria", "#7fa23e")):
         c = (x0 + x1) / 2
-        o.box(x0, x1, 3.3, 4.75, 0, 0.1, c1); o.box(c - 1.2, c + 1.2, 4.2, 4.62, 0.1, 0.13, "#c4242b"); o.text(c, 4.41, 0.15, t, 2.0, "#ffffff"); o.text(c, 3.92, 0.13, "El Chiru", 1.5, "#ffffff"); o.box(x0, x1, 3.3, 3.58, 0.1, 0.12, "#1f2226"); o.text(c, 3.44, 0.14, sub, 3.1, "#ffffff")
+        o.box(x0, x1, 3.3, 4.75, 0, 0.1, c1); o.calco(c, 4.025, 0.12, t, x1 - x0, 1.45, 0.6)
     for i in range(8):                               # mostrador de verduras detrás del vidrio
         o.box(h + 0.1 + i * 0.26, h + 0.32 + i * 0.26, 0.9, 1.1, 0.08, 0.12, ("#d9822b", "#7fa83e", "#c23b2e", "#e0b23a")[i % 4])
-    o.box(h - 1.1, h + 1.1, 2.55, 3.15, 0.06, 0.1, "#cfc7a4"); o.text(h, 2.85, 0.12, "El Chiru", 1.4, "#26282b")
+    o.box(h - 1.1, h + 1.1, 2.55, 3.15, 0.06, 0.1, "#cfc7a4"); o.calco(h, 2.85, 0.12, "chiru_cartel", 2.2, luz=0.5)
     o.box(0, L, 0, 0.18, 0, 1.0, "#c9c5bb", "concrete"); _board(o, 1.0, 1.9, 0.7, 1.2, lines=(("OFERTA", 0.55),)); _board(o, L - 0.8, 1.7, 0.7, 1.2); _board(o, -0.9, 1.4, 1.1, 1.7, "#2f4a3c", (("OFERTA", 0.85), ("ASADO", 0.8), ("MANZANA", 0.9)))
     o.box(L + 0.05, L + 0.75, 0, 1.5, 1.0, 1.5, WHITE, "plaster", True); o.box(L + 0.8, L + 1.9, 0, 1.4, 1.0, 1.5, oc, "plaster", True)
     # terreno arbolado con cerco verde y casa al fondo
@@ -275,26 +275,24 @@ def comercios() -> dict:
         _bush(o, 0.6 + i * 1.2, 1.5, -0.7, 0.65)
     # galpones de la esquina: San Ignacio, Casa Moresi, Maxi Kiosco Costanera y el local rosa de las tres ventanas redondas
     o, L = _lote(126.2, 131.0, 8.6, bag)
-    _body(o, 0, L, 5.3, 12, "#c9a99c", "corrugated"); o.box(0, L, 5.2, 5.45, 0, 0.1, "#7a8086", "metal"); o.box(0.1, 3.7, 2.95, 4.95, 0, 0.12, "#2f62ae"); o.box(0.25, 3.55, 3.0, 3.95, 0.12, 0.14, "#e9e4da")
-    o.text(1.9, 4.45, 0.16, "SAN IGNACIO", 3.0, "#ffffff"); o.text(1.5, 3.5, 0.17, "FAWNA", 1.9, "#4a5560"); _win(o, 0.25, 3.6, 0.1, 2.4, "#6e8790", "#5a7f8c", 3)
+    _body(o, 0, L, 5.3, 12, "#c9a99c", "corrugated"); o.box(0, L, 5.2, 5.45, 0, 0.1, "#7a8086", "metal"); o.box(0.1, 3.7, 2.95, 4.95, 0, 0.12, "#2f62ae")
+    o.calco(1.9, 3.95, 0.14, "san_ignacio", 3.6, 2.0, 0.5); _win(o, 0.25, 3.6, 0.1, 2.4, "#6e8790", "#5a7f8c", 3)
     for x in (4.0, 4.45):                            # escalera marinera
         o.box(x, x + 0.05, 1.4, 5.6, 0.1, 0.15, "#7b4a3a", "metal")
     for i in range(11):
         o.box(4.0, 4.5, 1.6 + i * 0.36, 1.64 + i * 0.36, 0.1, 0.15, "#7b4a3a", "metal")
     o.face([(-0.3, 2.85, 0.1), (-0.3, 2.45, 1.7), (5.6, 2.45, 1.7), (5.6, 2.85, 0.1)], "#7fb2dc", "plain", 2.0); o.face([(5.6, 2.84, 0.1), (5.6, 2.44, 1.7), (-0.3, 2.44, 1.7), (-0.3, 2.84, 0.1)], "#a9cce6", "plain", 2.0)
     o, L = _lote(131.0, 136.4, 8.6, bag)
-    _body(o, 0, L, 5.8, 11, "#565b60", "corrugated"); o.box(0.2, L - 0.15, 3.1, 5.3, 0, 0.12, "#1f5bb5"); o.box(L * 0.6, L - 0.3, 3.75, 5.1, 0.12, 0.14, "#dfe9f4"); o.box(L * 0.7, L - 0.6, 4.55, 4.8, 0.14, 0.2, "#b9c6d2"); o.box(L * 0.7, L * 0.7 + 0.3, 3.95, 4.6, 0.14, 0.2, "#b9c6d2"); o.box(L * 0.66, L - 0.5, 3.85, 4.0, 0.14, 0.2, "#b9c6d2")
-    o.text(L * 0.31, 4.88, 0.15, "CASA MORESI", 2.9, "#ffffff"); o.text(L * 0.31, 4.45, 0.15, "SERVICE OFICIAL", 1.6, "#dfe9f4"); o.text(L * 0.31, 4.08, 0.15, "JANOME", 1.9, "#ffffff"); o.text(L * 0.4, 3.35, 0.15, "3543 433488", 1.7, "#ffffff")
-    o.box(0.15, L - 0.1, 2.5, 2.85, 0, 0.14, "#e4e4e2"); o.text(L / 2, 2.68, 0.17, "SINGER  SIRUBA  ALFA", 4.0, "#b5312c"); _win(o, 1.5, L - 0.3, 0.45, 2.4, "#5f6c72", "#d2d3d2", 2); o.box(0.2, 1.3, 0.05, 2.4, 0, 0.04, "#2b2d30"); o.box(1.5, L - 0.3, 0.12, 0.42, 0, 0.1, "#dcdcda"); o.text(L * 0.62, 0.27, 0.12, "MÁQUINAS DE COSER - REPUESTOS", 3.0, "#26282b")
+    _body(o, 0, L, 5.8, 11, "#565b60", "corrugated"); o.box(0.2, L - 0.15, 3.1, 5.3, 0, 0.12, "#1f5bb5")
+    o.calco(L / 2 + 0.025, 4.2, 0.14, "moresi", L - 0.35, 2.2, 0.6)
+    o.box(0.15, L - 0.1, 2.5, 2.85, 0, 0.14, "#e4e4e2"); o.calco(L / 2, 2.675, 0.16, "janome_franja", L - 0.25, luz=0.4); _win(o, 1.5, L - 0.3, 0.45, 2.4, "#5f6c72", "#d2d3d2", 2); o.box(0.2, 1.3, 0.05, 2.4, 0, 0.04, "#2b2d30"); o.box(1.5, L - 0.3, 0.12, 0.42, 0, 0.1, "#dcdcda"); o.text(L * 0.62, 0.27, 0.12, "MÁQUINAS DE COSER - REPUESTOS", 3.0, "#26282b")
     for x in (2.2, 3.1, 4.0):
         o.box(x - 0.25, x + 0.25, 0.55, 0.62, 0.08, 0.14, "#f4f4f2"); o.box(x - 0.2, x + 0.22, 0.85, 0.95, 0.08, 0.14, "#f4f4f2"); o.box(x + 0.12, x + 0.22, 0.6, 0.9, 0.08, 0.14, "#f4f4f2")
     o, L = _lote(136.4, 143.0, 8.6, bag)
     red = "#c8242c"
-    _body(o, 0, L, 5.9, 8, "#c9973a", "corrugated"); o.box(0.2, L - 0.1, 3.1, 5.6, 0, 0.12, red); o.box(L * 0.45, L - 0.2, 3.45, 5.5, 0.12, 0.14, "#7d2a2a"); o.text(L * 0.24, 4.7, 0.15, "Coca-Cola", 2.3, "#ffffff")
-    for x, c in ((L * 0.6, "#caa07e"), (L * 0.82, "#b98a68")):                       # las dos personas de la publicidad, apenas sugeridas
-        _disc(o, x, 4.65, 0.36, 0.17, c); o.box(x - 0.55, x + 0.55, 3.5, 4.3, 0.14, 0.16, "#d9c9b8" if x < L * 0.7 else "#4a6a9a"); _disc(o, x, 4.87, 0.37, 0.18, "#2a201c", 0.2)
-    o.box(-1.2, L + 0.1, 2.55, 3.05, 0.1, 0.25, red); o.text(L * 0.45, 2.8, 0.28, "Maxi Kiosco Costanera", 3.7, "#ffffff"); o.text(-0.45, 2.8, 0.28, "Coca-Cola", 1.0, "#ffffff"); o.text(L - 0.65, 2.8, 0.28, "Coca-Cola", 1.0, "#ffffff")
-    o.box(0.1, L - 0.1, 0.02, 2.5, 0, 0.05, "#3a2224"); o.box(1.6, 4.9, 1.05, 2.2, 0.05, 0.08, "#33383a", "glass"); o.box(1.6, 4.9, 0.05, 1.0, 0.05, 0.12, red); o.text(3.2, 0.55, 0.14, "Coca-Cola", 2.0, "#ffffff"); o.box(0.15, 0.55, 0.1, 2.2, 0.05, 0.1, "#b5202a"); o.text(0.35, 1.9, 0.12, "HIELO", 0.36, "#ffffff"); o.box(5.0, L - 0.2, 0.1, 2.4, 0.05, 0.1, "#8d2a30")
+    _body(o, 0, L, 5.9, 8, "#c9973a", "corrugated"); o.box(0.2, L - 0.1, 3.1, 5.6, 0, 0.12, red); o.calco(L / 2 + 0.05, 4.35, 0.14, "coca_valla", L - 0.3, 2.5, 0.6)
+    o.box(-1.2, L + 0.1, 2.55, 3.05, 0.1, 0.25, red); o.calco(L / 2 - 0.55, 2.8, 0.27, "maxikiosco", 7.2, luz=0.6)
+    o.box(0.1, L - 0.1, 0.02, 2.5, 0, 0.05, "#3a2224"); o.box(1.6, 4.9, 1.05, 2.2, 0.05, 0.08, "#33383a", "glass"); o.box(1.6, 4.9, 0.05, 1.0, 0.05, 0.12, red); o.calco(3.25, 0.525, 0.14, "coca_ovalo", 1.9, luz=0.3); o.calco(0.35, 1.15, 0.1, "hielo", 0.42, luz=0.4); o.box(5.0, L - 0.2, 0.1, 2.4, 0.05, 0.1, "#8d2a30")
     for x in (1.6, 4.6):
         _table(o, x, 1.3, 0, red, red)
     o, L = _lote(143.0, 153.0, 8.6, bag)
@@ -485,9 +483,7 @@ def orilla() -> dict:
         _bush(o, 0.8 + i * 1.6, 1.12, -0.02, 0.2, c if i % 2 else LEAF)
     for x in (8.6, 13.4):
         o.box(x - 0.05, x + 0.05, 0, 2.9, -0.5, -0.4, WOOD)
-    o.box(8.7, 13.3, 1.65, 2.85, -0.47, -0.43, "#e8edf0"); o.text(10.4, 2.4, -0.4, "MULEKA", 2.4, "#2f5fa8")
-    for i, c in enumerate(("#d9822b", "#2f8f5c", "#b5312c")):
-        o.box(12.0, 13.1, 2.45 - i * 0.28, 2.55 - i * 0.28, -0.43, -0.41, c)
+    o.box(8.7, 13.3, 1.65, 2.85, -0.47, -0.43, "#e8edf0"); o.calco(11, 2.25, -0.41, "muleka", 4.6, luz=0.3)
     o.box(8.7, 10.6, 1.65, 1.95, -0.43, -0.41, "#8fc0e6")
     z = _band(RIVER_L, m0 - 14, m2 + 46, 11.6, 30).difference(RIO.buffer(8.4))
     z = _big(z.buffer(-0.4).buffer(0.4)).simplify(0.05)

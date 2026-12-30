@@ -415,7 +415,7 @@ def interior(o, wf, d) -> list:
         x = 1.6 + j * 2.9
         s.box(x, x + 1.7, F + 0.5, F + 2.5, 0.05, 0.1, ("#5b3a6a", "#8a5a2a", "#2a5a6a", "#7a2a2a", "#3a5a3a")[j]); s.box(x - 0.08, x + 1.78, F + 2.5, F + 2.6, 0.05, 0.14, "#f7e6b0")
     if zone_on.get("Showcase cines"):
-        s.text(8.25, F + 3.13, 0.38, "SHOWCASE", 3.6, "#ffffff")
+        s.calco(8.25, F + 3.13, 0.38, "showcase_chico", 3.6, luz=0.7)
     o.box(119, 119.9, F, F + 1.1, -45, -36, "#3a3f4a", "plain", True); o.box(118.9, 120, F + 1.1, F + 1.17, -45.1, -35.9, STEEL, "metal")
     for z in (-34, -46.2):
         for x in (109, 112, 115):

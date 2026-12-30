@@ -81,4 +81,4 @@ SOFTWARE.
 - Texturas nuevas (`piedra`, `lajas`): pintadas por código en `tools/textures/make_textures_fino.py`; producción propia.
 
 ## Carteles y murales (`game/textures/carteles.png`)
-- Dibujos propios hechos por código (`tools/textures/carteles.py`) mirando fotos, sin usar sus píxeles. Letras rasterizadas con tipografías instaladas en Windows. Las marcas, los logos y el mural originales son de sus dueños: uso personal, revisar antes de publicar.
+- Dibujos propios hechos por código (`tools/textures/carteles*.py`) mirando fotos, sin usar sus píxeles. Letras rasterizadas con tipografías instaladas en Windows. Las marcas, los logos y el mural originales son de sus dueños: uso personal, revisar antes de publicar.

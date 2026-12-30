@@ -358,6 +358,10 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 				var c := P.p(u0, -d, y + h - 0.05)
 				cut.add_quad_uv(c - ax, c + ax, c + ax + Vector3.UP * ph, c - ax + Vector3.UP * ph, n3,
 					Color(0.62, 0.8, 0.5), Meshes.layer("leaf_clump"), 0.0, 1.0, 0.0, 1.0)
+		"calco":      # logo de carteles.json: centro, ancho, alto (sin "alto" sale proporcionado) y brillo de noche
+			labels.append({"kind": "calco", "name": str(e["n"]), "w": float(e["ancho"]), "h": float(e.get("alto", 0.0)), "luz": float(e.get("luz", 0.5)),
+				"pos": P.p(u0, -0.04 - float(e.get("d", 0.0)), base + float(e["y"])),
+				"basis": (CellBuilder.basis_to(-P.u) if bool(e.get("lado", false)) else bs) * Basis(Vector3.BACK, deg_to_rad(float(e.get("giro", 0.0))))})
 		"texto":
 			var t := str(e["t"])
 			var fs := 96

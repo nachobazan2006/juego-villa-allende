@@ -119,13 +119,12 @@ class Obra:
         return list(self.bag.values())
 
 
-def _sign(o, x, z, h, w, hh, col, lines, pole="#8b9096"):
-    """Cartel sobre poste: lines = [(texto, alto relativo, ancho, color)], de los dos lados."""
+def _sign(o, x, z, h, w, hh, col, name, pole="#8b9096"):
+    """Cartel sobre poste, con un logo de carteles.json de cada lado."""
     o.cyl(x, 0, z, 0.28, h, pole, "metal")
     o.box(x - w / 2, x + w / 2, h, h + hh, z - 0.35, z + 0.35, col)
-    for t, y, tw, c in lines:
-        o.text(x, h + hh * y, z + 0.37, t, tw, c)
-        o.text(x, h + hh * y, z - 0.37, t, tw, c, True)
+    for d, bk in ((0.37, False), (-0.37, True)):
+        o.calco(x, h + hh / 2, z + d, name, w, hh, 0.6, bk)
     o.hit(x - 0.3, x + 0.3, 0, h, z - 0.3, z + 0.3)
 
 
@@ -183,7 +182,7 @@ def vas() -> dict:
     seats = obras_vas.interior(o, wf, d)             # los dos niveles por dentro, techos y estacionamiento
     o.box(72, 74.4, 9, 17, -31.6, -30, "#eeece6", "plaster")                          # torre blanca VAS
     for z, bk in ((-29.98, False), (-31.62, True)):
-        o.text(73.2, 15.6, z, "VAS", 1.8, "#26282b", bk)
+        o.calco(73.2, 15.6, z, "vas_negro", 1.9, luz=0.2, back=bk)
         o.box(72.4, 74, 12.4, 14.4, z - 0.01, z + 0.01, "#7a7d80", "slats")
     # ---------------------------------------------------------------- frente a la colectora
     def brick(x0, x1, y0=0.0, y1=TOP, z=0.0):
@@ -199,10 +198,10 @@ def vas() -> dict:
         x = 1.6 + i * 3.4
         o.box(x, x + 2.5, 1.5, 2.5, 0, 0.06, "#25282b", "glass")
         o.box(x - 0.1, x + 2.6, 2.5, 2.75, 0, 0.12, BRICK2, "brick")
-    for x, w, c, t in ((22.4, 7.4, "#2b3f7d", "HOSPITAL PRIVADO"), (31, 7.8, "#1d62b8", "FARMACIA")):
+    for x, w, c, t in ((22.4, 7.4, "#2b3f7d", "hospital"), (31, 7.8, "#1d62b8", "farmacia_vas")):
         o.box(x, x + w, 0.15, 2.7, 0, 0.06, GLASS, "glass")
         o.box(x, x + w, 2.7, 3.5, 0, 0.25, c)
-        o.text(x + w / 2, 3.1, 0.27, t, w * 0.72, "#ffffff")
+        o.calco(x + w / 2, 3.1, 0.27, t, min(w - 0.2, 5.8), luz=0.6)
     for a_, b_ in ((74.3, 95), (116, 137)):          # vidrieras de planta baja
         for i in range(5):
             x = a_ + 0.6 + i * (b_ - a_ - 0.8) / 5
@@ -249,7 +248,7 @@ def vas() -> dict:
         for i in range(1, 6):
             x = a_ + (b_ - a_) * i / 6
             o.box(x - 0.025, x + 0.025, 0, 9.6, -0.1, -0.07, "#a9aca6")
-    o.text(105.5, 7.4, 0.0, "CARREFOUR", 12.5, "#1f3f94")
+    o.calco(105.5, 7.4, 0.02, "carrefour_azul", 12.5, luz=0.5)
     for x0, x1, y0 in ((100.4, 103, 0.1), (103, 108.2, 3.0), (108.2, 110.8, 0.1)):
         o.box(x0, x1, y0, 4.6, -0.1, 0.0, "#5e6d77", "glass")
     for x in (100.4, 103, 108.2, 110.8):
@@ -259,8 +258,8 @@ def vas() -> dict:
     ea = o.side((156.8, 0), (155, -59))
     ea.box(0, 59, 0, 9.6, -0.4, 0, "#d3d5cf", "plaster"); ea.hit(0, 59, 0, 9.6, -0.4, 0)
     ea.box(5, 26, 0.2, 3.6, 0, 0.06, GLASS, "glass"); ea.box(5, 26, 3.6, 4.6, 0, 0.3, "#2c3c50")
-    ea.box(12, 18, 0.1, 5.6, 0.0, 0.4, "#3a3d42"); ea.text(15, 4.9, 0.42, "VAS", 3.6, "#ffffff")
-    ea.text(24, 7.8, 0.05, "CARREFOUR", 8, "#1f3f94")
+    ea.box(12, 18, 0.1, 5.6, 0.0, 0.4, "#3a3d42"); ea.calco(15, 4.8, 0.42, "vas", 3.6, luz=0.7)
+    ea.calco(24, 7.8, 0.05, "carrefour_azul", 8, luz=0.5)
     # fondos
     o.box(105, 155, 0, 9.6, -59.2, -58.8, "#c9cbc5", "plaster")
     o.hit(105, 155, F, 9.6, -59.2, -58.8)
@@ -273,7 +272,7 @@ def vas() -> dict:
         _bands(d, a_, b_)
         d.box((a_ + b_) / 2 - 0.9, (a_ + b_) / 2 + 0.9, 5, 8, 0, 0.06, GLASS, "glass")
     d.box(4.3, 16.7, 6.3, 9.9, -0.5, 0.35, "#25262b")
-    d.text(10.5, 7.9, 0.38, "VAS", 7.4, "#f4f4f4")
+    d.calco(10.5, 8.25, 0.38, "vas", 7.4, luz=0.8); d.calco(10.5, 6.75, 0.38, "vas_url", 5.2, luz=0.6)
     for a_, b_ in ((4.3, 8.3), (12.7, 16.7)):
         d.box(a_, b_, F, 6.3, -0.3, -0.2, "#7d8b95", "glass"); d.hit(a_, b_, F, 6.3, -0.35, -0.15)
     for x in (4.4, 6.3, 8.3, 12.7, 14.7, 16.6):
@@ -332,7 +331,7 @@ def vas() -> dict:
     for i in range(4):
         vw.box(0.4 + i * 3.35, 3.4 + i * 3.35, 0.2, 3.1, 0, 0.05, GLASS, "glass")
     vw.box(13.4, 17.0, 3.0, 3.3, 0, 1.2, "#3a3d42", "metal")                                        # alero del ingreso interno
-    vw.text(8.6, 5.9, 0.12, "VAS", 9.5, "#f4f4f4"); vw.box(0, 17.2, 3.9, 4.0, -0.3, 0.1, "#3a3d42")
+    vw.calco(8.6, 5.9, 0.12, "vas", 9.5, luz=0.8); vw.box(0, 17.2, 3.9, 4.0, -0.3, 0.1, "#3a3d42")
     for x in (41.5, 45, 48.5, 52):                   # pérgola negra (deja libre la salida de la calle interna)
         for z in (-43, -49.5):
             o.box(x - 0.08, x + 0.08, 0, 3.0, z - 0.08, z + 0.08, DARK, "metal", True)
@@ -384,8 +383,8 @@ def vas() -> dict:
     fence((-60.5, -44), (-44.5, -3.5)); fence((-44.5, -3.5), (-23, 3.2)); fence((-90, -107), (-66.5, -58))
     for a_, b_ in ((44, 49.5), (64.5, 70), (152, 157), (168, 173)):                     # muros altos de ladrillo en los accesos
         o.box(a_, b_, 0, 2.6, south - 0.3, south + 0.3, BRICK, "brick", True); o.box(a_ - 0.1, b_ + 0.1, 2.6, 2.8, south - 0.4, south + 0.4, BRICK2, "brick")
-    _sign(o, 43, 15.6, 7.0, 7.5, 2.6, "#efeee8", [("SHOWCASE", 0.62, 6.2, "#2b2d33"), ("CINEMAS", 0.25, 2.6, "#2b62b0")])
-    _sign(o, 73, 15.6, 11.0, 4.2, 1.3, "#c1272d", [("McDonald's", 0.5, 3.5, "#ffffff")], "#7d7468")
+    _sign(o, 43, 15.6, 7.0, 7.5, 2.6, "#efeee8", "showcase")
+    _sign(o, 73, 15.6, 11.0, 4.2, 1.3, "#c1272d", "mcdonalds", "#7d7468")
     obras_vas.arches(o, 73, 12.35, 15.6, 3.8, 3.0, 0.42)
     # tótem de la esquina de la playa: prisma azul sobre pilares de ladrillo
     tx, tz = 170.6, 15.2
@@ -395,7 +394,7 @@ def vas() -> dict:
         k = o.side(p, q); ln_ = math.dist(p, q)
         if (k.o[0] + (k.r[0] * ln_) / 2 + k.f[0] - o.w(tx, tz)[0]) ** 2 + (k.o[1] + (k.r[1] * ln_) / 2 + k.f[1] - o.w(tx, tz)[1]) ** 2 < 2.2 ** 2:
             k = o.side(q, p)
-        k.box(0, ln_, 9.0, 12.4, -0.12, 0.1, "#1f4fa3"); k.text(ln_ / 2, 10.6, 0.13, "Carrefour", ln_ * 0.8, "#ffffff")
+        k.box(0, ln_, 9.0, 12.4, -0.12, 0.1, "#1f4fa3"); k.calco(ln_ / 2, 10.7, 0.13, "carrefour_blanco", ln_ * 0.94, luz=0.7)
     for x0, h_ in ((168.0, 3.1), (171.8, 2.8)):
         o.box(x0, x0 + 1.5, 0, h_, 16.6, 18.0, BRICK, "brick", True); o.box(x0 - 0.1, x0 + 1.6, h_, h_ + 0.18, 16.5, 18.1, BRICK2, "brick")
     o.box(169.4, 172.4, 0.12, 2.3, 10.6, 12.6, "#3f9a4c", "corrugated", True); o.box(169.3, 172.5, 2.3, 2.4, 10.5, 12.7, "#e9efe6"); o.text(170.9, 1.3, 12.63, "RECICLEMOS", 2.4, "#ffffff")
@@ -427,7 +426,7 @@ def vas() -> dict:
     for x in (30, 60, 90):
         o.luz(x, 4.0, -68, 12, "#e6f0ff", 0.8, 0.0, 8)
     c = o.side((-30, -1.5), (-14, 6.5))
-    _sign(c, 5, 0.6, 8.5, 5.2, 4.6, "#e9eef2", [("HOSPITAL", 0.72, 4.0, "#3b7fc0"), ("PRIVADO", 0.5, 3.6, "#3b7fc0"), ("GUARDIA 24 HS", 0.15, 4.0, "#c8262c")])
+    _sign(c, 5, 0.6, 8.5, 4.6, 4.6, "#e9eef2", "hospital_cartel")
     o.box(26, 36, 3.1, 9.4, 5.6, 6.0, "#33363b"); o.box(26, 36, 9.4, 10.1, 5.5, 6.1, "#c1272d")       # pantalla publicitaria, sin aviso
     for x in (27.5, 34.5):
         o.box(x - 0.2, x + 0.2, 0, 3.1, 5.6, 6.0, "#3a3d42", "metal", True)
@@ -453,11 +452,11 @@ def vas() -> dict:
     hosp = {"id": "vas-hospital", "a": o.w(22.5, -70.3), "b": o.w(89, -71.8), "fondo": 21, "h": 10.8, "pared": "#9c5b42", "material": "ladrillo", "locales": [{"w": 1, "frente": "pared"}],
             "detalles": [{"k": "panel", "u": [2 + 9.1 * i, 9 + 9.1 * i], "y": [y, y + 1.7], "d": 0.05, "tex": "glass", "c": "#46525c", "rep": 3} for i in range(7) for y in (1.0, 4.4, 7.8) if not (i == 3 and y < 2)]
             + [{"k": "panel", "u": [29.5, 36.5], "y": [0.05, 2.9], "d": 0.05, "tex": "glass", "c": "#8fa0aa", "rep": 4}, {"k": "caja", "u": [28.5, 37.5], "y": [2.95, 4.0], "d": [0, 1.6], "c": "#2b4f8f"},
-               {"k": "texto", "u": [33], "y": 3.48, "d": 1.62, "t": "HOSPITAL PRIVADO", "ancho": 6.4, "c": "#ffffff"}]}
+               {"k": "calco", "u": [33], "y": 3.48, "d": 1.62, "n": "hospital", "ancho": 6.0}]}
     q = lambda t: [round(1436.4 - 0.419 * t, 2), round(1204.6 - 0.908 * t, 2)]            # comercios de enfrente, sobre Mendoza
     ctx = [{"id": "vas-alfatay", "a": q(0), "b": q(14), "fondo": 9, "h": 4.1, "pared": "#c4472f", "locales": [{"w": 1, "frente": "pared"}],
-            "detalles": [{"k": "panel", "u": [2.6, 5.2], "y": [0.5, 3.1], "d": 0.05, "tex": "glass", "c": "#b9c0c0", "rep": 2}, {"k": "texto", "u": [1.3], "y": 3.3, "d": 0.05, "t": "AL FATAY", "ancho": 2.2, "c": "#ffffff"},
-                         {"k": "caja", "u": [6.6, 9.8], "y": [2.0, 3.5], "d": [0, 0.15], "c": "#2c2826"}, {"k": "texto", "u": [8.2], "y": 2.75, "d": 0.16, "t": "COMIDA ÁRABE", "ancho": 2.7, "c": "#f2e6cf"}]},
+            "detalles": [{"k": "panel", "u": [2.6, 5.2], "y": [0.5, 3.1], "d": 0.05, "tex": "glass", "c": "#b9c0c0", "rep": 2}, {"k": "calco", "u": [1.3], "y": 3.2, "d": 0.05, "n": "alfatay", "ancho": 2.4},
+                         {"k": "caja", "u": [6.6, 9.8], "y": [2.0, 3.5], "d": [0, 0.15], "c": "#2c2826"}, {"k": "calco", "u": [8.2], "y": 2.75, "d": 0.16, "n": "alfatay_tabla", "ancho": 3.2}]},
            {"id": "vas-ctx2", "a": q(14.4), "b": q(23), "fondo": 9, "h": 5.2, "pared": "#2a2a2c", "locales": [{"w": 1, "frente": "vidriera_oscura"}]},
            {"id": "vas-ctx3", "a": q(23.2), "b": q(33), "fondo": 9, "h": 4.8, "pared": "#d9d8d3", "locales": [{"w": 5, "frente": "vidriera_oscura"}, {"w": 5, "frente": "cortina"}]},
            {"id": "vas-ctx4", "a": q(33.2), "b": q(42), "fondo": 9, "h": 5.0, "pared": "#2f7d4d", "locales": [{"w": 1, "frente": "vidriera_oscura"}]}]
@@ -474,20 +473,19 @@ def vidon() -> dict:
     e = o.side((1.6, -16.6), (1.6, -9.4))
     for a, b in ((0, 1.25), (5.95, 7.2)):
         e.box(a, b, 0, 3.4, -1.1, 0, g, "plain", True)
-        e.text((a + b) / 2, 2.55, 0.03, "Vidón", 0.7, "#cfe3d2"); e.box(a + 0.2, b - 0.2, 0.5, 0.95, 0, 0.03, "#2c6a50")
+        e.calco((a + b) / 2, 1.7, 0.02, "vidon_pilar", b - a, 3.4, 0.4)
     e.box(0, 7.2, 3.4, 5.0, -1.1, 0, g, "plain", True)
-    for x in (1.2, 6.0):
-        e.text(x, 4.3, 0.03, "Quilmes", 1.5, "#dfe9dc")
+    e.calco(3.6, 4.2, 0.02, "vidon_arco", 7.2, 1.6, 0.4)
     for z, r, c in ((0.0, 1.05, "#e7efe4"), (0.1, 0.93, "#17382c")):
         e.prof([(3.6 + r * math.cos(math.tau * k / 24), 4.35 + r * math.sin(math.tau * k / 24)) for k in range(24)], z, z + 0.1, c)
-    e.text(3.6, 4.4, 0.22, "Vidón", 1.4, "#f3f6ee"); e.text(3.6, 3.85, 0.22, "BAR", 0.45, "#f3f6ee")
+    e.calco(3.6, 4.35, 0.22, "vidon_disco", 2.1, luz=0.7)
     # cartel circular de la esquina
     s = o.side((1.2, -5.6), (6.2, -1.2))
     s.cyl(3.3, 0, 0, 0.16, 5.2, "#4a5a50", "metal"); s.hit(3.1, 3.5, 0, 5, -0.2, 0.2)
     for r, z0, z1, c in ((2.0, -0.2, 0.2, "#8f9b94"), (1.85, -0.24, 0.24, "#5e6f66")):
         s.prof([(3.3 + r * math.cos(math.tau * k / 28), 6.6 + 0.82 * r * math.sin(math.tau * k / 28)) for k in range(28)], z0, z1, c)
     for bk, z in ((False, 0.27), (True, -0.27)):
-        s.text(3.3, 6.7, z, "Vidón", 2.7, "#e9efe9", bk); s.text(3.3, 5.8, z, "BAR", 0.8, "#e9efe9", bk)
+        s.calco(3.3, 6.6, z, "vidon_poste", 3.7, luz=0.7, back=bk)
     p = o.side((1.4, -9.0), (1.4, -4.6))             # cerco de madera turquesa
     for i in range(5):
         p.box(0, 4.4, 0.1 + i * 0.27, 0.32 + i * 0.27, -0.08, 0, teal, "slats")
@@ -543,7 +541,7 @@ def vidon() -> dict:
     for i, (x, y) in enumerate(((1.4, 6.6), (3.2, 5.4), (5, 7.2), (6.8, 5.9), (8.6, 7.3), (10.2, 5.6), (11.8, 6.8))):
         r = 0.3 + 0.12 * (i % 3)
         sd.prof([(x + r * math.cos(math.tau * j / 12), y + r * math.sin(math.tau * j / 12)) for j in range(12)], 0, 0.05, "#e6ece4" if i % 2 else "#d7c25c")
-    _mural(o, A - 0.1, B + 0.1, 4.15, 8.3, -4.0)
+    o.calco((A + B) / 2, 6.22, -3.96, "vidon_mural", B - A + 0.2, luz=0.35)
     # patio: mesas, rueda, bar de afuera
     for x, z in ((6, -20), (10, -19), (14, -20.5), (18, -19), (7, -25), (12, -26), (17, -25), (22, -22)):
         _table(o, x, z, 0, "#2f7d5c", "#cfd8cf")
@@ -581,45 +579,6 @@ def vidon() -> dict:
     car = [[o.w(12.6, -14.4), o.w(12.6, -14.4), 1, o.yaw + 90]]
     return {"aclarar": 0.62, "zona": zona, "suelo": soil, "piezas": o.out(), "arboles": trees, "faroles": [], "sin_arboles": [o.poly([(30, 0), (47, 0), (47, 6), (30, 6)]), o.poly([(-7, 4), (6, 4), (6, -17), (-7, -17)])],
             "pastos": [[*o.w(8, -1), *o.w(21, -1), 14, 0.7], [*o.w(25, -1), *o.w(45, -1), 18, 0.7]], "estacionados": car}
-
-
-def _mural(o: Obra, x0, x1, y0, y1, z) -> None:
-    """Mural de Maradona en figuras planas: busto a la izquierda, jugadores en el pasto y pelota arriba."""
-    lay = [0]
-
-    def draw(pts, col):
-        lay[0] += 1
-        d = z + 0.02 + lay[0] * 0.004
-        o.prof(pts, d - 0.003, d, col)
-
-    def disc(cx, cy, rx, ry, col, n=18):
-        draw([(cx + rx * math.cos(math.tau * k / n), cy + ry * math.sin(math.tau * k / n)) for k in range(n)], col)
-    draw([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "#3f4744")
-    draw([(x0, y0), (x1, y0), (x1, y0 + 1.15), (x0, y0 + 1.15)], "#2f6b47")
-    draw([(x0 + 4.4, y0 + 1.15), (x1, y0 + 1.15), (x1, y0 + 2.6), (x0 + 4.4, y0 + 2.3)], "#59615e")
-    disc(x0 + 2.3, y0 + 3.55, 0.85, 0.52, "#dfe3df")
-    for a in range(5):
-        disc(x0 + 2.3 + 0.5 * math.cos(a * 1.257), y0 + 3.55 + 0.3 * math.sin(a * 1.257), 0.13, 0.1, "#6d7572", 6)
-    c = x0 + 2.5
-    draw([(c - 1.9, y0), (c - 1.6, y0 + 0.75), (c - 0.6, y0 + 1.15), (c + 0.7, y0 + 1.15), (c + 1.5, y0 + 0.8), (c + 1.9, y0)], "#1f3f8a")          # camiseta
-    draw([(c - 0.55, y0 + 1.15), (c, y0 + 0.65), (c + 0.6, y0 + 1.15), (c + 0.4, y0 + 1.25), (c - 0.35, y0 + 1.25)], "#e7e9ea")
-    draw([(c - 0.38, y0 + 1.0), (c + 0.42, y0 + 1.0), (c + 0.45, y0 + 1.7), (c - 0.4, y0 + 1.7)], "#a97a5c")                                       # cuello
-    for dx, dy, r in ((0.1, 2.55, 0.62), (0.62, 2.35, 0.5), (0.85, 1.95, 0.45), (0.85, 1.6, 0.36), (-0.35, 2.6, 0.45), (0.45, 2.75, 0.42)):         # rulos
-        disc(c + dx, y0 + dy, r, r * 0.86, "#15161a", 14)
-    draw([(c - 0.72, y0 + 2.42), (c - 0.1, y0 + 2.55), (c + 0.42, y0 + 2.35), (c + 0.5, y0 + 1.85), (c + 0.28, y0 + 1.45), (c - 0.25, y0 + 1.3), (c - 0.62, y0 + 1.5),
-          (c - 0.72, y0 + 1.82), (c - 0.9, y0 + 1.98), (c - 0.74, y0 + 2.12)], "#c4916e")                                                          # cara, mirando arriba a la izquierda
-    draw([(c - 0.62, y0 + 2.26), (c - 0.3, y0 + 2.3), (c - 0.3, y0 + 2.22), (c - 0.6, y0 + 2.18)], "#1b1a1c")
-    draw([(c + 0.02, y0 + 2.28), (c + 0.28, y0 + 2.2), (c + 0.26, y0 + 2.12), (c + 0.02, y0 + 2.19)], "#1b1a1c")
-    draw([(c - 0.56, y0 + 1.68), (c - 0.15, y0 + 1.74), (c + 0.02, y0 + 1.66), (c - 0.2, y0 + 1.56), (c - 0.46, y0 + 1.58)], "#f0e8e2")
-    for px, lean, shirt, k in ((5.6, 0.25, "#24479a", 1.0), (6.7, -0.5, "#e8e8e8", 0.8), (8.5, 0.15, "#24479a", 1.0), (10.9, 0.6, "#e8e8e8", 0.85), (12.0, -0.3, "#e8e8e8", 0.95), (13.3, 0.05, "#e8e8e8", 1.05)):
-        bx, by = x0 + px, y0 + 0.5
-        draw([(bx - 0.28, by), (bx - 0.14, by), (bx + 0.05, by + 0.7 * k), (bx - 0.18, by + 0.7 * k)], "#b98563")
-        draw([(bx + 0.3 + lean * 0.4, by + 0.12), (bx + 0.44 + lean * 0.4, by + 0.16), (bx + 0.22, by + 0.75 * k), (bx, by + 0.7 * k)], "#b98563")
-        draw([(bx - 0.22, by + 0.62 * k), (bx + 0.26, by + 0.62 * k), (bx + 0.24, by + 0.98 * k), (bx - 0.2, by + 0.98 * k)], "#1c2a55" if shirt == "#24479a" else "#d9d9d9")
-        draw([(bx - 0.22, by + 0.95 * k), (bx + 0.24, by + 0.95 * k), (bx + 0.3 + lean * 0.4, by + 1.65 * k), (bx - 0.16 + lean * 0.4, by + 1.65 * k)], shirt)
-        draw([(bx + 0.24 + lean * 0.4, by + 1.6 * k), (bx + 0.62 + lean * 0.4, by + 1.2 * k), (bx + 0.54 + lean * 0.4, by + 1.12 * k), (bx + 0.2 + lean * 0.3, by + 1.4 * k)], "#b98563")
-        disc(bx + 0.08 + lean * 0.5, by + 1.84 * k, 0.15, 0.17, "#3a2a22", 10)
-    disc(x0 + 9.6, y0 + 1.0, 0.16, 0.16, "#f0f0ec", 10)
 
 
 TODAS = {"vas": vas, "vidon": vidon}

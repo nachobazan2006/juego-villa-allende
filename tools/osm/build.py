@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
 import comercios as com  # noqa: E402
 import maqueta as mq  # noqa: E402
+import obras_papanato  # noqa: E402
 import punta_norte as pn  # noqa: E402
 import recorrido as rcr  # noqa: E402
 import clean  # noqa: E402
@@ -252,6 +254,17 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
         all_b, trees, fences, more = com.insertar(tramo, all_feats, unary_union([paved, lm_paved]), all_b, trees, fences, ground,
                                                   areas.GROUND_KINDS, fixes, cm["props"])
         cm["props"] = cm["props"] + more
+        for obra, casa in tramo.get("obras", {}).items():                # locales armados pieza por pieza: sobre el frente de un edificio
+            if isinstance(casa, str):
+                fa = next(b["facade"] for b in all_b if b["id"] == "fachada/" + casa)
+                p, q = fa["a"], fa["b"]
+            else:                                                       # o entre dos puntos [s, t] del predio
+                p, q = (lmk.Frame(mq_park).at(*v) for v in casa)
+            made = obras_papanato.TODAS[obra](p, (q[0] - p[0], q[1] - p[1]))
+            cm["props"] += [{"type": "piezas", "pos": q["pos"], "yaw": round(math.radians(q["yaw"]), 4), "p": q["p"]} for q in made["piezas"]]
+            for x, z, dx, dz, y, h, gx, gz in made["asientos"]:
+                near = min(range(len(knots)), key=lambda i: (knots[i][0] - gx) ** 2 + (knots[i][1] - gz) ** 2)
+                seats["p"].append([x, z, y, h, gx, gz, near, dx, dz])
         invented = [b for b in all_b if b.get("invented")]
         blds = [b for b in all_b if b["id"] in n0 or not b.get("invented")]
 

@@ -27,9 +27,9 @@
 
 ## Edificios
 
-- De OSM: **134** (densidad 134 por km² en el área de juego)
+- De OSM: **130** (densidad 130 por km² en el área de juego)
 - Altura de OSM: height=1, building:levels=2, por defecto según tipo=20, corrección manual=0
-- Tipos OSM: {'school': 4, 'yes': 16, 'roof': 1, 'commercial': 1, 'public': 1, 'fachada': 86, 'sport': 1, 'shop': 24}
+- Tipos OSM: {'school': 4, 'yes': 16, 'roof': 1, 'commercial': 1, 'public': 1, 'fachada': 82, 'sport': 1, 'shop': 24}
 - **Inventados** (relleno de manzanas vacías, `invented=true`): **1453**
 
 ## Suelos
@@ -39,16 +39,16 @@
 - rubber: 0.00 ha
 - ladrillo: 0.00 ha
 - lajas: 0.04 ha
-- concrete: 0.19 ha
+- concrete: 0.20 ha
 - dirt: 0.00 ha
-- gravel: 0.10 ha
+- gravel: 0.11 ha
 - plaza: 0.00 ha
 - walkway: 0.01 ha
 - pitch: 0.74 ha
 - parking: 0.18 ha
 - forest: 0.00 ha
 - green: 3.11 ha
-- Árboles (OSM + dispersos): 3988
+- Árboles (OSM + dispersos): 3993
 
 ## Evaluación
 
@@ -77,7 +77,9 @@ Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copy
 - árboles sacados de las veredas de enfrente del predio: 114
 - way/968219889: huella recortada 2.4 m² sobre la vía pública
 - way/1303167054: huella recortada 6.1 m² sobre la vía pública
-- árboles y postes: 4 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
+- árboles y postes: 3 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
 - fachada/rio_7sentidos_norte: fondo 9.5 -> 7.5 m para no pisar la calle
 - fachada/rio_7sentidos_sur: fondo 38 -> 36 m para no pisar la calle
 - árbol en s=1.1185 t=-1.632: cae sobre la calle o la vereda, no se pone
+- árbol en s=0.65939 t=-1.51695: cae sobre la calle o la vereda, no se pone
+- árbol en s=0.67217 t=-1.52347: cae sobre la calle o la vereda, no se pone

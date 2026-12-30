@@ -2,7 +2,7 @@
  "_doc": "Recorrido Poli - costanera - Goycoechea - rotonda - VAS (versión simple, a detallar con fotos). Metros de la zona: x este, z sur. Ver docs/correcciones.md.",
  "raw": "recorrido",
  "sectores": [
-  "rotondas.json",
+  "rotondas.json", "obra:goycochea",
   "obra:vas",
   "obra:vidon",
   "obra:yrigoyen",

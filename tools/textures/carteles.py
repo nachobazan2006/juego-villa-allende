@@ -16,7 +16,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 S = 3                                       # se dibuja al triple y se achica: bordes suaves
 FONTS = "C:/Windows/Fonts/"
 OUT = Path(__file__).resolve().parents[2] / "game" / "textures"
-SIZE = (2048, 1024)
+WIDTH, PAD = 4096, 4                         # ancho de la lámina (el alto sale solo) y margen de cada dibujo
 
 
 def curve(p, closed=True, n=10):
@@ -272,19 +272,50 @@ def belgrano():
     return h.out()
 
 
-def main():
-    sheet, rect = Image.new("RGBA", SIZE, (0, 0, 0, 0)), {}
-    for name, im, pos in (("victoria", victoria(), (8, 8)), ("pollo", pollo(), (8, 224)), ("vp", vp(), (1240, 8)), ("pirata", pirata(), (8, 484)), ("belgrano", belgrano(), (540, 484))):
+def main(out: Path = OUT):
+    import carteles_barrio  # noqa: F401  (cada módulo registra sus carteles)
+    import carteles_goycochea  # noqa: F401
+    import carteles_saenz  # noqa: F401
+    from carteles_base import SIGNS
+    ims = {"victoria": victoria(), "pollo": pollo(), "vp": vp(), "pirata": pirata(), "belgrano": belgrano(), **{n: f() for n, f in SIGNS.items()}}
+    x = y = row = 0
+    place = []
+    for name, im in sorted(ims.items(), key=lambda t: (-t[1].height, t[0])):         # estantes, del más alto al más bajo
+        w, h = im.width + 2 * PAD, im.height + 2 * PAD
+        if x + w > WIDTH:
+            x, y, row = 0, y + row, 0
+        place.append((name, im, x, y)); x += w; row = max(row, h)
+    size = (WIDTH, math.ceil((y + row) / 256) * 256)
+    sheet, rect = Image.new("RGBA", size, (0, 0, 0, 0)), {}
+    for name, im, x, y in place:
         # el color se estira hacia lo transparente para que no aparezcan bordes negros al achicar
-        big = Image.new("RGB", (im.width + 8, im.height + 8))
-        big.paste(im.convert("RGB").resize((im.width + 8, im.height + 8)), (0, 0)); big.paste(im.convert("RGB"), (4, 4))
-        a = Image.new("L", big.size, 0); a.paste(im.getchannel("A"), (4, 4))
-        big.putalpha(a)
-        sheet.paste(big, (pos[0] - 4, pos[1] - 4)); rect[name] = [*pos, im.width, im.height]
-    sheet.save(OUT / "carteles.png", optimize=True)
-    (OUT / "carteles.json").write_text(json.dumps({"size": SIZE, "rects": rect}, indent=1) + "\n", encoding="utf-8")
-    print(rect)
+        big = im.resize((im.width + 2 * PAD, im.height + 2 * PAD)).convert("RGBA")
+        solid = im.getchannel("A").getextrema()[0] > 250
+        a = big.getchannel("A") if solid else Image.new("L", big.size, 0)
+        rgb = bleed(im)
+        base = rgb.resize(big.size); base.paste(rgb, (PAD, PAD)); a.paste(im.getchannel("A"), (PAD, PAD))
+        base.putalpha(a)
+        sheet.paste(base, (x, y)); rect[name] = [x + PAD, y + PAD, im.width, im.height]
+    sheet.save(out / "carteles.png", optimize=True)
+    (out / "carteles.json").write_text(json.dumps({"size": size, "rects": dict(sorted(rect.items()))}, separators=(",", ":")).replace("],", "],\n") + "\n", encoding="utf-8")
+    print(len(rect), "carteles,", size)
+
+
+def bleed(im):
+    """RGB con el color de las letras corrido hacia lo transparente."""
+    src = Image.new("RGBA", im.size, (0, 0, 0, 0)); src.alpha_composite(im)
+    acc = im.convert("RGBa")
+    for r in (2, 6, 24):
+        low = acc.filter(ImageFilter.GaussianBlur(r)).convert("RGBA")
+        solid = Image.new("RGBA", im.size); solid.paste(low); base = solid.convert("RGB")
+        m = src.getchannel("A").point(lambda v: 255 if v > 3 else 0)
+        n = low.getchannel("A").point(lambda v: 255 if v > 3 else 0)
+        new = Image.new("RGBA", im.size, (0, 0, 0, 0)); new.paste(base, (0, 0), n); new.paste(src.convert("RGB"), (0, 0), m)
+        new.putalpha(ImageChops.lighter(m, n)); src = new
+    return src.convert("RGB")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    sys.modules["carteles"] = sys.modules["__main__"]
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else OUT)

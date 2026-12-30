@@ -69,6 +69,7 @@ Lista opcional en cualquier edificio de `comercios.json`, para copiar un frente 
 - `toldo`: `u` [desde, hasta], `y` del enganche, `sale`, `cae`, `faldon`, `c2` (faldón), `barra`.
 - `maceta`: `u` [centro], `d`, `y` base, `r`, `h`, `redonda`, `planta` (alto), `copa`.
 - `texto`: `u` [centro], `y`, `t`, `ancho`, `giro` (grados).
+- `calco`: logo de `carteles.json`: `n` (nombre), `u` [centro], `y` del centro, `ancho`, `alto` (si falta, proporcionado), `d`, `luz` (brillo de noche, 0.5), `lado`, `giro`. En `modelos`: `["calco", [x, y, z], nombre, ancho, alto, luz, lado]`.
 
 Con `detalles` completos, el local va con `"frente": "pared"` y el color del frente en su `pared`. Los frentes de Sáenz Peña están a la sombra: usar colores más claros que en la foto. Ejemplo: `lodepablo`.
 
@@ -77,6 +78,8 @@ Con `detalles` completos, el local va con `"frente": "pared"` y el color del fre
 Mismo formato que `comercios.json`, pero se aplica **al final** de la generación (`comercios.insertar`): saca sólo lo que ocupa su lugar y no
 mueve ninguna otra casa. Campos propios, en s/t del predio: `despejar` y `suelo` (rectángulos `[s0, s1, t0, t1]`; `suelo` lleva antes el tipo),
 `arboles` y `mesas` (puntos). Un árbol que cae sobre la calle o la vereda se descarta y queda anotado en el reporte.
+
+`obras`: local armado pieza por pieza (`obras_papanato.TODAS`) → id del edificio que le da el frente, o dos puntos `[s, t]`.
 
 Piezas nuevas de `detalles`: `escalera` (sube de `y[0]` en `d[0]` a `y[1]` en `d[1]`, se camina), `techo` (`eje` u/d, `cuatro` = cuatro aguas,
 `pared` = color del triángulo), `disco` (`r`, `oval`), `reja` y, en `texto`, `lado` para escribir sobre la pared lateral norte.

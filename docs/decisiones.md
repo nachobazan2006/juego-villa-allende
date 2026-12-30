@@ -215,3 +215,22 @@ Intensidades, colores y horarios de encendido: estimados. Medido a 1280 × 720 e
 
 Los logos armados con piezas geométricas quedaban mal. Ahora se dibujan aparte (`tools/textures/carteles.py`) mirando la foto ampliada, van en una sola lámina con transparencia y se pegan con `Obra.calco()`. Un material más para todos.
 Prueba con Victoria (frente y medallón), ¡Qué Pollo!, el pirata y el emblema de Belgrano. En las fotos el emblema está gastado: el monograma C A B es lo que se adivina, no un escudo oficial copiado.
+Aprobada la prueba, se pasaron así todos los carteles relevados (220 dibujos: Poli, Río de Janeiro, Yrigoyen, costanera, rotondas, VAS y Vidón). Los dibujos están en `carteles_saenz.py` y `carteles_barrio.py`, con la pluma y las marcas repetidas en `carteles_base.py`; la lámina se acomoda sola. Quedan como texto simple o renglones de color los que en la foto no se leen. La vieira 3D de Shell sigue igual.
+
+## 68. Papanato y Hoppiness
+
+Rehechos con 14 fotos del usuario, pieza por pieza: `tools/osm/obras_papanato.py` (escalinata, porche al que se puede subir, patio, guirnaldas, cerco y muro) y `tools/osm/obras_hoppiness.py` (terraza e interior recorrible: salón rojo con la barra y salón azul). Se nombran en `"obras"` de `rio_janeiro.json`.
+Medidas y divisiones interiores estimadas. El lote de Hoppiness termina en la vereda de la esquina, así que el salón azul es más angosto que el real. Los precios de las pantallas no se leen: van renglones lisos.
+
+## 69. Estación Villa Anita y Betos
+
+Rehechos con diez capturas del usuario en `tools/osm/obras_estacion.py` (`"obras"` de `alrededores.json`). De la estación, los cuerpos norte y sur siguen siendo edificios de fachada (choque) y las piezas van encima; el patio, la escalinata, la terraza y la pasarela baja se recorren. Betos es todo piezas. El cartel de la esquina es Portho (antes Pan Plano y, en el juego, Dorita).
+Medidas y fondo del patio estimados. La terraza de Betos es más chica que la real para que los peatones pasen por la vereda. El medallón de la pasarela no se lee: va el dibujo sin texto.
+
+## 70. Avenida Goycoechea hasta las rotondas
+
+Tramo del puente de Hipólito Yrigoyen a las rotondas, con 49 fotos del usuario (enero de 2026) y las anclas de su CSV, en `tools/osm/obras_goycochea.py` (`"obra:goycochea"` en `recorrido.json`). El orden de los locales sale de las fotos solapadas; las anclas 1000, 1071, 1168 y 1186 cayeron sobre su comercio. Anchos, fondos y alturas estimados.
+Las calzadas de OSM mandan: el cantero central queda de 1,4 m, con tierra y cordón amarillo. El playón que OSM marca detrás de Hugo Wast va como lote verde, según la foto 29. Terreno plano: los desniveles son gradas, terrazas y rampas.
+LTO by littio reemplaza a Menzi Almada y se recorre por dentro; Pintecord queda igual. De `rotondas.json` se tocó sólo lo que este tramo rehace: farmacia (ahora Red, en su lugar real), frente del FULL, galpón de Humo y autos delante de LTO.
+Sin nombre porque no se lee o lo tapa un árbol: el local a la derecha de Federico, dos de Villa Norte y uno junto a Borja. El muro pintado de la foto 15 es un dibujo libre.
+Corrección del 30/12 con fotos del usuario: sin cantero en la esquina de LTO (cordón amarillo y bajada rayada), Cima de dos pisos, galería del 887 con pilares claros al ras y seis locales, Bodega con playón de 9 m, y cochera con portón en la casa rosa (la parada pasa a la derecha). La Pescadería y su acceso se corrieron 3 m hacia Yrigoyen para hacerle lugar a la Bodega.
