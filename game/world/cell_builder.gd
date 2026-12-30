@@ -100,6 +100,9 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 			if Meshes.fine:
 				FineLook.curb_top(ground, _v3(p1, center, lift), _v3(p2, center, lift), n2)
 
+	for rv: Dictionary in d.get("relieve", []):
+		_add_relief(ground, rv, m)
+
 	for bv: Variant in d["buildings"]:
 		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m)
 	for fv: Variant in d.get("fences", []):
@@ -120,6 +123,15 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		if Meshes.fine:
 			FineLook.city_sign(bld, center, m)
 
+	var halos := Meshes.Builder.new()
+	for l: Dictionary in labels:
+		if l.get("kind", "") == "halo":
+			halos.add_corona(l["pos"], l["color"], l["size"])
+	var decals := Meshes.Builder.new()
+	for l: Dictionary in labels:
+		if l.get("kind", "") == "calco":
+			Meshes.add_decal(decals, l)
+	labels = labels.filter(func(l: Dictionary) -> bool: return not l.get("kind", "") in ["halo", "calco"])
 	var trees: Dictionary = {}
 	var td: Variant = d["trees"]
 	if td is Dictionary:
@@ -129,10 +141,26 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	return {
 		"ground": ground.arrays(), "buildings": bld.arrays() if not bld.is_empty() else [],
 		"cutout": cut.arrays() if not cut.is_empty() else [],
-		"boxes": boxes, "cars": cars, "trees": trees, "labels": labels,
+		"boxes": boxes, "cars": cars, "trees": trees, "labels": labels, "halos": halos.arrays() if not halos.is_empty() else [],
+		"decals": decals.arrays() if not decals.is_empty() else [],
 		"tris": (ground.verts.size() + bld.verts.size() + cut.verts.size()) / 3,
 		"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
 	}
+
+
+## Cauce del arroyo: taludes, muros y agua como triángulos [x, y, z] ya orientados.
+static func _add_relief(ground: Meshes.Builder, r: Dictionary, m: Vector2) -> void:
+	var lay := Meshes.layer(str(r["capa"]))
+	var col := Color.html(str(r["c"]))
+	var t: Array = r["t"]
+	for k in range(0, t.size() - 8, 9):
+		var a := Vector3(float(t[k]) * m.x, float(t[k + 1]), float(t[k + 2]) * m.y)
+		var b := Vector3(float(t[k + 3]) * m.x, float(t[k + 4]), float(t[k + 5]) * m.y)
+		var c := Vector3(float(t[k + 6]) * m.x, float(t[k + 7]), float(t[k + 8]) * m.y)
+		var n := (b - a).cross(c - a).normalized() * m.x * m.y
+		if n.y < -0.05:
+			n = -n
+		ground.add_tri(a, b, c, n, col, lay, 2.0)
 
 
 ## Suelos del JSON: [verdes, tapados (calle, vereda, senderos, canchas)] como listas de triángulos planos.
@@ -663,6 +691,16 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 			bm.surface_set_material(bm.get_surface_count() - 1, Meshes.cutout_material())
 		bmi.mesh = bm
 		root.add_child(bmi)
+	for extra: Array in [[result["halos"], Meshes.corona_material()], [result["decals"], Meshes.decal_material()]]:
+		if (extra[0] as Array).is_empty():
+			continue
+		var hm := ArrayMesh.new()
+		hm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, extra[0])
+		hm.surface_set_material(0, extra[1])
+		var hmi := MeshInstance3D.new()
+		hmi.mesh = hm
+		hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(hmi)
 	var trees: Dictionary = result["trees"]
 	for ty: String in trees:
 		var xf: Array[Transform3D] = trees[ty]

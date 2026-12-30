@@ -4,6 +4,7 @@
   "building_overrides": {},
   "add_buildings": [],
   "tag_overrides": {
+    "way/576937206": {"_nota": "pasillo del estacionamiento gastronómico (rotonda Río de Janeiro): sin tráfico", "access": "private"},
     "_doc": "Asfalto de Av. Saenz Pena junto al Poli: ~14 m de cordon a cordon en s 0.25 y s 0.5 (OSM solo dice 2 carriles = 9 m). Medido el 2026-12-29 sobre la imagen oficial CONAE/IDECOR Pleiades Neo 30 cm (oct. 2022, capa vuelos_conae_ign, solo visualizada) y el eje catastral de la Municipalidad (mvtserver.villaallende.gov.ar, capa ejes_calles)",
     "way/388293730": {
       "width": 14

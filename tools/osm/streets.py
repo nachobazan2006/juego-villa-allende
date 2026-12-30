@@ -7,6 +7,8 @@ import random
 from shapely.geometry import LineString, Point
 from shapely.prepared import prep
 
+from zone import area_of
+
 from roads import ROAD_WIDTH, SIDEWALK_W, is_skipped, road_width, short_name
 
 
@@ -24,6 +26,7 @@ def corner_signs(features, road_geom, half: float) -> list[dict]:
             nb = cs[k + 1] if k + 1 < len(cs) else cs[k - 1]
             ways_at.setdefault(nid, []).append((short_name(nm), cs[k], nb, road_width(f.tags) or 6.0))
     proad = prep(road_geom)
+    area = prep(area_of(half))
     out = []
     for nid, lst in ways_at.items():
         names = {}
@@ -32,7 +35,7 @@ def corner_signs(features, road_geom, half: float) -> list[dict]:
         if len(names) < 2:
             continue
         p = lst[0][1]
-        if not (-half < p[0] < half and -half < p[1] < half):
+        if not area.contains(Point(p)):
             continue
         maxw = max(v[2] for v in names.values())
         best = None
@@ -55,6 +58,7 @@ def corner_signs(features, road_geom, half: float) -> list[dict]:
 def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
     """Árboles alineados en las veredas de calles residenciales y avenidas."""
     pav = prep(avoid)
+    area = prep(area_of(half))
     pts = []
     for f in features:
         hw = f.tags.get("highway")
@@ -73,7 +77,7 @@ def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
             d = spacing * 0.5
             while d < line.length:
                 q = line.interpolate(d)
-                if -half < q.x < half and -half < q.y < half and not pav.contains(q):
+                if area.contains(q) and not pav.contains(q):
                     pts.append((q.x, q.y, "palm" if "Derqui" in f.tags.get("name", "") else "street"))
                 d += spacing
     return pts
@@ -82,6 +86,7 @@ def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
 def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
     """Faroles en el borde de vereda de avenidas y calles, alternando lados."""
     pav = prep(avoid)
+    area = prep(area_of(half))
     pts = []
     for f in features:
         hw = f.tags.get("highway")
@@ -100,7 +105,7 @@ def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
             d = spacing * (0.25 + 0.5 * k)
             while d < line.length:
                 q = line.interpolate(d)
-                if -half < q.x < half and -half < q.y < half and not pav.contains(q):
+                if area.contains(q) and not pav.contains(q):
                     pts.append((q.x, q.y, "lamp"))
                 d += spacing
     return pts
@@ -110,6 +115,7 @@ def parked_cars(features, avoid, half: float, seed: int, spacing: float = 26.0) 
     """Autos estacionados contra el cordón derecho de las calles de barrio, mirando en el sentido de circulación."""
     rng = random.Random(seed)
     pav = prep(avoid)
+    inner = prep(area_of(half).buffer(-3, join_style="mitre"))
     out = []
     for f in features:
         if f.tags.get("highway") != "residential" or is_skipped(f.tags) or not isinstance(f.geom, LineString):
@@ -129,7 +135,7 @@ def parked_cars(features, avoid, half: float, seed: int, spacing: float = 26.0) 
             off = w / 2 - 1.15
             c = Point((p.x + q.x) / 2 - uz * off, (p.y + q.y) / 2 + ux * off)
             body = LineString([(c.x - ux * 2.0, c.y - uz * 2.0), (c.x + ux * 2.0, c.y + uz * 2.0)]).buffer(0.9, cap_style=2)
-            if abs(c.x) < half - 3 and abs(c.y) < half - 3 and not pav.intersects(body):
+            if inner.contains(c) and not pav.intersects(body):
                 out.append({"type": "parked_car", "pos": [round(c.x, 2), round(c.y, 2)], "yaw": round(math.atan2(uz, ux), 4),
                             "color": rng.choice(["blanco", "gris", "rojo", "azul", "negro"])})
             d += spacing * rng.uniform(0.6, 1.6)

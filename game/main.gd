@@ -1,7 +1,7 @@
 extends Node3D
 ## Escena principal: arma el mundo según config/game.json y la línea de comando.
-## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, clic izquierdo o F pegar, E subir/bajar del auto,
-## Esc liberar/capturar mouse, F3 métricas.
+## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, clic izquierdo o F pegar, E subir/bajar del auto, R otra canción, Q radio,
+## T adelantar una hora, Esc liberar/capturar mouse, F3 métricas.
 
 const KO_WAIT_S := 4.0
 const ENTER_M := 1.8   ## distancia a la carrocería para poder subirse
@@ -20,12 +20,17 @@ var driving := false
 var sparring: Sparring
 var people: Pedestrians
 var traffic: Traffic
+var radio: CarRadio
+var day: DayNight
 var _spawn_pos := Vector3.ZERO
 var _ko_t := 0.0
 var _target: Node3D  ## último golpeado (su vida se ve arriba)
 var _target_t := 0.0
 var _far_ground: MeshInstance3D
+var _far_y := -0.4      ## altura del suelo lejano (más abajo si hay cauces hundidos)
 var _backdrop: Backdrop
+var _env: Environment
+var _sun: DirectionalLight3D
 var _bench_mode_timer := 0.0
 var _initial_load_ms := 0.0
 var _overview := false
@@ -54,6 +59,9 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
 	_setup_environment()
 	_setup_floor()
+	Meshes.init_textures()
+	add_child(day)
+	day.setup(_env, _sun, _backdrop.material)
 
 	var t0 := Time.get_ticks_usec()
 	var spawn := Vector2.ZERO
@@ -65,7 +73,8 @@ func _ready() -> void:
 			var st := load("res://buildings/styles/" + f.trim_suffix(".remap")) as BuildingStyle
 			if st:
 				styles.append(st)
-		Meshes.init_textures()
+		Meshes.set_light_map(zone.dir + "/luz.dat", zone.light_box)
+		day.set_lights(zone.lights)
 		var pal := load("res://world/ground_palette.tres") as GroundPalette
 		var s := CellBuilder.Styles.from_resources(pal, styles)
 		streamer = CellStreamer.new()
@@ -116,6 +125,13 @@ func _ready() -> void:
 
 	hud = Hud.new()
 	add_child(hud)
+	hud.clock_label.text = day.clock()
+	day.minute_changed.connect(func(t: String) -> void: hud.clock_label.text = t)
+	if not cfg.bench and not _overview:
+		radio = CarRadio.new()
+		radio.name = "Radio"
+		add_child(radio)
+		radio.song_changed.connect(hud.show_song)
 
 	if zone and not cfg.bench and cfg.sparring_pos != Vector2.INF:
 		sparring = Sparring.new()
@@ -177,8 +193,8 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "attack": [KEY_F],
-		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3],
+		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "attack": [KEY_F], "radio_next": [KEY_R], "radio_toggle": [KEY_Q],
+		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T],
 	}
 	if not InputMap.has_action("attack"):
 		InputMap.add_action("attack")
@@ -259,21 +275,57 @@ func _setup_environment() -> void:
 	add_child(sun)
 	if Meshes.fine:
 		FineLook.light(env, sun, cfg.load_radius_m)
+	day = DayNight.new()
+	day.name = "Reloj"
+	day.hour = cfg.start_hour
+	day.minute_s = 0.0 if cfg.bench or _overview else cfg.minute_s
+	_env = env
+	_sun = sun
 
 
 ## Límite del mapa: paredes invisibles alrededor de la zona (en las calles se ven las vallas).
 func _setup_edges() -> void:
-	var half := zone.size_m * 0.5
 	var body := StaticBody3D.new()
 	body.name = "Bordes"
 	body.collision_layer = CellBuilder.WORLD_LAYER
-	for n: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
-		var col := CollisionShape3D.new()
-		var plane := WorldBoundaryShape3D.new()
-		plane.plane = Plane(n, -(half - 0.8))
-		col.shape = plane
-		body.add_child(col)
+	const THICK := 6.0
+	for c: Vector2i in zone.cells:
+		var o := streamer.cell_center(c)
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if zone.cells.has(c + d):
+				continue
+			var col := CollisionShape3D.new()
+			var wall := BoxShape3D.new()
+			wall.size = Vector3(THICK if d.x != 0 else zone.cell_m, 60.0, THICK if d.y != 0 else zone.cell_m)
+			col.shape = wall
+			var p := o + Vector2(d) * (zone.cell_m * 0.5 - 0.8 + THICK * 0.5)
+			col.position = Vector3(p.x, 28.0, p.y)
+			body.add_child(col)
 	add_child(body)
+	if zone.extended:
+		_lower_far_ground()
+
+
+## Con cauces hundidos el suelo lejano baja, y los cuadrados sin celda se tapan con uno fijo a la altura de siempre.
+func _lower_far_ground() -> void:
+	_far_y = -2.6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var h := zone.cell_m * 0.5
+	for j in range(-4, streamer.grid.y + 4):
+		for i in range(-4, streamer.grid.x + 4):
+			if zone.cells.has(Vector2i(i, j)):
+				continue
+			var o := streamer.cell_center(Vector2i(i, j))
+			for q: Vector2 in [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, -h), Vector2(h, h), Vector2(-h, h)]:
+				st.add_vertex(Vector3(o.x + q.x, -0.4, o.y + q.y))
+	var mi := MeshInstance3D.new()
+	mi.name = "Alrededor"
+	mi.mesh = st.commit()
+	mi.material_override = (_far_ground.mesh as PlaneMesh).material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _setup_floor() -> void:
@@ -310,6 +362,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("interact") and autopilot == null:
 		_toggle_car()
+	elif event.is_action_pressed("skip_hour") and not cfg.bench:
+		day.skip(1.0)
+	elif driving and radio and event.is_action_pressed("radio_next"):
+		if radio.muted:
+			radio.toggle()
+		radio.next()
+	elif driving and radio and event.is_action_pressed("radio_toggle"):
+		radio.toggle()
+		hud.show_song("Radio apagada" if radio.muted else radio.title)
 	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not cfg.bench:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -377,6 +438,10 @@ func _on_ran_over(t: Node3D) -> void:
 func _set_driving(on: bool) -> void:
 	driving = on
 	car.set_driven(on)
+	if radio:
+		radio.set_on(on, car)
+		if not on:
+			hud.show_song("")
 	if on:
 		if not car.crashed.is_connected(_on_crash):
 			car.crashed.connect(_on_crash)
@@ -441,8 +506,9 @@ func _process(delta: float) -> void:
 			pos = Vector3.ZERO
 	if streamer:
 		streamer.update_focus(pos)
-	_far_ground.global_position = Vector3(snappedf(pos.x, 50.0), -0.4, snappedf(pos.z, 50.0))
+	_far_ground.global_position = Vector3(snappedf(pos.x, 50.0), _far_y, snappedf(pos.z, 50.0))
 	_backdrop.follow(rig.camera.global_position)
+	day.focus = pos
 	missions.tick(delta, pos, driving)
 	hud.mission_label.text = missions.hud_text(pos, rig.yaw)
 	if _last_pos != Vector3.INF:
@@ -464,11 +530,12 @@ func _process(delta: float) -> void:
 		hud.distance_label.text = "Recorrido: %s" % (("%.0f m" % _distance_m) if _distance_m < 1000.0 else ("%.2f km" % (_distance_m / 1000.0)))
 	if driving:
 		var state := " · Motor fundido: buscate otro" if car.is_wrecked() else ""
-		hud.status_label.text = "%s%s\nE: bajar · WASD: manejar · Espacio: freno de mano · Esc: mouse · F3: métricas" % [car.display_name, state]
+		hud.status_label.text = "%s%s\nE: bajar · WASD: manejar · Espacio: freno de mano%s · Esc: mouse · F3: métricas" % [
+			car.display_name, state, " · R: otra canción · Q: radio" if radio and radio.has_songs() else ""]
 	else:
 		var nc := _near_car()
 		var near := " · E: subir (%s)" % nc.display_name if nc else ""
-		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Clic/F: pegar · Esc: mouse · F3: métricas" % near
+		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Clic/F: pegar · T: +1 hora · Esc: mouse · F3: métricas" % near
 	if hud.stats_label.visible:
 		hud.stats_label.text = "FPS %d · %.1f ms\nDraw calls %d · Prim %d\nCeldas %d (+%d) · Mem %.0f MB · Video %.0f MB\nPos %.0f, %.0f" % [
 			Engine.get_frames_per_second(), delta * 1000.0,

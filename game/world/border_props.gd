@@ -48,8 +48,9 @@ static func _strip(bld: Meshes.Builder, boxes: Array, pts: PackedVector2Array, p
 		return
 	for i in pts.size() - 1:
 		var d := pts[i + 1] - pts[i]
-		var c := _at((pts[i] + pts[i + 1]) * 0.5, center, base + h * 0.5)
-		boxes.append([c, Vector3(d.length(), h, w), atan2(-d.y, d.x)])
+		var hc := float(p.get("choca_h", h))       # pared invisible más alta que lo que se ve
+		var c := _at((pts[i] + pts[i + 1]) * 0.5, center, base + hc * 0.5)
+		boxes.append([c, Vector3(d.length(), hc, w), atan2(-d.y, d.x)])
 
 
 static func _band(bld: Meshes.Builder, pts: PackedVector2Array, center: Vector2, y0: float, h: float, w: float, lay: int, col: Color,

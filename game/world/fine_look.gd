@@ -11,8 +11,13 @@ render_mode diffuse_lambert_wrap, specular_disabled;
 uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
 varying vec4 wpos;  // xyz mundo, w = cuánto es pared (0 piso, 1 pared)
+varying flat float lit;
+varying float under;
+//NOCHE_DATOS
 void vertex() {
-	layer = UV2.x;
+	lit = step(99.5, UV2.x);
+	layer = UV2.x - lit * 100.0;
+	under = step((MODEL_MATRIX * vec4(NORMAL, 0.0)).y, -0.5);
 	wpos = vec4((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - abs(normalize(mat3(MODEL_MATRIX) * NORMAL).y));
 }
 void fragment() {
@@ -36,6 +41,7 @@ void fragment() {
 	float foot = mix(1.0, mix(0.74, 1.0, smoothstep(0.0, 0.55, wpos.y)), clamp(wpos.w, 0.0, 1.0));
 	ALBEDO = t * (COLOR.rgb * COLOR.rgb) * foot * shade;
 	ROUGHNESS = 1.0;
+//NOCHE_LUZ
 }
 """
 ## Follaje: COLOR.a menor que 1 = cuánto lo mueve el viento.
@@ -44,9 +50,12 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled;
 uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
+varying vec3 lamp;
+//NOCHE_DATOS
 void vertex() {
 	layer = UV2.x;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lamp = noche.x > 0.001 ? luz_en(w) * noche.x * 0.8 : vec3(0.0);
 	float s = 1.0 - COLOR.a;
 	VERTEX.x += s * sin(TIME * 1.3 + w.x * 0.35 + w.z * 0.2) * 0.22;
 	VERTEX.y += s * sin(TIME * 1.9 + w.x * 0.6 + w.z * 0.5) * 0.1;
@@ -60,6 +69,7 @@ void fragment() {
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }  // las hojas usan siempre la normal de la copa
 	ALBEDO = t.rgb * (COLOR.rgb * COLOR.rgb);
 	ROUGHNESS = 1.0;
+	EMISSION = ALBEDO * lamp;
 }
 """
 const SKY := """
@@ -69,22 +79,44 @@ uniform vec3 top : source_color = vec3(0.2, 0.42, 0.78);
 uniform vec3 mid : source_color = vec3(0.5, 0.69, 0.9);
 uniform vec3 horizon : source_color = vec3(0.86, 0.87, 0.85);
 uniform vec3 ground : source_color = vec3(0.42, 0.42, 0.34);
+// Los mueve DayNight; los valores de acá son los de las 16:50, la gráfica aprobada.
+uniform vec3 cloud_lit : source_color = vec3(1.0, 0.96, 0.9);
+uniform vec3 cloud_dark : source_color = vec3(0.7, 0.73, 0.8);
+uniform vec3 sun_color : source_color = vec3(1.0, 0.89, 0.72);
+uniform vec3 sun_dir = vec3(-0.741, 0.545, -0.391);
+uniform vec3 moon_dir = vec3(0.4, 0.8, -0.4);
+uniform float dark = 0.0;
+float dice(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void sky() {
 	float y = EYEDIR.y;
 	vec3 c = mix(horizon, mid, smoothstep(0.0, 0.22, y));
 	c = mix(c, top, smoothstep(0.15, 0.8, y));
-	float sun = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
+	float light = 1.0 - dark;
+	float sun = max(dot(EYEDIR, sun_dir), 0.0) * light;
+	float moon = max(dot(EYEDIR, moon_dir), 0.0);
+	float veil = 0.0;
 	c += vec3(1.0, 0.74, 0.42) * (pow(sun, 6.0) * 0.16 + pow(sun, 90.0) * 0.35);
 	if (y > 0.015) {
 		vec2 uv = EYEDIR.xz / (y + 0.16) * 0.15;
 		float d = texture(clouds, uv).r * 0.68 + texture(clouds, uv * 3.1 + 0.37).r * 0.32;
-		float lit = d - (texture(clouds, uv + LIGHT0_DIRECTION.xz * 0.018).r * 0.68 + texture(clouds, uv * 3.1 + 0.37).r * 0.32);
+		float lit = d - (texture(clouds, uv + sun_dir.xz * 0.018).r * 0.68 + texture(clouds, uv * 3.1 + 0.37).r * 0.32);
 		float a = smoothstep(0.53, 0.7, d) * smoothstep(0.015, 0.16, y);
-		vec3 cc = mix(vec3(0.7, 0.73, 0.8), vec3(1.0, 0.96, 0.9), clamp(0.62 + lit * 4.5, 0.0, 1.0));
+		vec3 cc = mix(cloud_dark, cloud_lit, clamp(0.62 + lit * 4.5, 0.0, 1.0));
 		c = mix(c, cc + vec3(0.2, 0.12, 0.04) * pow(sun, 5.0), a * 0.88);
+		veil = a;
 	}
 	COLOR = mix(c, ground, smoothstep(0.0, -0.12, y));
-	COLOR += vec3(1.0, 0.9, 0.7) * smoothstep(0.9993, 0.9997, sun) * 2.0;
+	COLOR += vec3(1.0, 0.9, 0.7) * smoothstep(0.9993, 0.9997, sun) * 2.0 * step(-0.02, y);
+	if (dark > 0.01 && y > 0.0) {
+		// estrellas en una grilla de direcciones, y la luna con su resplandor
+		vec3 g = floor(EYEDIR * 95.0);
+		vec3 q = fract(EYEDIR * 95.0) - 0.5;
+		float s = dice(g);
+		float star = step(0.985, s) * smoothstep(0.32, 0.05, length(q - (vec3(dice(g + 1.0), dice(g + 2.0), dice(g + 3.0)) - 0.5) * 0.4));
+		COLOR += vec3(0.8, 0.87, 1.0) * star * fract(s * 517.0) * dark * (1.0 - veil) * smoothstep(0.03, 0.25, y) * 0.8;
+		float spots = texture(clouds, EYEDIR.xy * 9.0).r;
+		COLOR += vec3(0.9, 0.93, 1.0) * (smoothstep(0.99962, 0.9997, moon) * (0.55 + 0.6 * spots) + pow(moon, 700.0) * 0.12 + pow(moon, 24.0) * 0.05) * dark * (1.0 - veil * 0.7);
+	}
 }
 """
 
@@ -111,7 +143,6 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	sm.shader = sh
 	sm.set_shader_parameter("clouds", ImageTexture.create_from_image(img))
 	env.sky.sky_material = sm
-	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY      # el cielo no cambia: se calcula una vez
 	# La luz ambiente sale del cielo: celeste desde arriba, cálida desde el piso.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = Color(0.86, 0.84, 0.8)
@@ -347,6 +378,12 @@ static func replace_trees(out: Dictionary) -> void:
 	out["street"] = _tree(22, 0.14, 2.0, Vector3(0, 3.7, 0), Vector3(1.9, 1.4, 1.9), 6, 7, Color(1.04, 1.03, 0.9), "leaf_clump")
 	out["tall"] = _tree(23, 0.32, 5.5, Vector3(0, 10.4, 0), Vector3(2.9, 4.6, 2.9), 9, 8, Color(0.93, 0.99, 0.95), "leaf_clump")
 	out["ramificado"] = _tree(24, 0.27, 1.5, Vector3(0, 5.5, 0), Vector3(3.3, 1.9, 3.3), 9, 11, Color(1.0, 1.06, 0.9), "leaf_clump", Color(0.8, 0.8, 0.82))
+	out["tipa"] = _tree(25, 0.36, 2.4, Vector3(0, 6.9, 0), Vector3(4.9, 3.1, 4.9), 12, 12, Color(0.98, 1.05, 0.86), "leaf_clump", Color(0.62, 0.58, 0.55))
+	out["pindo"] = _palm(6.6, 0.5, 0.62)
+	# costanera: eucaliptos viejos de tronco claro, sauces y los cedros del Maluf
+	out["eucalipto"] = _tree(26, 0.56, 6.2, Vector3(0, 13.2, 0), Vector3(6.4, 5.4, 6.4), 17, 11, Color(0.9, 0.97, 0.84), "leaf_clump", Color(0.97, 0.93, 0.86), "concrete", 0.55)
+	out["sauce"] = _tree(27, 0.3, 2.2, Vector3(0, 4.4, 0), Vector3(3.6, 3.3, 3.6), 11, 12, Color(1.04, 1.12, 0.78), "leaf_clump", Color(0.8, 0.76, 0.7))
+	out["cedro"] = _tree(28, 0.42, 3.4, Vector3(0, 9.4, 0), Vector3(4.6, 6.8, 4.6), 16, 11, Color(0.62, 0.76, 0.66), "leaf_clump", Color(0.7, 0.62, 0.56))
 	out["bush"] = _bush()
 
 
@@ -367,10 +404,10 @@ static func _card(cut: Meshes.Builder, rng: RandomNumberGenerator, p: Vector3, c
 
 ## Árbol de copa irregular: ramas que llegan a varios bultos de hojas, oscuros por dentro y abajo.
 static func _tree(sd: int, tr: float, th: float, c: Vector3, rad: Vector3, lumps: int, cards: int, col: Color, lay_name: String,
-		wood := Color(0.92, 0.92, 0.92)) -> ArrayMesh:
+		wood := Color(0.92, 0.92, 0.92), wood_layer := "bark", fork := 0.82) -> ArrayMesh:
 	var b := Meshes.Builder.new()
 	var cut := Meshes.Builder.new()
-	var bark := Meshes.layer("bark")
+	var bark := Meshes.layer(wood_layer)
 	var lay := Meshes.layer(lay_name)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
@@ -383,7 +420,7 @@ static func _tree(sd: int, tr: float, th: float, c: Vector3, rad: Vector3, lumps
 		var flat := sqrt(1.0 - f * f) * 0.62
 		var lc := c + Vector3(cos(a) * flat, lerpf(-0.42, 0.5, f) + rng.randf_range(-0.08, 0.08), sin(a) * flat) * rad
 		var lr := minf(rad.x, rad.y * 1.4) * rng.randf_range(0.4, 0.5)
-		var from := Vector3(0, th * rng.randf_range(0.82, 1.0), 0)
+		var from := Vector3(0, th * rng.randf_range(fork, 1.0), 0)
 		var knee := from.lerp(lc, 0.5) + Vector3(0, -0.12 * rad.y, 0)
 		Meshes._limb(b, from, knee, tr * 0.5, tr * 0.33, wood, bark)
 		Meshes._limb(b, knee, lc, tr * 0.33, tr * 0.1, wood, bark)
@@ -415,14 +452,17 @@ static func _bush() -> ArrayMesh:
 
 
 ## Palmera de Canarias: tronco grueso con cicatrices en rombo, copa llena de hojas arqueadas y pollera seca.
-static func _palm() -> ArrayMesh:
+## 'k' afina el tronco y 'full' ralea la copa (pindó).
+static func _palm(h := 5.9, k_r := 1.0, full := 1.0) -> ArrayMesh:
 	var b := Meshes.Builder.new()
 	var cut := Meshes.Builder.new()
 	var trunk := Meshes.layer("tronco_palmera")
 	var leaf := Meshes.layer("hoja_palmera")
-	var h := 5.9
-	b.add_lathe([Vector4(-0.05, 0.56, 0.56, 0), Vector4(0.2, 0.44, 0.44, 0), Vector4(0.9, 0.35, 0.35, 0), Vector4(h * 0.6, 0.32, 0.32, 0),
-		Vector4(h - 0.7, 0.35, 0.35, 0), Vector4(h - 0.15, 0.5, 0.5, 0), Vector4(h + 0.25, 0.4, 0.4, 0), Vector4(h + 0.6, 0.12, 0.12, 0)],
+	var prof: Array = []
+	for v: Vector2 in [Vector2(-0.05, 0.56), Vector2(0.2, 0.44), Vector2(0.9, 0.35), Vector2(h * 0.6, 0.32), Vector2(h - 0.7, 0.35),
+			Vector2(h - 0.15, 0.5), Vector2(h + 0.25, 0.4), Vector2(h + 0.6, 0.12)]:
+		prof.append(Vector4(v.x, v.y * k_r, v.y * k_r, 0))
+	b.add_lathe(prof,
 		12, Color(0.94, 0.92, 0.9), trunk, 2.0, 1.25)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
@@ -430,7 +470,7 @@ static func _palm() -> ArrayMesh:
 	for ring: Array in [[9, 72.0, 62.0, 2.9, Color(1.1, 1.1, 0.95), 0.45], [13, 48.0, 78.0, 3.4, Color(1.04, 1.06, 0.92), 0.3],
 			[14, 20.0, 76.0, 3.5, Color(0.96, 0.99, 0.88), 0.12], [11, -8.0, 62.0, 3.1, Color(0.86, 0.88, 0.76), 0.0],
 			[11, -42.0, 42.0, 2.2, Color(1.16, 0.88, 0.62), -0.12]]:
-		var n: int = ring[0]
+		var n := maxi(3, roundi(int(ring[0]) * full))
 		for k in n:
 			var a := TAU * (k + rng.randf_range(-0.25, 0.25)) / n + float(ring[1])
 			_frond(cut, Vector3(0, h + float(ring[5]), 0), a, deg_to_rad(float(ring[1]) + rng.randf_range(-7, 7)), deg_to_rad(float(ring[2])),

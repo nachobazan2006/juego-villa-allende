@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://missions/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+zone = "polideportivo"
+title = "Al shopping"
+description = "Andá en auto por Río de Janeiro hasta el Villa Allende Shopping. Mirá la rotonda al pasar."
+start_xz = Vector2(-19.3, 0.9)
+target_xz = Vector2(1640, 1205)
+target_label = "Villa Allende Shopping"
+radius = 14.0
+require_vehicle = true
+time_limit = 300.0

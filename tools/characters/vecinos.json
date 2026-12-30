@@ -1,0 +1,157 @@
+{
+ "nota": "Vecinos armados con piezas intercambiables (ver build_vecinos.gd). cabeza/torso/debajo/abajo/calzado = donante Rocketbox (m hombre, f mujer). contextura = grosor por zona [ancho, profundidad] o [uno]. variante_de = copia otra ficha y cambia lo que se escriba (null = quitar).",
+ "marlon_garcia": {
+  "nombre": "Marlon García", "alto": 1.95,
+  "cabeza": "m006", "pelo": {"rapado": 0.005, "tarjetas": false, "color": [188, 152, 98]}, "barba": 0.75, "barba_color": [66, 46, 30], "piel": [166, 120, 91],
+  "torso": {"de": "m017", "color": [226, 225, 221], "contraste": 0.6, "holgura": 0.004},
+  "abajo": {"de": "m017", "color": [35, 37, 46], "contraste": 0.8, "holgura": 0.006, "ruedo": 0.016},
+  "calzado": {"de": "m006", "estilo": "blanco_negro"},
+  "gorra": {"visera": 0, "frente": [236, 234, 230], "atras": [168, 38, 44], "visera_color": [158, 32, 38], "parche": [170, 34, 40]},
+  "cadena": [190, 190, 192],
+  "contextura": {"pecho": [1.16, 1.17], "medio": [1.08, 1.06], "cintura": [0.99, 0.99], "cadera": [1.0, 1.02], "cuello": [1.18], "hombros": 0.028, "brazo": [1.4], "antebrazo": [1.36], "mano": [1.08], "muslo": [1.08], "pantorrilla": [1.14], "cabeza": 0.97}
+ },
+ "marlon_rubio": {"variante_de": "marlon_garcia", "gorra": null},
+ "marlon_negra": {"variante_de": "marlon_garcia", "torso": {"color": [36, 36, 39], "contraste": 0.9}},
+ "marlon_rubio_negra": {"variante_de": "marlon_garcia", "gorra": null, "torso": {"color": [36, 36, 39], "contraste": 0.9}},
+ "vecino_01": {
+  "nombre": "Vecino", "alto": 1.8,
+  "cabeza": "m003", "pelo": {"tarjetas": true}, "barba": 0.55, "piel": [198, 148, 119],
+  "torso": {"de": "m017", "color": [82, 82, 86], "contraste": 1.0, "lavado": 0.25, "holgura": 0.022, "largo": 0.05, "manga": 0.07},
+  "abajo": {"de": "m017", "tela": "camuflado", "contraste": 0.8, "holgura": 0.02, "corto": 0.43, "vuelo": 0.03, "cargo": true},
+  "piernas": {"media": 0.2},
+  "calzado": {"de": "m024", "estilo": "gris"},
+  "gorra": {"visera": 180, "frente": [34, 34, 37], "atras": [34, 34, 37], "visera_color": [30, 30, 33]},
+  "cadena": [200, 200, 202], "tatuaje": true,
+  "contextura": {"pecho": [1.03, 1.02], "brazo": [1.08], "antebrazo": [1.06]}
+ },
+ "vecino_02": {
+  "nombre": "Vecino", "alto": 1.76,
+  "cabeza": "m012", "pelo": {"color": [78, 72, 68]}, "barba": 0.8, "barba_color": [112, 106, 100], "piel": [192, 140, 114],
+  "torso": {"de": "m017", "color": [122, 172, 214], "contraste": 0.8, "holgura": 0.028, "largo": 0.03, "manga": 0.05, "escudo": [[232, 236, 240], [70, 110, 170]]},
+  "debajo": {"de": "m003", "color": [38, 54, 46], "contraste": 0.9, "holgura": 0.008, "solo_mangas": true},
+  "capucha": true, "cuello_color": [38, 54, 46],
+  "abajo": {"de": "m017", "color": [36, 40, 52], "contraste": 0.8, "holgura": 0.012, "ruedo": 0.012},
+  "calzado": {"de": "m017", "estilo": "negro"},
+  "gorra": {"visera": 0, "frente": [82, 82, 84], "atras": [82, 82, 84], "visera_color": [66, 66, 70]},
+  "contextura": {"pecho": [1.06, 1.08], "medio": [1.1, 1.12], "cintura": [1.14, 1.14], "cadera": [1.08, 1.06], "panza": 0.055, "brazo": [1.1], "muslo": [1.06], "cuello": [1.08]}
+ },
+ "vecino_04": {
+  "nombre": "Vecino", "alto": 1.79,
+  "cabeza": "m003", "pelo": {"tarjetas": true, "color": [34, 27, 24]}, "barba": 0.75, "bigote": true, "piel": [186, 134, 104], "cara": {"ancho": 0.97, "mandibula": 0.96},
+  "torso": {"de": "m017", "color": [136, 166, 206], "rayas": [214, 224, 236], "contraste": 0.8, "holgura": 0.03, "largo": 0.05, "manga": 0.07, "abierta": true},
+  "debajo": {"de": "m017", "color": [232, 231, 227], "contraste": 0.5, "escote": true, "sin_mangas": true},
+  "solapa": true,
+  "abajo": {"de": "m017", "color": [38, 38, 42], "contraste": 0.8, "holgura": 0.026, "corto": 0.42, "vuelo": 0.04},
+  "piernas": {"media": 0.2},
+  "calzado": {"de": "m012", "estilo": "negro"},
+  "gorra": {"visera": 0, "frente": [164, 38, 44], "atras": [164, 38, 44], "visera_color": [150, 32, 38], "parche": [150, 32, 38]},
+  "anteojos": true, "cadena": [186, 180, 160]
+ },
+ "vecino_05": {
+  "nombre": "Vecino", "alto": 1.82,
+  "cabeza": "m024", "pelo": {"tarjetas": true, "color": [206, 176, 122]}, "barba": 0.3, "piel": [178, 126, 94],
+  "torso": {"de": "m017", "color": [226, 213, 188], "contraste": 0.8, "lino": true, "holgura": 0.03, "largo": 0.05, "manga": 0.07, "abierta": true},
+  "debajo": {"de": "m017", "color": [234, 233, 230], "contraste": 0.5, "escote": true, "sin_mangas": true},
+  "solapa": true,
+  "abajo": {"de": "m017", "color": [178, 156, 124], "contraste": 0.8, "holgura": 0.026, "corto": 0.42, "vuelo": 0.04},
+  "piernas": {"media": 0.2},
+  "calzado": {"de": "m012", "estilo": "oliva"},
+  "anteojos": true, "cadena": [186, 176, 150]
+ },
+ "vecino_06": {
+  "nombre": "Vecino", "alto": 1.8,
+  "cabeza": "m024", "pelo": {"tarjetas": true, "color": [30, 25, 23]}, "barba": 0.25, "piel": [186, 138, 112], "cara": {"ancho": 0.98, "mandibula": 1.03},
+  "torso": {"de": "m003", "color": [34, 34, 37], "contraste": 0.55, "holgura": 0.03, "largo": 0.03, "estampa": "puntas"},
+  "capucha": true, "cuello_color": [34, 34, 37], "bolsillo": true,
+  "abajo": {"de": "m017", "color": [44, 44, 48], "contraste": 0.9, "holgura": 0.03, "ruedo": 0.03, "cargo": true},
+  "calzado": {"de": "m006", "estilo": "blanco_negro"},
+  "gorra": {"visera": 0, "frente": [28, 28, 30], "atras": [28, 28, 30], "visera_color": [24, 24, 26]}
+ },
+ "vecino_08": {
+  "nombre": "Vecino", "alto": 1.79,
+  "cabeza": "m017", "pelo": {"color": [40, 31, 27], "sin_cola": true}, "barba": 0.6, "piel": [200, 150, 122], "cara": {"ancho": 0.96, "mandibula": 0.95},
+  "torso": {"de": "m017", "color": [146, 34, 42], "contraste": 0.8, "holgura": 0.014, "largo": 0.03, "manga": 0.03, "tiras": true, "escudo": [[236, 234, 232], [150, 30, 38]]},
+  "solapa": true, "cuello_color": [138, 30, 38],
+  "abajo": {"de": "m017", "color": [112, 113, 116], "contraste": 1.0, "holgura": 0.016, "ruedo": 0.02, "gastado": 0.35},
+  "calzado": {"de": "m006", "estilo": "blanco"},
+  "gorra": {"visera": 180, "frente": [138, 32, 40], "atras": [138, 32, 40], "visera_color": [126, 28, 36]}
+ },
+ "vecino_09": {
+  "nombre": "Vecino", "alto": 1.84,
+  "cabeza": "m003", "pelo": {"tarjetas": true, "color": [138, 104, 70]}, "barba": 0, "piel": [194, 146, 118], "cara": {"ancho": 0.97, "mandibula": 0.95},
+  "torso": {"de": "m012", "color": [234, 232, 226], "contraste": 0.7, "lino": true, "holgura": 0.022, "largo": 0.13, "arremangada": 0.45, "abierto": true},
+  "debajo": {"de": "m017", "color": [234, 232, 226], "solo_brazos": true},
+  "abajo": {"de": "m024", "color": [32, 32, 35], "contraste": 0.6, "holgura": 0.02, "ruedo": 0.045},
+  "calzado": {"de": "m006", "estilo": "crema"},
+  "reloj": true, "contextura": {"pecho": [0.98, 0.97]}
+ },
+ "vecina_03": {
+  "nombre": "Vecina", "alto": 1.7,
+  "cabeza": "f001", "pelo": {"color": [62, 44, 34], "tarjetas": true}, "piel": [190, 138, 108],
+  "torso": {"de": "f003", "color": [40, 40, 43]},
+  "top": {"desde": 0.90, "escote": "musculosa"}, "tela": {"color": [42, 42, 45]},
+  "abajo": {"de": "f003", "color": [46, 46, 50], "contraste": 0.35, "holgura": -0.007},
+  "calzado": {"de": "m024", "estilo": "blanco"},
+  "aros": true, "reloj": true, "contextura": {"brazo": [1.05], "muslo": [1.04]}
+ },
+ "vecina_07": {
+  "nombre": "Vecina", "alto": 1.66,
+  "cabeza": "f003", "pelo": {"tarjetas": true, "color": [30, 26, 27], "melena": 1.03, "flequillo": true}, "piel": [196, 144, 116],
+  "torso": {"de": "f003", "color": [36, 36, 39]},
+  "top": {"desde": 1.1, "escote": "remera", "cuello": 1.405, "holgura": 0.008, "suelta": 0.014, "manga": 0.3},
+  "panza_aire": true, "tela": {"color": [36, 36, 39], "estampa": "sol"},
+  "cintura": [0.915, 0.965],
+  "abajo": {"de": "f001", "color": [38, 38, 41], "contraste": 0.8, "holgura": 0.042, "ruedo": 0.045, "vivo": true, "fruncido": true},
+  "calzado": {"de": "m024", "estilo": "blanco"},
+  "aros": true
+ },
+ "vecina_11": {
+  "nombre": "Vecina", "alto": 1.68,
+  "cabeza": "f005", "pelo": {"tarjetas": true, "color": [128, 96, 68], "melena": 1.08, "onda": 0.012}, "piel": [194, 142, 112],
+  "torso": {"de": "f003", "color": [32, 32, 35]},
+  "top": {"desde": 0.92, "escote": "un_hombro"}, "tela": {"color": [34, 34, 37]},
+  "pollera": [0.985, 0.70], "tela2": {"color": [54, 57, 66], "jean": true}, "cinturon": true,
+  "abajo": {"de": "f003", "color": [40, 40, 44], "contraste": 0.5, "nada": true},
+  "piernas": {"largo": true}, "borcegos": 0.26,
+  "calzado": {"de": "m012", "estilo": "negro"},
+  "aros": true
+ },
+ "vecina_12": {
+  "nombre": "Vecina", "alto": 1.69,
+  "cabeza": "f005", "pelo": {"tarjetas": true, "color": [58, 44, 37], "melena": 1.10, "onda": 0.014}, "piel": [190, 138, 108],
+  "torso": {"de": "f003", "color": [36, 36, 39]},
+  "top": {"desde": 0.90, "escote": "recto"}, "tela": {"color": [36, 36, 39]},
+  "abajo": {"de": "f001", "color": [104, 104, 107], "contraste": 0.9, "holgura": 0.02, "ruedo": 0.075, "gastado": 0.2}, "cintura": [0.922, 0.968], "tela2": {"color": [104, 104, 107], "jean": true},
+  "calzado": {"de": "m012", "estilo": "negro"},
+  "cartera": [232, 228, 218], "aros": true
+ },
+ "vecina_13": {
+  "nombre": "Vecina", "alto": 1.68,
+  "cabeza": "f005", "pelo": {"tarjetas": true, "color": [56, 43, 37], "melena": 1.10, "onda": 0.014}, "piel": [186, 134, 104],
+  "torso": {"de": "f003", "color": [38, 42, 58]},
+  "top": {"desde": 1.03, "escote": "cuadrado"}, "tela": {"color": [38, 42, 58]},
+  "panza_aire": true, "cintura": [0.922, 0.968], "tela2": {"color": [132, 156, 182], "jean": true},
+  "abajo": {"de": "f001", "color": [136, 160, 186], "contraste": 0.9, "holgura": 0.008, "corto": 0.755, "vuelo": 0.012, "flecos": true},
+  "piernas": {"largo": true},
+  "calzado": {"de": "m006", "estilo": "blanco"}, "aros": true
+ },
+ "vecina_14": {
+  "nombre": "Vecina", "alto": 1.67,
+  "cabeza": "f005", "pelo": {"tarjetas": true, "color": [32, 28, 28], "melena": 0.98}, "piel": [172, 118, 90],
+  "torso": {"de": "f003", "color": [36, 36, 39]},
+  "top": {"desde": 0.95, "escote": "breteles"}, "tela": {"color": [36, 36, 39]},
+  "panza_aire": true, "cintura": [0.918, 0.962], "tela2": {"color": [44, 44, 47], "jean": true},
+  "abajo": {"de": "f001", "color": [46, 46, 49], "contraste": 0.8, "holgura": 0.028, "ruedo": 0.07},
+  "calzado": {"de": "m012", "estilo": "camel"}, "plataforma": true,
+  "anteojos": "transparentes", "aros": true
+ },
+ "gigante_15": {
+  "nombre": "El Gigante", "alto": 2.0,
+  "cabeza": "m006", "pelo": {"rapado": 0.009, "tarjetas": false, "color": [214, 202, 174]}, "barba": 0, "afeitado": 0.9, "piel": [176, 122, 90],
+  "torso": {"de": "m017", "color": [222, 214, 210], "contraste": 0.6, "holgura": 0.003, "manga": 0.02, "canale": true, "botones": true},
+  "solapa": true,
+  "abajo": {"de": "m024", "color": [30, 30, 32], "contraste": 0.6, "holgura": 0.022, "ruedo": 0.035},
+  "calzado": {"de": "m006", "estilo": "blanco_negro"},
+  "contextura": {"pecho": [1.26, 1.26], "medio": [1.12, 1.1], "cintura": [1.0, 1.02], "cadera": [1.02, 1.04], "cuello": [1.32], "hombros": 0.045, "brazo": [1.62], "antebrazo": [1.5], "mano": [1.15], "muslo": [1.14], "pantorrilla": [1.12], "cabeza": 0.94}
+ }
+}

@@ -1,0 +1,186 @@
+{
+ "_doc": "Recorrido Poli - costanera - Goycoechea - rotonda - VAS (versión simple, a detallar con fotos). Metros de la zona: x este, z sur. Ver docs/correcciones.md.",
+ "raw": "recorrido",
+ "sectores": [
+  "rotondas.json",
+  "obra:vas",
+  "obra:vidon",
+  "obra:yrigoyen",
+  "obra:lubricentro",
+  "obra:salon",
+  "obra:restaurante",
+  "obra:muro_gris",
+  "obra:amarilla",
+  "obra:costanera",
+  "obra:costanera_comercios",
+  "obra:costanera_casas",
+  "obra:costanera_orilla",
+  "obra:maluf"
+ ],
+ "margen_m": 110,
+ "ruta": [
+  [
+   [
+    160,
+    358
+   ],
+   [
+    300,
+    640
+   ],
+   [
+    478,
+    1010
+   ],
+   [
+    545,
+    1085
+   ],
+   [
+    640,
+    1150
+   ],
+   [
+    800,
+    1195
+   ],
+   [
+    980,
+    1210
+   ],
+   [
+    1400,
+    1235
+   ],
+   [
+    1700,
+    1250
+   ]
+  ],
+  [
+   [
+    101,
+    470
+   ],
+   [
+    171,
+    551
+   ],
+   [
+    225,
+    650
+   ],
+   [
+    270,
+    740
+   ],
+   [
+    212,
+    851
+   ]
+  ],
+  [
+   [
+    60,
+    815
+   ],
+   [
+    212,
+    887
+   ],
+   [
+    500,
+    1170
+   ]
+  ]
+ ],
+ "quitar": [
+  "way/1216317596"
+ ],
+ "arroyo": {
+  "medio_ancho": 6.5,
+  "talud": 2.6,
+  "fondo": 1.9,
+  "agua": 1.45
+ },
+ "comercial": {
+  "calle": "Goycoechea",
+  "m": 24
+ },
+ "sin_casas": [
+  [
+   [
+    495,
+    1125
+   ],
+   [
+    62
+   ]
+  ],
+  [
+   [
+    575,
+    1160
+   ],
+   [
+    62
+   ]
+  ]
+ ],
+ "playas": [
+  "way/239627332"
+ ],
+ "edificios": {
+  "way/1571491385": {
+   "name": "DISCO",
+   "kind": "sport",
+   "h": 7.0,
+   "front": [
+    -0.6,
+    0.8
+   ]
+  },
+  "way/1020726217": {
+   "sin_cartel": true
+  }
+ },
+ "totems": [
+  {
+   "pos": [
+    606,
+    1140
+   ],
+   "yaw": -0.9,
+   "t": "NAFTA|GNC",
+   "c": "#e8e8e4",
+   "ct": "#c03020",
+   "h": 7
+  },
+  {
+   "pos": [
+    612,
+    1178
+   ],
+   "yaw": -1.0,
+   "t": "DISCO",
+   "c": "#c22a2a",
+   "h": 7
+  }
+ ],
+ "playones": [
+  [
+   [
+    504,
+    1118
+   ],
+   34
+  ],
+  [
+   [
+    565,
+    1160
+   ],
+   52
+  ]
+ ]
+}

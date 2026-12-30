@@ -14,6 +14,7 @@ var down := false             ## tirado en el piso
 var sit := 0.0                ## alto del asiento sobre los pies (0 = de pie)
 var _set := ""                ## prefijo de los clips: "f_" para mujeres
 var _skel: Skeleton3D
+var _size := 1.0             ## escala del modelo (Marlon mide 1,95 m)
 var _anim: AnimationPlayer
 var _bones: Dictionary = {}
 var _upper := [Vector3.DOWN, Vector3.DOWN]  ## dirección actual de brazo y antebrazo
@@ -33,15 +34,18 @@ var _flinch_t := 0.0
 func _ready() -> void:
 	_skel = (load("res://characters/%s.scn" % model) as PackedScene).instantiate() as Skeleton3D
 	_skel.name = "Esqueleto"
+	_size = _skel.scale.y
 	_skel.rotation.y = PI
 	add_child(_skel)
+	for m: MeshInstance3D in _skel.find_children("*", "MeshInstance3D", true, false):
+		m.layers = 1 | DayNight.BODY_LAYER      # los alumbran las luces cercanas de noche
 	for i in _skel.get_bone_count():
 		_bones[_skel.get_bone_name(i).trim_prefix("Bip01 ")] = i
 	_anim = AnimationPlayer.new()
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	add_child(_anim)
 	_anim.add_animation_library("", load("res://characters/anims.res") as AnimationLibrary)
-	_set = "f_" if model.begins_with("female") else ""
+	_set = "f_" if model.begins_with("female") or _skel.has_meta("mujer") else ""
 	_anim.play(_set + "idle")
 	_anim.seek(randf() * 8.0, true)
 
@@ -66,10 +70,10 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 	var rate := 1.0
 	if hspeed > 2.4:
 		clip = "run"
-		rate = clampf(hspeed / RUN_CLIP_SPEED, 0.9, 2.0)
+		rate = clampf(hspeed / RUN_CLIP_SPEED / _size, 0.9, 2.0)
 	elif hspeed > 0.25:
 		clip = "walk"
-		rate = clampf(hspeed / WALK_CLIP_SPEED, 0.6, 1.8)
+		rate = clampf(hspeed / WALK_CLIP_SPEED / _size, 0.6, 1.8)
 	clip = _set + clip
 	if _anim.current_animation != clip:
 		_anim.play(clip, 0.2)
@@ -100,7 +104,7 @@ func _sit_pose(delta: float) -> float:
 	if _sit_k <= 0.0:
 		return 0.0
 	var k := smoothstep(0.0, 1.0, _sit_k)
-	var hip := _sit_h + 0.11
+	var hip := _sit_h / _size + 0.11
 	var drop := (hip - _skel.get_bone_global_pose(_bones["Pelvis"]).origin.y) * k
 	for i in 2:
 		var s := 1.0 if i == 0 else -1.0
@@ -111,7 +115,7 @@ func _sit_pose(delta: float) -> float:
 		_aim(SIDES[i] + " Calf", Vector3(0.0, -c, sqrt(1.0 - c * c)), k)
 		_aim(SIDES[i] + " UpperArm", Vector3(0.22 * s, -0.9, 0.35), k)
 		_aim(SIDES[i] + " Forearm", Vector3(-0.12 * s, -0.25, 1.0), k)
-	return drop
+	return drop * _size
 
 
 func _fight(delta: float) -> void:

@@ -273,7 +273,40 @@ def grass_tuft():
     return _cut(im, GREEN[0])
 
 
-LAYERS = [grass, pasto_gastado, asphalt, pavers, concrete, tierra_clara, brick, bark, leaf_clump, grass_tuft, tronco_palmera, hoja_palmera]
+def _flags(seed: int, count: int, stone, joint, wide: float, var: float) -> Image.Image:
+    """Piedras irregulares encajadas (Voronoi que se repite sin costura), con junta de mortero y relieve propio."""
+    r = np.random.default_rng(seed)
+    pts = r.uniform(0, N, (count, 2))
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    warp = 7 * cloud(seed)
+    d1, d2 = np.full((N, N), 1e9), np.full((N, N), 1e9)
+    who = np.zeros((N, N), dtype=int)
+    for i, (px, py) in enumerate(pts):
+        dx = np.abs((xx + warp - px + N / 2) % N - N / 2)
+        dy = np.abs((yy - warp - py + N / 2) % N - N / 2)
+        d = np.hypot(dx, dy)
+        near = d < d1
+        d2 = np.where(near, d1, np.minimum(d2, d))
+        who = np.where(near, i, who)
+        d1 = np.where(near, d, d1)
+    edge = (d2 - d1) / 2
+    k = 1 + var * r.uniform(-1, 1, count)[who] + 0.13 * cloud(seed + 1, ((9, 0.5), (31, 0.5))) + grain(seed, 0.035)
+    k += 0.1 * np.clip((edge - wide) / 9, 0, 1) - 0.1
+    hue = r.uniform(-1, 1, count)[who][..., None] * np.array([8, 1, -9])
+    a = tone(stone, k) + hue
+    j = np.clip((wide - edge) / 2 + 0.5, 0, 1)[..., None]
+    return rgb(a * (1 - j) + tone(joint, 1 + grain(seed + 2, 0.05)) * j)
+
+
+def piedra():
+    return _flags(61, 46, (206, 196, 176), (134, 124, 108), 3.4, 0.17)
+
+
+def lajas():
+    return _flags(62, 30, (178, 168, 156), (120, 112, 98), 2.6, 0.11)
+
+
+LAYERS = [grass, pasto_gastado, asphalt, pavers, concrete, tierra_clara, brick, bark, leaf_clump, grass_tuft, tronco_palmera, hoja_palmera, piedra, lajas]
 
 
 def main() -> None:

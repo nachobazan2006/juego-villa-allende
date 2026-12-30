@@ -22,6 +22,11 @@ def cell_grid(size_m: float, cell_m: float) -> list[tuple[int, int, object]]:
     return cells
 
 
+def cell_box(i: int, j: int, size_m: float, cell_m: float):
+    x0, z0 = -size_m / 2 + i * cell_m, -size_m / 2 + j * cell_m
+    return box(x0, z0, x0 + cell_m, z0 + cell_m)
+
+
 def triangulate(geom, cx: float, cz: float) -> list[float]:
     """Lista plana [x,z, x,z, x,z, ...] de triángulos (cada 6 números = 1 triángulo)."""
     out: list[float] = []
@@ -61,7 +66,7 @@ def obb(poly, cx: float, cz: float) -> list[float]:
             round(math.atan2(e1[1], e1[0]), 4)]
 
 
-def solids(poly, cx: float, cz: float) -> list[list[float]]:
+def solids(poly, cx: float, cz: float, full: float = 0.88) -> list[list[float]]:
     """Edificios en L, U o irregulares: varias cajas que siguen la huella, en vez de una que tape patios y calles.
 
     Corta la huella en franjas según el eje de su rectángulo mínimo. Lista vacía = alcanza con la caja única.
@@ -69,7 +74,7 @@ def solids(poly, cx: float, cz: float) -> list[list[float]]:
     import math
     from shapely.affinity import rotate, translate
     box0 = obb(poly, 0.0, 0.0)
-    if poly.area > 0.88 * box0[2] * box0[3]:
+    if poly.area > full * box0[2] * box0[3]:
         return []
     ang = box0[4]
     q = rotate(translate(poly, -box0[0], -box0[1]), -ang, origin=(0, 0), use_radians=True)
@@ -101,7 +106,7 @@ def _in(cb, x: float, z: float, half: float | None = None) -> bool:
 
 def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees: list,
                props: list | None = None, signs: list | None = None, fences: list | None = None,
-               zone_half: float | None = None, maq: dict | None = None) -> dict:
+               zone_half: float | None = None, maq: dict | None = None, hole=None, relief: list | None = None) -> dict:
     cx, cz = cbox.centroid.x, cbox.centroid.y
     ground = {}
     used = []
@@ -110,6 +115,8 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
         used.append(g)
         ground[kind] = triangulate(g, cx, cz)
     base = cbox.difference(unary_union(used))
+    if hole is not None:
+        base = base.difference(hole)
     ground["base"] = triangulate(base, cx, cz)
     bl = []
     for b in buildings:
@@ -118,7 +125,7 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             e = {"id": b["id"], "kind": b["kind"], "h": b["h"], "invented": b["invented"],
                  "ring": ring_local(b["poly"], cx, cz), "roof": triangulate(b["poly"], cx, cz),
                  "box": obb(b["poly"], cx, cz)}
-            sol = solids(b["poly"], cx, cz)
+            sol = solids(b["poly"], cx, cz, b.get("caja_unica", 0.88))
             if sol:
                 e["solids"] = sol
             for k in ("front", "tank", "name", "fuel", "sin_cartel"):
@@ -155,6 +162,9 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             fl.append([round(f[0] - cx, 2), round(f[1] - cz, 2), round(f[2] - cx, 2), round(f[3] - cz, 2), f[4], f[5]])
     out = {"cell": [i, j], "center": [round(cx, 2), round(cz, 2)], "ground": ground,
            "buildings": bl, "trees": tl, "props": pl, "signs": sl, "fences": fl}
+    rl = [dict(r, t=[round(v - o, 2) for p in r["t"] for v, o in zip(p, (cx, 0.0, cz))]) for r in relief or []]
+    if rl:
+        out["relieve"] = rl
     if maq:
         out["maqueta"] = maqueta_cell(cbox, cx, cz, maq, zone_half)
     return out

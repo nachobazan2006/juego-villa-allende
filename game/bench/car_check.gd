@@ -74,7 +74,7 @@ func _run() -> void:
 			print("  toca algo: ", c.global_position, " ", (hits[0]["collider"] as Node).name)
 	_check(clash == 0, "ningún estacionado encima de otra cosa (%d)" % clash)
 
-	# Muestra de los cuatro modelos, uno al lado del otro.
+	# Muestra de todos los modelos, uno al lado del otro.
 	var floor_y := 40.0
 	var ground := StaticBody3D.new()
 	var gs := CollisionShape3D.new()
@@ -89,12 +89,12 @@ func _run() -> void:
 	gm.mesh = bm
 	ground.add_child(gm)
 	_main.add_child(ground)
-	var cars: Array = []
+	var cars: Array[Car] = []
 	var i := 0
-	for n: String in ["hatch", "sedan", "pickup", "utilitario"]:
+	for model: CarDef in ParkedCars.DEFS:
 		var c := Car.new()
-		c.def = load("res://vehicles/defs/%s.tres" % n)
-		c.paint = [Color(0, 0, 0, 0), Color(0.13, 0.2, 0.38), Color(0, 0, 0, 0), Color(0.5, 0.52, 0.55)][i]
+		c.def = model
+		c.paint = ParkedCars.PAINTS["azul"] if i == 1 else model.body_color
 		c.parked = true
 		_main.add_child(c)
 		c.global_position = Vector3(i * 3.2 - 4.8, floor_y + 0.02, 0)
@@ -104,6 +104,28 @@ func _run() -> void:
 		await _look("a_frente", Vector3(-6, 42.2, -6.5), Vector3(0, floor_y + 0.6, 0))
 		await _look("a_atras", Vector3(6, 42.4, 7), Vector3(0, floor_y + 0.6, 0))
 		await _look("a_lado", Vector3(-10.5, 40.9, 0.2), Vector3(-4.8, floor_y + 0.6, 0))
+		await _look("a_nuevos", Vector3(1.5, 42.3, -8.5), Vector3(11, floor_y + 0.7, 0))
+
+	# Probar la transición de estacionado a manejable y el color al cambiar de malla.
+	for c in cars:
+		if c == cars[1] or c == cars[2]:
+			continue  # el sedán y la camioneta se usan abajo para el choque
+		var start := c.global_position
+		var finish := c._still.get_active_material(0)
+		p.global_position = start + Vector3(-1.35, 0.1, 0)
+		await _ticks(3)
+		_main.call("_toggle_car")
+		Input.action_press("move_forward")
+		await _ticks(60)
+		Input.action_release("move_forward")
+		var travel := start.z - c.global_position.z
+		_check(c.driven and travel > 1.0, "%s: avanza %.2f m en un segundo" % [c.display_name, travel])
+		_check(c._body != null and c._body.get_active_material(0) == finish, "%s: conserva la pintura" % c.display_name)
+		Input.action_press("jump")
+		await _ticks(60)
+		Input.action_release("jump")
+		_main.call("_toggle_car")
+		_check(not c.driven and p.visible, "%s: se puede bajar" % c.display_name)
 
 	# Subir a uno estacionado cualquiera.
 	var mine: Node3D = cars[1]
@@ -137,6 +159,9 @@ func _run() -> void:
 	var moved := other.global_position.distance_to(Vector3(40, floor_y + 0.02, -8))
 	_check(moved > 0.5, "el auto chocado se mueve (%.1f m)" % moved)
 	_check(mine.get("health").call("ratio") < 1.0 and other.get("health").call("ratio") < 1.0, "los dos quedan dañados")
+	var body := cars[1]._body
+	_check((body.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(cars[1].paint),
+			"el sedán conserva su color tras abollarse")
 	_check(absf(mine.global_position.y - floor_y) < 0.04, "el auto apoya en el piso, no se hunde")
 	await _ticks(120)
 	_check(not other.is_physics_processing(), "el chocado se vuelve a dormir")

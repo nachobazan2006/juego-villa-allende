@@ -7,6 +7,9 @@ extends MeshInstance3D
 const DIST := 650.0  ## dentro del "far" de la cámara (700 m)
 
 
+var material: StandardMaterial3D      ## DayNight lo oscurece de noche
+
+
 func _ready() -> void:
 	var b := Meshes.Builder.new()
 	var rng := RandomNumberGenerator.new()
@@ -23,6 +26,7 @@ func _ready() -> void:
 	mat.disable_fog = true
 	mat.disable_receive_shadows = true
 	mesh.surface_set_material(0, mat)
+	material = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 4000.0
 

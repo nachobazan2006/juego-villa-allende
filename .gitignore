@@ -12,3 +12,6 @@ benchmarks/dev/
 *.key
 *.pem
 .claude/
+# carpeta de musica de esta PC (canciones con derechos)
+game/config/radio.json
+*.mp3

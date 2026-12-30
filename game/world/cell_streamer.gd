@@ -41,6 +41,8 @@ func setup(z: ZoneData, sim: bool, sim_cells: Vector2i, styles: CellBuilder.Styl
 		offset_cells = Vector2i(((tiles.x / 2) / 2) * 2 * n, ((tiles.y / 2) / 2) * 2 * n)
 	else:
 		grid = Vector2i(n, n)
+		for c: Vector2i in zone.cells:
+			grid = grid.max(c + Vector2i.ONE)
 		offset_cells = Vector2i.ZERO
 
 
@@ -58,6 +60,8 @@ func tile_of(c: Vector2i) -> Vector2i:
 
 ## [[celda_x_origen, espejada_x], [celda_z_origen, espejada_z]]
 func source_of(c: Vector2i) -> Array:
+	if not simulated:
+		return [[c.x, false], [c.y, false]]
 	var n := zone.cells_per_side
 	var out := []
 	for v: int in [c.x - offset_cells.x, c.y - offset_cells.y]:
@@ -96,7 +100,7 @@ func update_focus(focus: Vector3) -> void:
 	for j in range(base.y - r, base.y + r + 1):
 		for i in range(base.x - r, base.x + r + 1):
 			var c := Vector2i(i, j)
-			if i < 0 or j < 0 or i >= grid.x or j >= grid.y:
+			if i < 0 or j < 0 or i >= grid.x or j >= grid.y or (not simulated and not zone.cells.has(c)):
 				continue
 			if _loaded.has(c) or _tasks.has(c) or _is_queued(c):
 				continue

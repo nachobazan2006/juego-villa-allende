@@ -30,3 +30,12 @@ extends Resource
 @export var windows := 2         ## vidrios por lado
 @export var open_bed := false    ## camioneta con caja
 @export var dark_bumpers := true
+
+@export_group("Terminaciones")
+enum Lights { SQUARE, SWEPT, TWIN }
+@export var headlights := Lights.SQUARE
+@export_range(4, 10) var spokes := 6
+@export var roof_rails := false
+@export var spoiler := false
+@export var spare := false        ## auxilio en el portón
+@export var cargo := false        ## laterales de carga cerrados

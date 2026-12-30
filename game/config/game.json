@@ -6,5 +6,7 @@
   "load_radius_m": 420,
   "unload_radius_m": 560,
   "traffic_cars": 14,
+  "hora_inicio": 16.84,
+  "segundos_por_minuto": 1.0,
   "sparring_pos": [-5, 4]
 }

@@ -80,8 +80,37 @@ mueve ninguna otra casa. Campos propios, en s/t del predio: `despejar` y `suelo`
 
 Piezas nuevas de `detalles`: `escalera` (sube de `y[0]` en `d[0]` a `y[1]` en `d[1]`, se camina), `techo` (`eje` u/d, `cuatro` = cuatro aguas,
 `pared` = color del triángulo), `disco` (`r`, `oval`), `reja` y, en `texto`, `lado` para escribir sobre la pared lateral norte.
+El tótem de Shell usa `vieira` con centro `u: [metros]`, altura `y`, semiancho `r`, caras `d: [dorso, frente]` y colores `c` (contorno) y `c2` (interior).
 
 ## `alrededores.json` (Sáenz Peña, Santander, Chuii, Shell y plazoleta)
 
 Mismo formato que `rio_janeiro.json`; se aplica después. Suma: `frentes` (`id` de un local de `comercios.json` → aspecto nuevo, misma huella),
 `bancos` (`[s, t, giro en grados]`), `ajustes` (claves sueltas para otro edificio, p. ej. `sin_cartel` en la estación: saca el minimercado y el cartel automáticos) y, en `texto`, `cursiva`.
+
+## `recorrido.json` (franja hasta el VAS)
+
+Metros de la zona (x este, z sur). `ruta`: líneas; se generan las celdas a menos de `margen_m`. `raw`: carpeta de `data/raw`. `arroyo`: medio ancho, talud, fondo y nivel del agua.
+`edificios`: retoques por id de OSM (`name`, `kind`, `h`, `front`, `sin_cartel`). `nuevos`: edificios a mano (`poly`). `playas`: predios con estacionamiento. `playones` y `sin_casas`: círculos `[centro, radio]`. `totems`: cartel alto (`t` con `|` entre renglones); se corre solo al lugar libre más cercano.
+
+## `rotondas.json` (sector relevado; se nombra en `sectores` de `recorrido.json`)
+
+Metros de la zona. `zona`: polígono sin contenido automático. `aclarar`: exponente que aclara los colores de frentes y piezas (los textos no). `quitar_edificios`: ids de OSM.
+`suelo`: en orden de prioridad, `k` (tipo de suelo) con `p` (polígono) o `circulo` + `hueco`; `borde` y `borde_w` = cordón; `tras_vereda` = sólo de la vereda para adentro. `sendas`: `[desde, hasta, ancho]`.
+`arboles` `[x, z, tipo]`, `faroles`, `pastos` `[x0, z0, x1, z1, cantidad, alto]`, `muritos` `[línea, alto, ancho, color]`, `estacionados` `[desde, hasta, cantidad, giro]`. `frentes`: como en `comercios.json`; `nuevos`: volúmenes simples.
+`piezas`: `pos`, `yaw` en grados y `modelo` (de `modelos`) o `p`. Primitivas (x derecha del que mira, y arriba, z adelante): `caja`, `cil`, `bola`, `perfil`, `techo`, `texto` y `choca` (colisión invisible); ver `game/world/piezas.gd`.
+
+## Obras (`"obra:vas"`, `"obra:vidon"` en `sectores`)
+
+Sectores que devuelve una función de `tools/osm/obras.py`, con las mismas claves que `rotondas.json` más `sin_arboles` (polígonos que se despejan de árboles automáticos).
+Piezas nuevas: `cara` (polígono 3D), `piso` (losa) y `choca` con inclinación y giro (rampas y escaleras).
+Las obras de Yrigoyen y la costanera están en `tools/osm/obras_yrigoyen.py`. Claves que suman a los sectores:
+
+- `base`: el sector cae en la zona original (z ≤ 500) y reemplaza lo generado ahí. `veredas_auto`: tipos de árbol automático que se conservan dentro de la zona (con eso quedan también autos y carteles).
+- `arboles_fijos`: los árboles van donde dice la lista, sin filtrar. `vereda_min`: área mínima de vereda suelta que se conserva (30 m²).
+- `borde: null` en un suelo: sin cordón. Quinto valor de `muritos`: capa (`piedra`).
+- `barandas`: `{"p": [x, z], "estilo"}` para el borde de puente más cercano (`balaustrada`, `cano_verde`, `panel_verde`, `nada`).
+- `asientos`: `[x, z, mira_x, mira_z, piso, alto, llega_x, llega_z]`, cada uno con su orientación.
+
+## `vas_comercios.json` (locales del VAS)
+
+Un renglón por comercio. `"cartel": true` enciende el nombre en la vidriera (todos vienen en `false`); después hay que correr `build.py`. `x`, `y` son metros del plano (este, norte): mover un comercio es cambiar esos números. Los de `sin_posicion` o con `x` nulo no se dibujan.

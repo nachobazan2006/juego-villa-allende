@@ -15,6 +15,8 @@ from shapely.geometry import LineString, Point
 from shapely.ops import nearest_points, unary_union
 from shapely.prepared import prep
 
+from zone import area_of
+
 MAX_SHIFT = 6.0
 TRUNK = 0.45          # separación entre el eje del tronco y el borde de un sendero
 ON_SIDEWALK = {"street", "lamp", "palm"}   # van sobre la vereda, contra el cordón
@@ -139,9 +141,8 @@ def steps(items: list, paved, log: list) -> list:
 
 def road_ends(road, half: float) -> list:
     """Vallas de calle cortada donde una calzada llega al borde del mapa."""
-    e = half - 1.5
     out = []
-    ring = [(-e, -e), (e, -e), (e, e), (-e, e), (-e, -e)]
+    ring = list(area_of(half).buffer(-1.5, join_style="mitre").exterior.coords)
     for a, b in zip(ring, ring[1:]):
         cut = road.intersection(LineString([a, b]))
         for g in getattr(cut, "geoms", [cut]):

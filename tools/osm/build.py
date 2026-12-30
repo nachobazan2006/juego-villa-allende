@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from shapely.geometry import Point, box  # noqa: E402
+from shapely.geometry import LineString, Point, Polygon, box  # noqa: E402
 from shapely.ops import polygonize, unary_union  # noqa: E402
 
 import areas  # noqa: E402
@@ -26,12 +26,15 @@ import landmarks as lmk  # noqa: E402
 import comercios as com  # noqa: E402
 import maqueta as mq  # noqa: E402
 import punta_norte as pn  # noqa: E402
+import recorrido as rcr  # noqa: E402
 import clean  # noqa: E402
+import luces  # noqa: E402
 import streets  # noqa: E402
 import traffic  # noqa: E402
 import walk  # noqa: E402
 import osm  # noqa: E402
 import roads  # noqa: E402
+import sector  # noqa: E402
 from report import make_report  # noqa: E402
 from zone import ROOT, Projector, load_zone  # noqa: E402
 
@@ -78,6 +81,10 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     # los comercios relevados reemplazan a los nodos/edificios OSM de esa franja (no se duplican)
     feats = [f for f in feats if f.osm_id not in set((com_spec or {}).get("reemplaza_osm", []))]
 
+    rec = rcr.load(root, zone_id, zone, proj, corr, all_feats, feats)
+    net_feats = rec["feats"] if rec else feats      # calles de toda el área jugable (zona + recorrido)
+    net_area = unary_union([zone_box, rec["region"]]) if rec else zone_box
+
     surfaces = roads.build_surfaces(feats)
     # dentro del predio de la maqueta valen sus senderos, no los de OSM (se dibujaban encima, cortados)
     if mq_park is not None:
@@ -89,7 +96,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
                                                                           "zone": box(0, 0, 0, 0), "replaces": set()}
     fixes += cm.get("log", [])
     cm["props"] = clean.props(cm["props"], paved_streets, fixes)
-    graph = roads.build_graph(feats, half)
+    graph = roads.build_graph(net_feats, net_area)
     junctions = roads.junction_points(feats)
     extra = {k: list(v) for k, v in lm["ground"].items()}
     extra.setdefault("marking", []).extend(lm["markings"] + roads.build_markings(feats, junctions))
@@ -171,7 +178,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     solid = unary_union([b["poly"] for b in all_b]) if all_b else box(0, 0, 0, 0)
     trees = clean.trees(trees, surfaces["road"], surfaces["sidewalk"], unary_union(walks), solid, fixes)
     trees = clean.far_side_trees(trees, park_poly(feats, lm_spec), unary_union([surfaces["road"], ground["marking"].intersection(surfaces["road"].buffer(0.5))]), fixes)
-    lm["props"] += clean.road_ends(paved_streets.difference(surfaces["sidewalk"]), half)
+    lm["props"] += clean.road_ends(paved_streets.difference(surfaces["sidewalk"]) if not rec else roads.build_surfaces(net_feats)["road"], net_area)
     lm["props"] = clean.steps(lm["props"], paved_streets, fixes)
     signs = streets.corner_signs(feats, unary_union([paved_streets.difference(surfaces["sidewalk"]).buffer(0.3), solid.buffer(0.3),
                                                      surfaces["path"].buffer(0.3)]), half)
@@ -184,14 +191,57 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
         trees = pn.trees(trees, tip)
         lm["props"] = pn.steps(lm["props"], tip["cut"]) + tip["props"]
 
+    ext = None
+    if rec:
+        # sectores relevados que caen en la zona original ("base"): reemplazan lo generado dentro de su zona, al final para no mover el resto
+        for s in [q for q in rec["sectores"] if q.get("base")]:
+            s_blds, s_props, s_trees, s_foot = sector.buildings(s)
+            g = sector.ground(s, feats, surfaces, ground, s_foot)
+            z = g["zona"]
+            paved_streets = unary_union([surfaces["road"], surfaces["sidewalk"]])
+            paved = unary_union([paved_streets, surfaces["path"]])
+            for k in areas.GROUND_KINDS:
+                if k != "marking":
+                    ground[k] = ground[k].difference(paved)
+            invented = [b for b in invented if b["poly"].intersection(z).area < 0.15 * b["poly"].area and b["poly"].intersection(s_foot).area < 0.1]
+            blds = [b for b in blds if b["id"].split("#")[0] not in s.get("quitar_edificios", [])] + s_blds
+            free = sector.keeps([s])
+            foot = s_foot.buffer(0.5)
+            trees = [t for t in trees if free(*t) and not foot.contains(Point(t[0], t[1]))] + sector.plants(s, g["canteros"]) + s_trees
+            fences = [f for f in fences if not z.contains(Point((f[0] + f[2]) / 2, (f[1] + f[3]) / 2))]
+            parked = [p for p in parked if free(*p["pos"])] + sector.parked(s)
+            cm["props"] = cm["props"] + g["cordones"] + s_props + sector.objects(s, g["canteros"])
+        all_b = blds + invented
+        solid = unary_union([b["poly"] for b in all_b])
+        ext = rcr.build(rec, zone, types, zone_box, paved, unary_union([b["poly"] for b in blds]), fixes)
+        chan = ext["channel"]
+        # el arroyo también cruza la zona original: ahí sólo se quitan casas de relleno y árboles
+        dry = chan.buffer(1.5)
+        invented = [b for b in invented if not b["poly"].intersects(dry)]
+        all_b = blds + invented
+        solid = unary_union([b["poly"] for b in all_b])
+        fences = [f for f in fences if not dry.intersects(LineString([f[:2], f[2:4]]))]
+        trees = [t for t in trees if not dry.contains(Point(t[0], t[1]))]
+        parked = [p for p in parked if not dry.contains(Point(p["pos"]))]
+
     # red de peatones
     trunks = [Point(t[0], t[1]).buffer(0.3) for t in trees if t[2] != "bush"]
     walls = (walk.oriented_boxes(mqr["boxes"]) if mqr else []) + (tip["solid"] if tip else [])
     floor = unary_union([ground["walkway"]] + (mq.hard_floor(mqr) if mqr else [])
                         + ([pn.track_floor(tip_spec, lmk.Frame(mq_park), tip)] if tip else []))
-    walk_net = walk.build(paved_streets.difference(surfaces["sidewalk"]), surfaces["sidewalk"], floor,
-                          unary_union([solid] + trunks + walls), junctions, half)
-    seats = pn.seats(tip_spec, lmk.Frame(mq_park), mqr["boxes"], walk_net, unary_union(trunks + walls)) if tip else {}
+    w_road, w_side, w_solid = paved_streets.difference(surfaces["sidewalk"]), surfaces["sidewalk"], [solid] + trunks + walls
+    if ext:
+        w_road = unary_union([w_road.intersection(zone_box), ext["road"].intersection(rec["region"])])
+        w_side = unary_union([w_side.intersection(zone_box), ext["surfaces"]["sidewalk"].intersection(rec["region"])])
+        w_solid += [ext["solid"]] + [Point(t[0], t[1]).buffer(0.3) for t in ext["trees"] if t[2] != "bush"]
+        junctions = junctions + [p for p in ext["junctions"] if p not in set(junctions)]
+    walk_net = walk.build(w_road, w_side, floor, unary_union(w_solid), junctions, net_area)
+    seats = pn.seats(tip_spec, lmk.Frame(mq_park), mqr["boxes"], walk_net, unary_union(trunks + walls)) if tip else {"dir": [0, 1], "p": []}
+    # invitados del salón: cada asiento mira para su lado
+    knots = [(walk_net["p"][i], walk_net["p"][i + 1]) for i in range(0, len(walk_net["p"]), 2)]
+    for x, z, dx, dz, y, h, gx, gz in [q for s in (rec["sectores"] if rec else []) for q in s.get("asientos", [])]:
+        near = min(range(len(knots)), key=lambda i: (knots[i][0] - gx) ** 2 + (knots[i][1] - gz) ** 2)
+        seats["p"].append([x, z, y, h, gx, gz, near, dx, dz])
 
     # tramos relevados aparte: entran al final para no alterar el resto del mapa
     for name in ("rio_janeiro.json", "alrededores.json"):
@@ -208,6 +258,8 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     # cordón pintado de amarillo donde la calzada toca canteros verdes (isletas y borde del Poli)
     greens = unary_union([ground["green"], ground["plaza"], ground["dirt"], ground["walkway"]])
     yellow = surfaces["road"].buffer(0.35).difference(surfaces["road"]).intersection(greens)
+    for s in [q for q in (rec["sectores"] if rec else []) if q.get("base")]:
+        yellow = yellow.difference(Polygon(s["zona"]).buffer(0.5))        # los sectores relevados traen sus propios bordes
     for k in ("green", "plaza", "dirt", "walkway"):
         ground[k] = ground[k].difference(yellow)
     layers = {"road": surfaces["road"], "sidewalk": surfaces["sidewalk"], "path": surfaces["path"], "yellow": yellow}
@@ -220,20 +272,35 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     out_dir.mkdir(parents=True)
     cell_list = []
     cell_dicts = []
+    base_props = lm["props"] + cm["props"] + parked + luces.extras(root / "data" / "corrections" / zone_id / "luces.json")
+    ends = [p for p in lm["props"] if p["type"] == "barrier"]
+    todo = []
     for i, j, cbox in cmod.cell_grid(zone["size_m"], zone["cell_m"]):
-        c = cmod.build_cell(i, j, cbox, layers, all_b, trees, lm["props"] + cm["props"] + parked, signs, fences, half, mqr)
+        wet = ext is not None and ext["channel"].intersects(cbox)
+        lay = {k: g.intersection(cbox).difference(ext["channel"]) for k, g in layers.items()} if wet else layers
+        todo.append((i, j, cbox, lay, all_b, trees, base_props + (ext["props"] if ext else []), signs, fences, half, mqr))
+    for i, j, cbox in rec["cells"] if rec else []:
+        todo.append((i, j, cbox, ext["layers"], ext["buildings"], ext["trees"], ext["props"] + ext["parked"] + ends,
+                     ext["signs"], ext["fences"], None, None))
+    for job in todo:
+        i, j, cbox = job[:3]
+        c = cmod.build_cell(*job, hole=ext["channel"] if ext else None, relief=rcr.relief(rec, ext["channel"], cbox) if ext else None)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
                           "buildings": len(c["buildings"]), "trees": sum(len(v) for v in c["trees"].values()) // 2})
         cell_dicts.append(c)
 
+    lit, png, src = luces.pintar(cell_dicts, zone["cell_m"])
+    (out_dir / "luz.dat").write_bytes(png)
+
     spawn = min(graph["nodes"].values(), key=lambda p: p[0] ** 2 + p[1] ** 2) if graph["nodes"] else [0, 0]
     manifest = {
         "zone": zone["id"], "name": zone["name"], "size_m": zone["size_m"], "cell_m": zone["cell_m"],
         "cells_per_side": int(round(zone["size_m"] / zone["cell_m"])), "cells": cell_list,
+        "luz": lit, "luces": [[round(q[0], 1), round(q[1], 1), q[2], q[4]] for q in src],
         "spawn": spawn, "graph": graph, "walk": walk_net, "seats": seats,
-        "traffic": traffic.build(feats, [p for p in lm["props"] + cm["props"] + parked if p["type"] == "parked_car"], half),
+        "traffic": traffic.build(net_feats, [p for p in base_props + (ext["parked"] if ext else []) if p["type"] == "parked_car"], net_area),
         "source": {"file": meta["file"], "downloaded_utc": meta["downloaded_utc"],
                    "osm_base": meta["osm_base_timestamp"], "license": meta["license"]},
     }

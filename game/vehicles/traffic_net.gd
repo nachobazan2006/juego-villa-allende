@@ -6,6 +6,8 @@ var points: Array[PackedVector2Array] = []
 var narrow: Array[PackedByteArray] = []   ## 1 = hay un estacionado al lado: entra un solo auto
 var next: Array[PackedInt32Array] = []
 var node := PackedInt32Array()            ## cruce al final del carril (-1 = sigue sin cruce)
+var grid := SpotGrid.new()                 ## carril * LANE + punto, por zona
+const LANE := 4096
 var speed := PackedFloat32Array()         ## m/s
 
 
@@ -16,6 +18,8 @@ static func from_dict(d: Dictionary) -> TrafficNet:
 		var p := PackedVector2Array()
 		for i in range(0, raw.size(), 2):
 			p.append(Vector2(float(raw[i]), float(raw[i + 1])))
+		for i in range(1, p.size() - 2):
+			t.grid.add(p[i], t.points.size() * LANE + i)
 		t.points.append(p)
 		var n := PackedByteArray()
 		for v: Variant in l["n"]:

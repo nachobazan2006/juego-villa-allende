@@ -1,0 +1,120 @@
+class_name Piezas
+extends RefCounted
+## Objetos armados con formas simples definidas en los datos (data/corrections/<zona>/rotondas.json, "modelos"):
+## techos de estación, surtidores, tótems, esculturas. Van a la malla compartida de la celda, sin materiales nuevos.
+## Ejes del modelo: x = derecha de quien lo mira de frente, y = arriba, z = hacia adelante ('yaw' del objeto).
+
+
+static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary, center: Vector2, m: Vector2) -> void:
+	var pa: Array = p["pos"]
+	var q := Vector2(float(pa[0]), float(pa[1])) * m
+	var o := Vector3(q.x, Terrain.height_at(q.x + center.x, q.y + center.y), q.y)
+	var yaw := float(p.get("yaw", 0.0))
+	var bs := CellBuilder.basis_to(Vector2(cos(yaw), sin(yaw)) * m)
+	var turn := atan2(-bs.x.z, bs.x.x)
+	for v: Array in p["p"]:
+		match str(v[0]):
+			"caja":       # centro, tamaño, color, capa, giro en grados alrededor de z y de x
+				var r := Basis(Vector3.BACK, deg_to_rad(float(v[5]) if v.size() > 5 else 0.0)) * Basis(Vector3.RIGHT, deg_to_rad(float(v[6]) if v.size() > 6 else 0.0))
+				bld.add_box(o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r, Meshes.layer(str(v[4])), float({"brick": 2.6, "piedra": 2.2}.get(str(v[4]), 1.0)))
+			"cil":        # base, radio, alto, color, capa
+				bld.add_cylinder(o + bs * _v(v[1]), float(v[2]), float(v[3]), 8, Color.html(str(v[4])), Meshes.layer(str(v[5])))
+			"luz":        # centro, radio, color, fuerza, halo (de noche; el resplandor en el suelo lo pinta tools/osm/luces.py)
+				if float(v[5]) > 0.0:
+					labels.append({"kind": "halo", "pos": o + bs * _v(v[1]), "color": Color.html(str(v[3])), "size": float(v[5])})
+			"calco":      # centro, nombre en carteles.json, ancho, alto (0 = proporción), brillo de noche, lado
+				labels.append({"kind": "calco", "pos": o + bs * _v(v[1]), "basis": bs * Basis(Vector3.UP, 0.0 if float(v[6]) > 0.0 else PI),
+					"name": str(v[2]), "w": float(v[3]), "h": float(v[4]), "luz": float(v[5])})
+			"bola":       # centro, radio, color, capa
+				var rings: Array = []
+				var rad := float(v[2])
+				for k in 7:
+					var a := -PI * 0.5 + PI * k / 6.0
+					rings.append(Vector4(sin(a) * rad, cos(a) * rad, cos(a) * rad, 0.0))
+				bld.add_lathe(rings, 10, Color.html(str(v[3])), Meshes.layer(str(v[4])), 2.0, 1.0, 0.0, TAU, Transform3D(bs, o + bs * _v(v[1])))
+			"perfil":     # contorno [x, y], z desde y hasta, color, capa
+				_slab(bld, o, bs, _pts(v[1]), float(v[2]), float(v[3]), Color.html(str(v[4])), Meshes.layer(str(v[5])))
+			"techo":      # contorno [x, z], y desde y hasta, color del borde, color de abajo, cuánto se achica abajo
+				_roof(bld, o, bs, _pts(v[1]), float(v[2]), float(v[3]), Color.html(str(v[4])), Color.html(str(v[5])), float(v[6]))
+			"texto":      # posición, texto, ancho, color, lado (1 adelante, -1 atrás), grados que se acuesta hacia atrás
+				var t := str(v[2])
+				var s := float(v[5]) if v.size() > 5 else 1.0
+				var lean := Basis(Vector3.RIGHT, -deg_to_rad(float(v[6]) if v.size() > 6 else 0.0))
+				labels.append({"text": t, "size": 96, "color": Color.html(str(v[4])), "pos": o + bs * _v(v[1]),
+					"basis": bs * Basis(Vector3.UP, 0.0 if s > 0.0 else PI) * lean, "px": float(v[3]) / (0.56 * 96.0 * t.length())})
+			"cara":       # polígono plano en 3D, visto de los dos lados: puntos, color, capa, escala
+				var c3: Array[Vector3] = []
+				for q3: Array in v[1]:
+					c3.append(o + bs * _v(q3))
+				var nn := (c3[1] - c3[0]).cross(c3[2] - c3[0]).normalized()
+				for k in range(1, c3.size() - 1):
+					for sg: float in [1.0, -1.0]:
+						bld.add_tri(c3[0], c3[k], c3[k + 1], nn * sg, Color.html(str(v[2])), Meshes.layer(str(v[3])), float(v[4]))
+			"piso":       # losa [x, z], y de abajo y de arriba, color de arriba, color de abajo, capa, escala
+				var pp := _pts(v[1])
+				var ix := Geometry2D.triangulate_polygon(pp)
+				for k in range(0, ix.size(), 3):
+					for up: bool in [true, false]:
+						var t3: Array[Vector3] = []
+						for j in 3:
+							t3.append(o + bs * Vector3(pp[ix[k + j]].x, float(v[3] if up else v[2]), pp[ix[k + j]].y))
+						bld.add_tri(t3[0], t3[1], t3[2], Vector3.UP if up else Vector3.DOWN, Color.html(str(v[4] if up else v[5])), Meshes.layer(str(v[6]) if up else "plain"), float(v[7]))
+			"choca":      # centro, tamaño, grados de inclinación (rampas) y de giro
+				boxes.append([o + bs * _v(v[1]), _v(v[2]), turn + deg_to_rad(float(v[4]) if v.size() > 4 else 0.0), deg_to_rad(float(v[3]) if v.size() > 3 else 0.0)])
+
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+static func _pts(a: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q: Array in a:
+		out.append(Vector2(float(q[0]), float(q[1])))
+	return out
+
+
+static func _slab(bld: Meshes.Builder, o: Vector3, bs: Basis, pts: PackedVector2Array, z0: float, z1: float, col: Color, lay: int) -> void:
+	var idx := Geometry2D.triangulate_polygon(pts)
+	for k in range(0, idx.size(), 3):
+		for z: float in [z0, z1]:
+			var t: Array[Vector3] = []
+			for j in 3:
+				var q := pts[idx[k + j]]
+				t.append(o + bs * Vector3(q.x, q.y, z))
+			bld.add_tri(t[0], t[1], t[2], bs.z * (1.0 if z == z1 else -1.0), col, lay)
+	var s := -1.0 if Geometry2D.is_polygon_clockwise(pts) else 1.0
+	for k in pts.size():
+		var a := pts[k]
+		var b := pts[(k + 1) % pts.size()]
+		var n := Vector2(b.y - a.y, a.x - b.x).normalized() * s
+		bld.add_quad(o + bs * Vector3(a.x, a.y, z0), o + bs * Vector3(b.x, b.y, z0), o + bs * Vector3(b.x, b.y, z1), o + bs * Vector3(a.x, a.y, z1),
+			bs * Vector3(n.x, n.y, 0), col * (0.9 + 0.1 * n.y), lay)
+
+
+## Losa horizontal; con 'inset' el borde se cierra hacia abajo (marquesinas redondeadas).
+static func _roof(bld: Meshes.Builder, o: Vector3, bs: Basis, pts: PackedVector2Array, y0: float, y1: float, side: Color, under: Color, inset: float) -> void:
+	var c := Vector2.ZERO
+	for q in pts:
+		c += q / pts.size()
+	var low := PackedVector2Array()
+	for q in pts:
+		low.append(q - (q - c).normalized() * inset)
+	var idx := Geometry2D.triangulate_polygon(pts)
+	for k in range(0, idx.size(), 3):
+		var t: Array[Vector3] = []
+		var d: Array[Vector3] = []
+		for j in 3:
+			t.append(o + bs * Vector3(pts[idx[k + j]].x, y1, pts[idx[k + j]].y))
+			d.append(o + bs * Vector3(low[idx[k + j]].x, y0, low[idx[k + j]].y))
+		bld.add_tri(t[0], t[1], t[2], Vector3.UP, Color(0.72, 0.71, 0.69), Meshes.layer("roof_flat"), 3.0)
+		bld.add_tri(d[0], d[1], d[2], Vector3.DOWN, under, Meshes.layer("plain"))
+	for k in pts.size():
+		var j := (k + 1) % pts.size()
+		var mid := (pts[k] + pts[j]) * 0.5 - c
+		var e := (pts[j] - pts[k]).normalized()
+		var n := Vector2(e.y, -e.x)
+		if n.dot(mid) < 0.0:
+			n = -n
+		bld.add_quad(o + bs * Vector3(low[k].x, y0, low[k].y), o + bs * Vector3(low[j].x, y0, low[j].y), o + bs * Vector3(pts[j].x, y1, pts[j].y),
+			o + bs * Vector3(pts[k].x, y1, pts[k].y), bs * Vector3(n.x, -0.3 if inset > 0.0 else 0.0, n.y).normalized(), side, Meshes.layer("plain"))

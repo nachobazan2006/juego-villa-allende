@@ -35,7 +35,7 @@ Funciona sin conexión, sin APIs pagas ni claves.
 ## Qué falta / consultas abiertas
 
 Consultas con captura en `docs/polideportivo/maqueta_consultas.png`:
-1. Las 8 torres de luz del Poli anterior no están en la maqueta: ¿se vuelven a poner?
+1. Resuelto (decisión 66): volvieron las 4 torres de la canchita de tierra; las otras canchas usan los focos de la maqueta.
 2. El tanque naranja y la Dirección de Deportes tampoco están en la maqueta.
 3. El mural "Pinceladas" y las mesas de picnic (lado de Río de Janeiro) tampoco.
 4. Cartel "SPORT VILLA ALLENDE" al sur del Poli: quedó como estaba; puede estar duplicado con el Sport Club.

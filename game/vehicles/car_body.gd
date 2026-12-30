@@ -1,13 +1,14 @@
 class_name CarBody
 extends RefCounted
 ## Dibuja la carrocería a partir de un CarDef: secciones que van de la trompa a la cola con pasarruedas recortados,
-## cabina con vidrios, paragolpes, ópticas, juntas de puertas y ruedas. Cada combinación modelo + color se arma una sola vez.
+## cabina con vidrios, paragolpes, ópticas, juntas de puertas y ruedas. Una sola geometría por modelo.
 ## Superficies: 0 chapa, 1 plásticos y gomas, 2 vidrios.
 
 const DARK := Color(0.07, 0.07, 0.075)
 const RIM := Color(0.62, 0.63, 0.65)
 
 static var _cache: Dictionary = {}
+static var _paints: Dictionary = {}
 static var _mats: Array[StandardMaterial3D] = []
 
 
@@ -59,11 +60,19 @@ class Part:
 
 
 ## {"parked": malla completa con ruedas, "body": sin ruedas, "wheel": rueda, "heads"/"tails": ópticas}
-static func get_meshes(def: CarDef, color: Color) -> Dictionary:
-	var key := "%s|%s" % [def.resource_path, color.to_html()]
-	if not _cache.has(key):
-		_cache[key] = _build(def, color)
-	return _cache[key]
+static func get_meshes(def: CarDef) -> Dictionary:
+	if not _cache.has(def):
+		_cache[def] = _build(def)
+	return _cache[def]
+
+
+## Se aplica sólo a la superficie 0. Las abolladuras conservan el color de cada instancia.
+static func paint_material(color: Color) -> StandardMaterial3D:
+	if not _paints.has(color):
+		var mat := materials()[0].duplicate() as StandardMaterial3D
+		mat.albedo_color = color
+		_paints[color] = mat
+	return _paints[color]
 
 
 ## 0 chapa brillante, 1 mate, 2 vidrio. Los reflejos son del cielo: no cuestan una pasada extra.
@@ -73,9 +82,9 @@ static func materials() -> Array[StandardMaterial3D]:
 			var m := StandardMaterial3D.new()
 			m.vertex_color_use_as_albedo = true
 			m.vertex_color_is_srgb = true
-			m.roughness = [0.3, 0.85, 0.08][i]
-			m.metallic = [0.25, 0.0, 0.5][i]
-			m.metallic_specular = [0.6, 0.2, 0.8][i]
+			m.roughness = [0.32, 0.77, 0.18][i]
+			m.metallic = [0.18, 0.0, 0.22][i]
+			m.metallic_specular = [0.55, 0.2, 0.55][i]
 			_mats.append(m)
 	return _mats
 
@@ -97,17 +106,19 @@ static func wheel_spots(def: CarDef) -> Array[Vector3]:
 	return out
 
 
-static func _build(d: CarDef, color: Color) -> Dictionary:
+static func _build(d: CarDef) -> Dictionary:
 	var paint := Part.new()
 	var trim := Part.new()
 	var glass := Part.new()
-	_lower(paint, trim, d, color)
-	_cabin(paint, trim, glass, d, color)
-	_details(paint, trim, d, color)
+	_lower(paint, trim, d, Color.WHITE)
+	_cabin(paint, trim, glass, d, Color.WHITE)
+	_details(paint, trim, d, Color.WHITE)
 	var heads := Part.new()
 	var tails := Part.new()
 	_lamps(heads, tails, trim, d)
-	var wheel := _wheel(d.wheel_r)
+	var wheel := _wheel(d)
+	if d.spare:
+		trim.append(wheel, Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0, d.deck_h, d.size.z * 0.5 + 0.07)))
 	var out := {"body": to_mesh([paint, trim, glass]), "heads": heads.arrays(), "tails": tails.arrays()}
 	var wm := ArrayMesh.new()
 	wm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wheel.arrays())
@@ -218,7 +229,8 @@ static func _lower(paint: Part, trim: Part, d: CarDef, col: Color) -> void:
 			for j in m - 1:
 				paint.quad(secs[e][j] * f, secs[e][j + 1] * f, Vector3(0, secs[e][j + 1].y, secs[e][0].z), Vector3(0, secs[e][j].y, secs[e][0].z), nz, col)
 	# interior oscuro: tapa el hueco de los pasarruedas y el piso
-	trim.box(Vector3(0, 0.44, 0), Vector3(d.size.x - 0.5, 0.46, d.size.z * 0.95), DARK)
+	# Por debajo del capó incluso en la cupé.
+	trim.box(Vector3(0, 0.388, 0), Vector3(d.size.x - 0.5, 0.356, d.size.z * 0.95), DARK)
 	trim.box(Vector3(0, 0.3, 0), Vector3(d.size.x - 0.12, 0.12, (d.axle_rear - d.axle_front) * d.size.z - d.wheel_r * 2.0 - 0.16), DARK)
 
 
@@ -246,23 +258,27 @@ static func _panel(out: Part, c: Array[Vector3], bulge: Vector3, r: Rect2, lift:
 
 static func _cabin(paint: Part, trim: Part, glass: Part, d: CarDef, col: Color) -> void:
 	var L := d.size.z
-	var bw := d.size.x * 0.5 * 0.9
-	var rw := d.size.x * 0.5 * 0.73
-	var by := d.belt_h - 0.02
+	var bw := d.size.x * 0.45
+	var rw := d.size.x * (0.405 if d.cargo or d.spare else 0.365)
+	var by := minf(d.hood_h, d.belt_h) - 0.018
 	var ry := d.size.y - 0.04
 	var za := d.cowl * L
 	var zb := d.roof_front * L
 	var zc := d.roof_rear * L
 	var zd := d.rear_base * L
-	var g := Color(0.09, 0.11, 0.13)
+	var g := Color(0.18, 0.25, 0.29)
 	var front: Array[Vector3] = [Vector3(-bw, by, za), Vector3(bw, by, za), Vector3(rw, ry, zb), Vector3(-rw, ry, zb)]
 	var back: Array[Vector3] = [Vector3(-bw, by, zd), Vector3(bw, by, zd), Vector3(rw, ry, zc), Vector3(-rw, ry, zc)]
 	var roof: Array[Vector3] = [Vector3(-rw, ry, zb), Vector3(rw, ry, zb), Vector3(rw, ry, zc), Vector3(-rw, ry, zc)]
 	var full := Rect2(0, 0, 1, 1)
 	_panel(paint, front, Vector3(0, 0, -0.09), full, 0.0, 6, col, Vector3(0, 0.5, -1))
-	_panel(glass, front, Vector3(0, 0, -0.09), Rect2(0.05, 0.05, 0.9, 0.87), 0.006, 6, g, Vector3(0, 0.5, -1))
+	_panel(trim, front, Vector3(0, 0, -0.09), Rect2(0.035, 0.02, 0.93, 0.94), 0.006, 6, DARK, Vector3.FORWARD)
+	_panel(glass, front, Vector3(0, 0, -0.09), Rect2(0.055, 0.1, 0.89, 0.82), 0.013, 6, g, Vector3.FORWARD)
 	_panel(paint, back, Vector3(0, 0, 0.05), full, 0.0, 6, col, Vector3(0, 0.5, 1))
-	_panel(glass, back, Vector3(0, 0, 0.05), Rect2(0.09, 0.14, 0.82, 0.74), 0.006, 6, g, Vector3(0, 0.5, 1))
+	_panel(trim, back, Vector3(0, 0, 0.05), Rect2(0.065, 0.10, 0.87, 0.81), 0.006, 6, DARK, Vector3.BACK)
+	_panel(glass, back, Vector3(0, 0, 0.05), Rect2(0.085, 0.14, 0.83, 0.73), 0.013, 6, g, Vector3.BACK)
+	if d.cargo:
+		_panel(trim, back, Vector3(0, 0, 0.05), Rect2(0.48, 0.0, 0.04, 1.0), 0.018, 1, DARK, Vector3.BACK)
 	_panel(paint, roof, Vector3(0, 0.04, 0), full, 0.0, 6, col, Vector3.UP)
 	# el techo es curvo: tapa el borde contra parabrisas y luneta
 	for z: float in [zb, zc]:
@@ -280,30 +296,48 @@ static func _cabin(paint: Part, trim: Part, glass: Part, d: CarDef, col: Color) 
 		var side: Array[Vector3] = [Vector3(sx * bw, by, za), Vector3(sx * bw, by, zd), Vector3(sx * rw, ry, zc), Vector3(sx * rw, ry, zb)]
 		var out := Vector3(sx, 0.3, 0)
 		_panel(paint, side, Vector3.ZERO, full, 0.0, 1, col, out)
-		_panel(trim, side, Vector3.ZERO, Rect2(0.055, 0.07, 0.88, 0.83), 0.004, 1, DARK, out)
-		var n := maxi(d.windows, 1)
-		for i in n:
-			var w := 0.86 / n
-			_panel(glass, side, Vector3.ZERO, Rect2(0.065 + w * i + 0.01, 0.1, w - 0.02, 0.77), 0.008, 1, g, out)
+		var span := 0.385 if d.cargo else 0.89
+		_panel(trim, side, Vector3.ZERO, Rect2(0.035, 0.05, span, 0.88), 0.006, 1, DARK, out)
+		var w := span / d.windows
+		for i in d.windows:
+			_panel(glass, side, Vector3.ZERO, Rect2(0.052 + w * i, 0.11, w - 0.034, 0.76), 0.014, 1, g, out)
+		if d.cargo:
+			_panel(paint, side, Vector3.ZERO, Rect2(0.46, 0.09, 0.48, 0.79), 0.008, 1, col.darkened(0.18), out)
+			_panel(paint, side, Vector3.ZERO, Rect2(0.475, 0.12, 0.45, 0.73), 0.016, 1, col, out)
+		if d.roof_rails:
+			var x := sx * rw * 0.84
+			for z: float in [zb + 0.16, zc - 0.16]:
+				trim.box(Vector3(x, ry + 0.04, z), Vector3(0.075, 0.09, 0.16), DARK)
+			trim.box(Vector3(x, ry + 0.09, (zb + zc) * 0.5), Vector3(0.06, 0.045, zc - zb - 0.15), Color(0.25, 0.26, 0.27))
+	# Reflejo frío pintado por vértice, sin transparencias ni sondas por auto.
+	for i in glass.v.size():
+		var h := clampf((glass.v[i].y - by) / (ry - by), 0.0, 1.0)
+		glass.c[i] = Color(0.075, 0.10, 0.135).lerp(Color(0.34, 0.46, 0.55), h)
 
 
 static func _seam(trim: Part, d: CarDef, t: float, y0: float, y1: float) -> void:
-	for sx: float in [-1.0, 1.0]:
-		for k in 4:
-			var a := lerpf(y0, y1, k / 4.0)
-			var b := lerpf(y0, y1, (k + 1) / 4.0)
-			var xa := (_side_x(d, t, a) + 0.003) * sx
-			var xb := (_side_x(d, t, b) + 0.003) * sx
-			var z := t * d.size.z
-			trim.quad(Vector3(xa, a, z - 0.007), Vector3(xa, a, z + 0.007), Vector3(xb, b, z + 0.007), Vector3(xb, b, z - 0.007), Vector3(sx, 0, 0), DARK)
+	# Seguir los pliegues reales de la chapa, en especial al pie del vidrio.
+	var section := _section(d, t)
+	for k in section.size() - 1:
+		var a := section[k]
+		var b := section[k + 1]
+		if b.y <= y0 or a.y >= y1 or b.y <= a.y:
+			continue
+		var p := a.lerp(b, maxf(0.0, (y0 - a.y) / (b.y - a.y)))
+		var q := a.lerp(b, minf(1.0, (y1 - a.y) / (b.y - a.y)))
+		var off := Vector3.BACK * 0.006
+		for sx: float in [-1.0, 1.0]:
+			var start := Vector3((p.x + 0.006) * sx, p.y, p.z)
+			var end := Vector3((q.x + 0.006) * sx, q.y, q.z)
+			trim.quad(start - off, start + off, end + off, end - off, Vector3(sx, 0, 0), DARK)
 
 
 static func _bumper(out: Part, d: CarDef, front: bool, col: Color) -> void:
 	var s := -1.0 if front else 1.0
-	var hw := _half_w(d, 0.5 * s) + 0.045
+	var hw := _half_w(d, 0.5 * s) + 0.032
 	var z0 := s * d.size.z * 0.5
 	var y0 := 0.25
-	var y1 := 0.47
+	var y1 := minf(0.47, d.nose_h - 0.20) if front else 0.47
 	var n := 8
 	var prev: Array = []
 	for i in n + 1:
@@ -323,8 +357,16 @@ static func _bumper(out: Part, d: CarDef, front: bool, col: Color) -> void:
 	for sx: float in [-1.0, 1.0]:        # puntas que doblan hacia el costado
 		var zf := z0 - s * 0.02
 		var zb := z0 - s * d.size.z * 0.075
-		var xb := (_half_w(d, zb / d.size.z) + 0.012) * sx
-		out.quad(Vector3(sx * hw, y0, zf), Vector3(xb, y0, zb), Vector3(xb, y1, zb), Vector3(sx * hw, y1, zf), Vector3(sx, 0, s * 0.2).normalized(), col)
+		var xb := (_half_w(d, zb / d.size.z) + 0.017) * sx
+		var nn := Vector3(sx, 0, s * 0.2).normalized()
+		var tip := Vector3(sx * hw, (y0 + y1) * 0.5, zf)
+		var foot := Vector3(sx * hw, y0, zf - s * 0.03)
+		var top := Vector3(sx * hw, y1, zf - s * 0.02)
+		var end := Vector3(xb, tip.y, zb)
+		out.quad(foot, Vector3(xb, y0, zb), end, tip, nn, col)
+		out.quad(tip, end, Vector3(xb, y1, zb), top, nn, col)
+		out.quad(top, Vector3(xb, y1, zb), Vector3(xb * 0.9, y1, zb), Vector3(sx * hw * 0.9, y1, zf - s * 0.02), Vector3.UP, col)
+		out.quad(Vector3(xb, y0, zb), Vector3(xb * 0.9, y0, zb), Vector3(xb * 0.9, y1, zb), Vector3(xb, y1, zb), Vector3(0, 0, -s), col)
 
 
 static func _details(paint: Part, trim: Part, d: CarDef, col: Color) -> void:
@@ -336,12 +378,12 @@ static func _details(paint: Part, trim: Part, d: CarDef, col: Color) -> void:
 	# puertas: juntas, manijas y moldura
 	var doors: Array[float] = []
 	var t0 := d.cowl + 0.035
-	var t1 := minf(d.roof_rear, d.axle_rear - 0.03)
+	var t1 := 0.05 if d.cargo else minf(d.roof_rear + 0.045, d.axle_rear - 0.055)
 	var n := 1 if (d.windows < 2 or d.open_bed) else 2
 	for i in n + 1:
 		doors.append(lerpf(t0, t1, float(i) / n))
 	for t in doors:
-		_seam(trim, d, t, 0.3 if absf(t - d.axle_rear) * L > d.wheel_r + 0.12 else 0.75, d.belt_h - 0.03)
+		_seam(trim, d, t, 0.27, d.belt_h - 0.03)
 	for i in n:
 		var t := doors[i + 1] - 0.045
 		for sx: float in [-1.0, 1.0]:
@@ -350,21 +392,38 @@ static func _details(paint: Part, trim: Part, d: CarDef, col: Color) -> void:
 	var zb := (d.axle_rear * L) - d.wheel_r - 0.12
 	for sx: float in [-1.0, 1.0]:
 		trim.box(Vector3(sx * (d.size.x * 0.5 + 0.004), 0.5, (za + zb) * 0.5), Vector3(0.025, 0.055, zb - za), Color(0.13, 0.13, 0.14))
-		var zm := (d.cowl + 0.055) * L
-		paint.box(Vector3(sx * (d.size.x * 0.5 + 0.06), d.belt_h + 0.07, zm), Vector3(0.17, 0.12, 0.08), col)
-		trim.box(Vector3(sx * (d.size.x * 0.5 + 0.06), d.belt_h + 0.07, zm + 0.042), Vector3(0.14, 0.09, 0.005), Color(0.5, 0.55, 0.6))
-	# parrilla, patentes y junta de capot y baúl
-	var zf := -L * 0.5 - 0.004
-	var zr := L * 0.5 + 0.004
-	trim.box(Vector3(0, d.nose_h - 0.145, zf), Vector3(d.size.x * 0.44, 0.11, 0.012), DARK)
-	for k in 2:
-		trim.box(Vector3(0, d.nose_h - 0.125 - 0.04 * k, zf - 0.008), Vector3(d.size.x * 0.43, 0.01, 0.01), Color(0.4, 0.4, 0.42))
-	trim.box(Vector3(0, 0.36, -L * 0.5 - 0.105), Vector3(0.4, 0.13, 0.012), Color(0.85, 0.86, 0.85))
-	trim.box(Vector3(0, 0.36, -L * 0.5 - 0.112), Vector3(0.3, 0.05, 0.004), Color(0.12, 0.13, 0.2))
-	var py := maxf(0.6, d.deck_h - 0.27)
-	trim.box(Vector3(0, py, zr), Vector3(0.4, 0.13, 0.014), Color(0.85, 0.86, 0.85))
-	trim.box(Vector3(0, py, zr + 0.008), Vector3(0.3, 0.05, 0.004), Color(0.12, 0.13, 0.2))
-	trim.box(Vector3(d.size.x * 0.28, 0.24, zr + 0.02), Vector3(0.06, 0.05, 0.16), Color(0.35, 0.34, 0.33))
+		_mirror(paint, trim, d, sx)
+	# Parrilla y paragolpes.
+	var zf := -L * 0.5
+	var zr := L * 0.5
+	var gh := clampf(d.nose_h - 0.56, 0.085, 0.21)
+	var gy := d.nose_h - 0.085 - gh * 0.5
+	var gw := d.size.x * (0.35 if d.headlights == CarDef.Lights.TWIN else 0.405)
+	trim.box(Vector3(0, gy, zf - 0.006), Vector3(gw, gh, 0.026), DARK)
+	for k in 3:
+		trim.box(Vector3(0, gy + (k - 1) * gh * 0.29, zf - 0.023), Vector3(gw * 0.95, 0.012, 0.012), RIM.darkened(0.33))
+	trim.box(Vector3(0, gy, zf - 0.033), Vector3(0.083, gh * 0.65, 0.018), RIM)
+	# Tomas de aire a los lados de la patente, siguiendo la curva del paragolpes.
+	for sx: float in [-1.0, 1.0]:
+		var a := Vector3(sx * 0.235, 0.35, zf - 0.104)
+		var b := Vector3(sx * 0.495, 0.35, zf - 0.079)
+		var c := Vector3(sx * 0.635, 0.35, zf - 0.052)
+		var h := Vector3.UP * (0.048 if d.spoiler else 0.037)
+		trim.quad(a - h, b - h, b + h, a + h, Vector3.FORWARD, DARK)
+		trim.quad(b - h, c - h, c + h, b + h, Vector3.FORWARD, DARK)
+		if not d.cargo:
+			b.z -= 0.005
+			c.z -= 0.005
+			trim.quad(b - h * 0.68, c - h * 0.68, c + h * 0.68, b + h * 0.68, Vector3.FORWARD, Color(0.69, 0.71, 0.65))
+	_plate(trim, Vector3(0, 0.36, zf - 0.105), -1.0)
+	_plate(trim, Vector3(0, 0.6 if d.spare else d.deck_h - 0.275, zr + 0.008), 1.0)
+	trim.box(Vector3(d.size.x * 0.28, 0.24, zr + 0.02), Vector3(0.065, 0.05, 0.16), Color(0.35, 0.34, 0.33))
+	if not d.spare:
+		trim.box(Vector3(0, d.deck_h - 0.133, zr + 0.012), Vector3(0.24, 0.036, 0.035), DARK)
+	if d.spoiler:
+		for sx: float in [-1.0, 1.0]:
+			paint.box(Vector3(0.48 * sx, d.deck_h + 0.08, zr - 0.18), Vector3(0.05, 0.14, 0.12), col)
+		paint.box(Vector3(0, d.deck_h + 0.16, zr - 0.18), Vector3(d.size.x * 0.88, 0.048, 0.19), col)
 	if d.open_bed:
 		# caja abierta: fondo oscuro hundido visto desde arriba, con borde de chapa
 		var z0 := (d.rear_base + 0.025) * L
@@ -374,38 +433,106 @@ static func _details(paint: Part, trim: Part, d: CarDef, col: Color) -> void:
 			trim.box(Vector3(lerpf(-0.32, 0.32, k / 4.0) * d.size.x, d.deck_h + 0.04, (z0 + z1) * 0.5), Vector3(0.05, 0.012, z1 - z0 - 0.06), Color(0.16, 0.16, 0.17))
 
 
+## Carcasa facetada con pie, burlete e inserto reflectante en la cara trasera.
+static func _mirror(paint: Part, trim: Part, d: CarDef, sx: float) -> void:
+	var mount := Vector3(sx * (d.size.x * 0.5 - 0.06), d.belt_h + 0.034, (d.cowl + 0.06) * d.size.z)
+	trim.box(mount, Vector3(0.22, 0.058, 0.074), DARK)
+	var center := mount + Vector3(0.149 * sx, 0.05, 0.015)
+	var edge := [Vector2(-0.1, -0.043), Vector2(0.068, -0.060), Vector2(0.108, -0.034),
+		Vector2(0.108, 0.034), Vector2(0.073, 0.065), Vector2(-0.088, 0.05)]
+	for i in edge.size():
+		var a := Vector3(sx * edge[i].x, edge[i].y, 0)
+		var b := Vector3(sx * edge[(i + 1) % edge.size()].x, edge[(i + 1) % edge.size()].y, 0)
+		var side := Vector3((b.y - a.y) * sx, -(b.x - a.x) * sx, 0).normalized()
+		var tip := center + Vector3.FORWARD * 0.092
+		paint.tri(center + a, center + b, tip, side, side, Vector3.FORWARD, Color.WHITE)
+		trim.quad(center + a, center + b, center + b * 0.8, center + a * 0.8, Vector3.BACK, DARK)
+		trim.tri(center + a * 0.8, center + b * 0.8, center, Vector3.BACK, Vector3.BACK, Vector3.BACK, Color(0.62, 0.74, 0.8))
+
+
+## Patente oscura de época con dos grupos de marcas claras.
+static func _plate(trim: Part, center: Vector3, side: float) -> void:
+	var n := Vector3.BACK * side
+	var x := Vector3.RIGHT
+	var y := Vector3.UP
+	trim.box(center, Vector3(0.405, 0.133, 0.017), RIM)
+	var o := center + n * 0.011
+	trim.quad(o - x * 0.19 - y * 0.057, o + x * 0.19 - y * 0.057, o + x * 0.19 + y * 0.057, o - x * 0.19 + y * 0.057, n, DARK)
+	for k in 6:
+		var p := o + x * ((k - 2.5) * 0.05 + (-0.012 if k < 3 else 0.012)) + n * 0.003
+		var w := x * (0.009 if k == 4 else 0.016)
+		var h := y * 0.033
+		trim.quad(p - w - h, p + w - h, p + w + h, p - w + h, n, Color(0.82, 0.83, 0.81))
+
+
 static func _lamps(heads: Part, tails: Part, trim: Part, d: CarDef) -> void:
 	var zf := -d.size.z * 0.5
 	var zr := d.size.z * 0.5
-	var xf := _half_w(d, -0.5) - 0.2
-	var xr := _half_w(d, 0.5) - 0.13
+	var amber := Color(1.0, 0.51, 0.08)
+	var lens := Color(0.91, 0.93, 0.89)
+	var red := Color(0.69, 0.055, 0.035)
 	for sx: float in [-1.0, 1.0]:
-		trim.box(Vector3(sx * xf, d.nose_h - 0.145, zf - 0.004), Vector3(0.36, 0.15, 0.02), DARK)
-		heads.box(Vector3(sx * (xf - 0.03), d.nose_h - 0.145, zf - 0.014), Vector3(0.26, 0.12, 0.02), Color(0.9, 0.9, 0.86))
-		trim.box(Vector3(sx * (xf + 0.14), d.nose_h - 0.145, zf - 0.014), Vector3(0.06, 0.12, 0.02), Color(0.85, 0.45, 0.1))
-		var y := d.deck_h - 0.22
-		tails.box(Vector3(sx * xr, y, zr + 0.006), Vector3(0.22, 0.17, 0.025), Color(0.55, 0.05, 0.04))
-		trim.box(Vector3(sx * xr, y - 0.055, zr + 0.012), Vector3(0.2, 0.045, 0.025), Color(0.8, 0.78, 0.74))
+		var x := Vector3.RIGHT * sx
+		var up := Vector3.UP
+		var o := Vector3(sx * (_half_w(d, -0.5) - 0.19), d.nose_h - 0.136, zf - 0.013)
+		if d.headlights == CarDef.Lights.TWIN:
+			for k in 2:
+				var lamp := o + x * (k * 0.185 - 0.092)
+				for i in 10:
+					var a := Vector3(cos(TAU * i / 10), sin(TAU * i / 10), 0)
+					var b := Vector3(cos(TAU * (i + 1) / 10), sin(TAU * (i + 1) / 10), 0)
+					trim.quad(lamp + a * 0.096, lamp + b * 0.096, lamp + b * 0.073, lamp + a * 0.073, Vector3.FORWARD, DARK)
+					heads.tri(lamp, lamp + a * 0.073, lamp + b * 0.073, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, lens)
+		else:
+			var swept := d.headlights == CarDef.Lights.SWEPT
+			var a := o - x * 0.185 - up * (0.016 if swept else 0.045)
+			var b := o + x * 0.17 - up * 0.045
+			var c := o + x * 0.18 + up * 0.060
+			var e := o - x * (0.12 if swept else 0.185) + up * 0.05
+			var f := Vector3.FORWARD
+			trim.quad(a, b, c, e, f, DARK)
+			var low := a.lerp(b, 0.8) + up * 0.009
+			var high := e.lerp(c, 0.8) - up * 0.009
+			heads.quad(a.lerp(o, 0.13) + f * 0.009, low + f * 0.009, high + f * 0.009, e.lerp(o, 0.13) + f * 0.009, f, lens)
+			trim.quad(low + f * 0.009, b.lerp(o, 0.09) + f * 0.009, c.lerp(o, 0.09) + f * 0.009, high + f * 0.009, f, amber)
+		var vertical := d.cargo or d.open_bed or d.spare
+		var width := 0.165 if vertical else (0.43 if d.spoiler else 0.32)
+		var height := 0.29 if vertical else 0.15
+		var rear := Vector3(sx * (_half_w(d, 0.5) - width * 0.5 - 0.045), d.deck_h - 0.115 - height * 0.5, zr + 0.008)
+		trim.box(rear, Vector3(width + 0.026, height + 0.026, 0.024), DARK)
+		tails.box(rear + Vector3.BACK * 0.014, Vector3(width, height, 0.021), red)
+		trim.box(rear + Vector3.BACK * 0.026 - up * height * 0.22, Vector3(width, height * 0.22, 0.008), lens)
+		trim.box(rear + Vector3.BACK * 0.027 - up * height * 0.22 + x * width * 0.30, Vector3(width * 0.4, height * 0.22, 0.01), amber)
 
 
-static func _wheel(r: float) -> Part:
+static func _wheel(d: CarDef) -> Part:
 	var p := Part.new()
+	var r := d.wheel_r
 	var n := 16
-	var tyre := Color(0.06, 0.06, 0.065)
-	var w := 0.11
+	var tyre := Color(0.085, 0.085, 0.09)
+	var rim := r * (0.715 if d.spoiler else (0.57 if d.spare or d.open_bed else 0.64))
+	var lip := Vector3.RIGHT * 0.11
+	var hub := Vector3.RIGHT * 0.116
+	var disc := Vector3.RIGHT * 0.087
 	for i in n:
-		var a := TAU * i / n
-		var b := TAU * (i + 1) / n
-		var da := Vector3(0, cos(a), sin(a))
-		var db := Vector3(0, cos(b), sin(b))
-		var out := Vector3.RIGHT
-		var rr := r * 0.93
-		p.tri(da * r + out * (w - 0.03), db * r + out * (w - 0.03), db * r - out * w, da, db, db, tyre)
-		p.tri(da * r + out * (w - 0.03), db * r - out * w, da * r - out * w, da, db, da, tyre)
-		p.quad(da * r + out * (w - 0.03), db * r + out * (w - 0.03), db * rr + out * w, da * rr + out * w, (out + da).normalized(), tyre)
-		p.quad(da * rr + out * w, db * rr + out * w, db * r * 0.66 + out * (w - 0.005), da * r * 0.66 + out * (w - 0.005), out, tyre)
-		# llanta: aro claro, rayos y fondo oscuro
-		p.quad(da * r * 0.66 + out * w, db * r * 0.66 + out * w, db * r * 0.56 + out * (w - 0.02), da * r * 0.56 + out * (w - 0.02), (out + da * 0.3).normalized(), RIM)
-		p.tri(da * r * 0.56 + out * (w - 0.02), db * r * 0.56 + out * (w - 0.02), out * (w - 0.005), out, out, out, RIM * 0.92 if i % 2 == 0 else Color(0.14, 0.14, 0.15))
-		p.quad(da * r - out * w, db * r - out * w, Vector3.ZERO - out * w, Vector3.ZERO - out * w, -out, DARK)
+		var a := Vector3(0, cos(TAU * i / n), sin(TAU * i / n))
+		var b := Vector3(0, cos(TAU * (i + 1) / n), sin(TAU * (i + 1) / n))
+		var edge := Vector3.RIGHT * 0.087
+		p.tri(a * r + edge, b * r + edge, b * r - lip, a, b, b, tyre)
+		p.tri(a * r + edge, b * r - lip, a * r - lip, a, b, a, tyre)
+		p.tri(a * r - lip, b * r - lip, -lip, -Vector3.RIGHT, -Vector3.RIGHT, -Vector3.RIGHT, DARK)
+		p.quad(a * r + edge, b * r + edge, b * r * 0.91 + lip, a * r * 0.91 + lip, (Vector3.RIGHT + a).normalized(), tyre)
+		p.quad(a * r * 0.91 + lip, b * r * 0.91 + lip, b * rim + lip, a * rim + lip, Vector3.RIGHT, tyre)
+		p.quad(a * rim + lip, b * rim + lip, b * rim * 0.86 + disc, a * rim * 0.86 + disc, (Vector3.RIGHT - a * 0.4).normalized(), RIM)
+		p.tri(a * rim * 0.86 + disc, b * rim * 0.86 + disc, disc, Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT, Color(0.17, 0.17, 0.18))
+		p.quad(a * rim * 0.35 + hub, b * rim * 0.35 + hub, b * rim * 0.18 + hub, a * rim * 0.18 + hub, Vector3.RIGHT, RIM)
+		p.tri(a * rim * 0.18 + hub, b * rim * 0.18 + hub, hub, Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT, RIM.darkened(0.44))
+	# Rayos separados, montados sobre el disco oscuro.
+	for i in d.spokes:
+		var a := TAU * i / d.spokes
+		var axis := Vector3(0, cos(a), sin(a)) * rim
+		var side := Vector3.RIGHT.cross(axis) * (0.82 / d.spokes)
+		var inner := lip + axis * 0.22
+		var outer := lip + axis * 0.93
+		p.quad(inner - side, inner + side, outer + side * 0.75, outer - side * 0.75, Vector3.RIGHT, RIM)
 	return p

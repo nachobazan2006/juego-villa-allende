@@ -12,6 +12,9 @@ var credit_label: Label
 var speed_label: Label  ## velocímetro grande (sólo manejando)
 var distance_label: Label  ## distancia recorrida
 var ko_label: Label
+var clock_label: Label  ## hora del juego, arriba a la derecha
+var song_label: Label  ## canción de la radio, unos segundos al cambiar
+var _song_tw: Tween
 var _health_fill: ColorRect
 var _car_box: Control
 var _target_box: Control
@@ -60,12 +63,26 @@ func _ready() -> void:
 	ko_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ko_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ko_label.visible = false
+	song_label = _label(Vector2.ZERO, 24)
+	song_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	song_label.offset_top = 48
+	song_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	song_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	song_label.modulate.a = 0.0
 	mission_label = _label(Vector2(16, 12), 20)
 	status_label = _label(Vector2(16, 0), 16)
 	status_label.anchor_top = 1.0
 	status_label.anchor_bottom = 1.0
 	status_label.offset_top = -64
-	stats_label = _label(Vector2(0, 12), 14)
+	clock_label = _label(Vector2.ZERO, 38)
+	clock_label.anchor_left = 1.0
+	clock_label.anchor_right = 1.0
+	clock_label.offset_left = -200
+	clock_label.offset_right = -18
+	clock_label.offset_top = 8
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	clock_label.add_theme_constant_override("outline_size", 9)
+	stats_label = _label(Vector2(0, 66), 14)
 	stats_label.anchor_left = 1.0
 	stats_label.anchor_right = 1.0
 	stats_label.offset_left = -330
@@ -138,6 +155,18 @@ func set_target(who: String, ratio: float) -> void:
 func flash() -> void:
 	_flash.color.a = 0.35
 	create_tween().tween_property(_flash, "color:a", 0.0, 0.4)
+
+
+## Nombre de la canción arriba al centro, estilo GTA. Vacío = ocultar.
+func show_song(title: String) -> void:
+	if _song_tw:
+		_song_tw.kill()
+	song_label.text = title
+	song_label.modulate.a = 1.0 if title != "" else 0.0
+	if title != "":
+		_song_tw = create_tween()
+		_song_tw.tween_interval(4.0)
+		_song_tw.tween_property(song_label, "modulate:a", 0.0, 0.8)
 
 
 func _label(pos: Vector2, size: int) -> Label:

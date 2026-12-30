@@ -7,7 +7,7 @@ from shapely.ops import unary_union
 from osm import polygons_of
 
 # Orden = prioridad (el primero tapa a los siguientes).
-GROUND_KINDS = ["marking", "water", "rubber", "concrete", "dirt", "gravel", "plaza", "walkway", "pitch", "parking", "forest", "green"]
+GROUND_KINDS = ["marking", "water", "rubber", "ladrillo", "lajas", "concrete", "dirt", "gravel", "plaza", "walkway", "pitch", "parking", "forest", "green"]
 
 
 def ground_kind(tags: dict) -> str | None:

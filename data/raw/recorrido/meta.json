@@ -1,0 +1,10 @@
+{
+  "file": "osm_20261230_recorrido.json",
+  "downloaded_utc": "2026-12-30T04:38:23+00:00",
+  "endpoint": "Overpass API",
+  "bbox": "-31.303544,-64.299421,-31.290864,-64.274059",
+  "query": "la de tools/osm/fetch.py más way[shop] y way[waterway], sobre 'bbox'",
+  "osm_base_timestamp": "2026-12-30T04:36:51Z",
+  "element_count": 4511,
+  "license": "ODbL 1.0 - (c) OpenStreetMap contributors - https://www.openstreetmap.org/copyright"
+}

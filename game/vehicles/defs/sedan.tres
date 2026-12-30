@@ -19,3 +19,4 @@ roof_rear = 0.17
 rear_base = 0.32
 deck_h = 0.95
 dark_bumpers = false
+spokes = 8

@@ -1,7 +1,7 @@
 # Informe de calidad — Polideportivo Villa Allende
 
 - Descarga: `osm_20261230_005348.json` (2026-12-30T00:53:48+00:00), base OSM 2026-12-30T00:51:32Z
-- Área de juego: 1000 × 1000 m (1.00 km²), 16 celdas de 250 m
+- Área de juego: 1000 × 1000 m (1.00 km²), 38 celdas de 250 m
 - Elementos descargados: 2777 (incluye margen de 80 m)
 
 ## Calles (descarga completa, antes de recortar)
@@ -22,36 +22,38 @@
 
 - Calles de autos sin nombre: 34
 - Ignoradas en el prototipo: {'tunel': 1} (los puentes se dibujan a nivel del suelo)
-- Grafo de conducción (dentro del área): 507 nodos, 548 tramos, 91 esquinas con nombre
-- Superficie (incluye margen de descarga): calzada 26.26 ha, vereda 15.78 ha
+- Grafo de conducción (dentro del área): 1436 nodos, 1602 tramos, 195 esquinas con nombre
+- Superficie (incluye margen de descarga): calzada 26.25 ha, vereda 15.78 ha
 
 ## Edificios
 
-- De OSM: **118** (densidad 118 por km² en el área de juego)
-- Altura de OSM: height=1, building:levels=3, por defecto según tipo=20, corrección manual=0
-- Tipos OSM: {'school': 4, 'yes': 16, 'roof': 1, 'commercial': 1, 'public': 2, 'fachada': 69, 'sport': 1, 'shop': 24}
-- **Inventados** (relleno de manzanas vacías, `invented=true`): **1532**
+- De OSM: **134** (densidad 134 por km² en el área de juego)
+- Altura de OSM: height=1, building:levels=2, por defecto según tipo=20, corrección manual=0
+- Tipos OSM: {'school': 4, 'yes': 16, 'roof': 1, 'commercial': 1, 'public': 1, 'fachada': 86, 'sport': 1, 'shop': 24}
+- **Inventados** (relleno de manzanas vacías, `invented=true`): **1453**
 
 ## Suelos
 
 - marking: 0.02 ha
 - water: 0.04 ha
 - rubber: 0.00 ha
-- concrete: 0.17 ha
+- ladrillo: 0.00 ha
+- lajas: 0.04 ha
+- concrete: 0.19 ha
 - dirt: 0.00 ha
-- gravel: 0.07 ha
+- gravel: 0.10 ha
 - plaza: 0.00 ha
 - walkway: 0.01 ha
 - pitch: 0.74 ha
 - parking: 0.18 ha
 - forest: 0.00 ha
-- green: 2.95 ha
-- Árboles (OSM + dispersos): 4004
+- green: 3.11 ha
+- Árboles (OSM + dispersos): 3988
 
 ## Evaluación
 
-- ⚠ 3% de edificios OSM con altura real.
-- ✓ Red vial: 548 tramos.
+- ⚠ 2% de edificios OSM con altura real.
+- ✓ Red vial: 1602 tramos.
 
 Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copyright
 
@@ -73,6 +75,9 @@ Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copy
 - place/SPORT VILLA ALLENDE: corrido 11 m para no pisar la calle
 - árboles y postes: 43 corridos y 1 sacados por pisar calles, veredas, senderos o edificios
 - árboles sacados de las veredas de enfrente del predio: 114
+- way/968219889: huella recortada 2.4 m² sobre la vía pública
+- way/1303167054: huella recortada 6.1 m² sobre la vía pública
+- árboles y postes: 4 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
 - fachada/rio_7sentidos_norte: fondo 9.5 -> 7.5 m para no pisar la calle
 - fachada/rio_7sentidos_sur: fondo 38 -> 36 m para no pisar la calle
 - árbol en s=1.1185 t=-1.632: cae sobre la calle o la vereda, no se pone

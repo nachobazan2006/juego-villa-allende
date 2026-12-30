@@ -4,14 +4,84 @@ extends RefCounted
 ## Dos materiales compartidos por todo el juego: opaco y recortado (rejas, hojas de palmera).
 ## Convención Godot: caras frontales en sentido horario; add_tri() corrige el orden según la normal deseada.
 
+## Noche (decisión 66): 'noche' = luces prendidas, casas con luz, vidrieras. luz_mapa = luz del suelo de todo el mapa (tools/osm/luces.py).
+const NIGHT_DATA := """
+uniform vec3 noche = vec3(0.0);
+uniform sampler2D luz_mapa : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 luz_caja = vec4(0.0, 0.0, 1.0, 1.0);  // esquina x, z y 1 / medidas
+vec3 luz_en(vec3 p) {
+	vec4 m = textureLod(luz_mapa, (p.xz - luz_caja.xy) * luz_caja.zw, 0.0);
+	float h = m.a * 25.0;
+	return m.rgb * m.rgb * 2.0 * (1.0 - smoothstep(h * 0.95, h * 1.5 + 0.5, p.y));
+}
+float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+"""
+## Capas 100 en adelante ("luz") brillan solas de noche; las ventanas prendidas salen de lo azulado del vidrio.
+const NIGHT_LIGHT := """
+	if (noche.x > 0.001) {
+		float side = clamp(wpos.w, 0.0, 1.0);
+		EMISSION = ALBEDO * luz_en(wpos.xyz) * noche.x * mix(1.0, 0.7, side) * mix(1.0, 0.55, under);
+		if (lit > 0.5) {
+			EMISSION = ALBEDO * 1.7 * noche.x;
+		} else if (layer == GLASS_W || layer == GLASS_S || layer == GLASS_G) {
+			bool home = layer == GLASS_W;
+			vec2 id = home ? floor(UV) + floor(wpos.xz / 19.0) * 7.0 : floor(wpos.xz / 7.0);
+			float r = azar(id + 3.7);
+			float on = step(r, home ? noche.y : 0.8 * noche.z);
+			float pane = home || layer == GLASS_S ? smoothstep(1.12, 1.35, t.b / max(t.r, 0.02)) : 1.0;
+			vec3 warm = mix(vec3(1.0, 0.62, 0.26), vec3(1.0, 0.86, 0.62), azar(id + 9.1));
+			EMISSION += warm * pane * on * noche.x * (home ? 0.75 : 0.6) * (0.7 + 0.5 * fract(UV.y));
+		}
+	}
+"""
+## Calcomanías de carteles y murales (decisión 67): una lámina con transparencia, tools/textures/carteles.py.
+const SHADER_DECAL := """
+shader_type spatial;
+render_mode diffuse_lambert_wrap, specular_disabled;
+uniform sampler2D hoja : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+varying vec3 wp;
+//NOCHE_DATOS
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec4 t = texture(hoja, UV);
+	if (t.a < 0.5) { discard; }
+	ALBEDO = t.rgb;
+	ROUGHNESS = 1.0;
+	EMISSION = noche.x > 0.001 ? t.rgb * (luz_en(wp) * 0.8 + UV2.x * 0.01) * noche.x : vec3(0.0);
+}
+"""
+const SHADER_CORONA := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec3 noche = vec3(0.0);
+varying float far;
+void vertex() {
+	// Destello siempre de frente, como los del San Andreas: crece un poco con la distancia para que el farol se vea de lejos.
+	vec4 c = VIEW_MATRIX * MODEL_MATRIX * vec4(VERTEX, 1.0);
+	float d = length(c.xyz);
+	far = (1.0 - smoothstep(230.0, 380.0, d)) * smoothstep(0.4, 2.0, d);
+	c.xyz *= max(0.0, 1.0 - 0.35 / max(d, 0.4));      // apenas adelante del artefacto, para que no lo tape
+	c.xy += (UV * 2.0 - 1.0) * UV2.x * 0.01 * (1.0 + d * 0.011);
+	POSITION = PROJECTION_MATRIX * c;
+}
+void fragment() {
+	float r = clamp(1.0 - length(UV * 2.0 - 1.0), 0.0, 1.0);
+	ALBEDO = COLOR.rgb * COLOR.rgb * (pow(r, 3.0) * 0.55 + smoothstep(0.74, 0.92, r) * 0.9) * noche.x * far;
+}
+"""
 const SHADER_OPAQUE := """
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
 varying vec4 wpos;  // xyz mundo, w = cuánto es pared (0 piso, 1 pared)
+varying flat float lit;
+varying float under;
+//NOCHE_DATOS
 void vertex() {
-	layer = UV2.x;
+	lit = step(99.5, UV2.x);
+	layer = UV2.x - lit * 100.0;
+	under = step((MODEL_MATRIX * vec4(NORMAL, 0.0)).y, -0.5);
 	wpos = vec4((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - abs(normalize(mat3(MODEL_MATRIX) * NORMAL).y));
 }
 void fragment() {
@@ -22,6 +92,7 @@ void fragment() {
 	float foot = mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 1.3, wpos.y)), clamp(wpos.w, 0.0, 1.0));
 	ALBEDO = t.rgb * (COLOR.rgb * COLOR.rgb) * foot * clamp(0.62 + broad * 0.466, 0.78, 1.18);
 	ROUGHNESS = 1.0;
+//NOCHE_LUZ
 }
 """
 const SHADER_CUTOUT := """
@@ -29,13 +100,19 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled;
 uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
-void vertex() { layer = UV2.x; }
+varying vec3 lamp;
+//NOCHE_DATOS
+void vertex() {
+	layer = UV2.x;
+	lamp = noche.x > 0.001 ? luz_en((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz) * noche.x * 0.8 : vec3(0.0);
+}
 void fragment() {
 	vec4 t = texture(layers, vec3(UV, layer));
 	if (t.a < 0.4) { discard; }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }  // las hojas usan siempre la normal de la copa
 	ALBEDO = t.rgb * (COLOR.rgb * COLOR.rgb);
 	ROUGHNESS = 1.0;
+	EMISSION = ALBEDO * lamp;
 }
 """
 
@@ -44,6 +121,11 @@ static var _opaque: ShaderMaterial
 static var _cutout: ShaderMaterial
 static var _layers: Dictionary = {}
 static var _array: Texture2DArray
+static var _corona: ShaderMaterial
+static var night := 0.0            ## 0 de día, 1 con las luces prendidas (lo pone DayNight)
+static var _lamps: Array = []      ## [material emisivo, brillo de día, brillo de noche]
+static var _light_map: Texture2D
+static var _light_box := Vector4(0, 0, 1, 1)
 
 
 ## Carga res://textures/layers.png (tira vertical) y layers.json. Llamar una vez en el hilo principal.
@@ -69,16 +151,23 @@ static func init_textures() -> void:
 
 
 static func layer(name: String) -> int:
+	if name == "luz":            # color liso que de noche brilla solo
+		return 100 + layer("plain")
+	if not _layers.has(name) and name in ["piedra", "lajas"]:     # sólo están en la calidad experimental
+		return int(_layers["concrete" if name == "piedra" else "pavers"])
 	return int(_layers.get(name, 0))
 
 
 static func _make(code: String) -> ShaderMaterial:
 	init_textures()
 	var sh := Shader.new()
-	sh.code = code
+	var panes := NIGHT_LIGHT.replace("GLASS_W", "%d.0" % layer("window")).replace("GLASS_S", "%d.0" % layer("shopfront")).replace("GLASS_G", "%d.0" % layer("glass"))
+	sh.code = code.replace("//NOCHE_DATOS", NIGHT_DATA).replace("//NOCHE_LUZ", panes)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("layers", _array)
+	m.set_shader_parameter("luz_mapa", _light_map)
+	m.set_shader_parameter("luz_caja", _light_box)
 	return m
 
 
@@ -92,6 +181,77 @@ static func cutout_material() -> ShaderMaterial:
 	if _cutout == null:
 		_cutout = _make(FineLook.SHADER_CUTOUT if fine else SHADER_CUTOUT)
 	return _cutout
+
+
+## Destellos de las luces: un cuadrado por foco (Builder.add_corona), apagados de día.
+static func corona_material() -> ShaderMaterial:
+	if _corona == null:
+		var sh := Shader.new()
+		sh.code = SHADER_CORONA
+		_corona = ShaderMaterial.new()
+		_corona.shader = sh
+	return _corona
+
+
+static var _decal: ShaderMaterial
+static var _decal_rects: Dictionary = {}
+
+
+static func decal_material() -> ShaderMaterial:
+	if _decal == null:
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://textures/carteles.json"))
+		for n: String in meta["rects"]:
+			var r: Array = meta["rects"][n]
+			_decal_rects[n] = Rect2(r[0], r[1], r[2], r[3])
+		var img := (load("res://textures/carteles.png") as Texture2D).get_image()
+		img.generate_mipmaps()
+		_decal = _make(SHADER_DECAL)
+		_decal.set_shader_parameter("hoja", ImageTexture.create_from_image(img))
+	return _decal
+
+
+## Calcomanía {name, pos, basis, w, h, luz} como un cuadrado de la malla.
+static func add_decal(b: Builder, l: Dictionary) -> void:
+	var r: Rect2 = _decal_rects.get(l["name"], Rect2())
+	if r.size.x <= 0.0:
+		return
+	var bs: Basis = l["basis"]
+	var w := float(l["w"])
+	var h := float(l["h"]) if float(l["h"]) > 0.0 else w * r.size.y / r.size.x
+	var x := bs.x * w * 0.5
+	var y := bs.y * h * 0.5
+	var p: Vector3 = l["pos"]
+	b.add_quad_uv(p - x - y, p + x - y, p + x + y, p - x + y, bs.z, Color.WHITE, int(float(l["luz"]) * 100.0),
+		r.position.x / 2048.0, r.end.x / 2048.0, r.position.y / 1024.0, r.end.y / 1024.0)
+
+
+## Mapa de luz de la zona (luz.dat es un PNG) y la caja que cubre.
+static func set_light_map(path: String, box: Dictionary) -> void:
+	if not FileAccess.file_exists(path) or box.is_empty():
+		return
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		return
+	_light_map = ImageTexture.create_from_image(img)
+	_light_box = Vector4(float(box["x"]), float(box["z"]), 1.0 / float(box["w"]), 1.0 / float(box["h"]))
+	for m: ShaderMaterial in [shared_material(), cutout_material(), decal_material()]:
+		m.set_shader_parameter("luz_mapa", _light_map)
+		m.set_shader_parameter("luz_caja", _light_box)
+
+
+static func set_night(on: float, homes: float, shops: float) -> void:
+	night = on
+	for m: ShaderMaterial in [shared_material(), cutout_material(), corona_material(), decal_material()]:
+		m.set_shader_parameter("noche", Vector3(on, homes, shops))
+	for l: Array in _lamps:
+		(l[0] as StandardMaterial3D).emission_energy_multiplier = lerpf(l[1], l[2], on)
+
+
+## Material emisivo que cambia solo entre día y noche.
+static func lamp_material(col: Color, day: float, dark: float) -> StandardMaterial3D:
+	var m := emissive_material(col, day)
+	_lamps.append([m, day, dark])
+	return m
 
 
 class Builder:
@@ -235,6 +395,16 @@ class Builder:
 			add_quad_uv(p0, p1, p1 + Vector3.UP * h, p0 + Vector3.UP * h, n, col, lay,
 				float(k) / sides * 2.0, float(k + 1) / sides * 2.0, 0.0, h / 2.0)
 			add_tri(base + Vector3.UP * h, p0 + Vector3.UP * h, p1 + Vector3.UP * h, Vector3.UP, tc, lay)
+
+	## Destello: centro, color y tamaño en metros. Va en una malla con Meshes.corona_material().
+	func add_corona(p: Vector3, col: Color, size: float) -> void:
+		var q := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
+		for u: Vector2 in q:
+			verts.append(p)
+			norms.append(Vector3.UP)
+			cols.append(col)
+			uvs.append(u)
+			uv2s.append(Vector2(size * 100.0, 0))
 
 	func is_empty() -> bool:
 		return verts.is_empty()
@@ -388,6 +558,10 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		_crown(tb, tc, Vector3(0, k[3], 0), k[4], Vector3(0, k[5], 0), k[6], k[7], k[8], k[9])
 		out[ty] = tb.to_mesh(tc)
 	out["ramificado"] = _branchy()
+	out["tipa"] = out["ramificado"]
+	out["sauce"] = out["round"]
+	out["eucalipto"] = out["tall"]
+	out["cedro"] = out["tall"]
 	# arbusto, mata de pasto y tacho de basura: relleno (ver CellBuilder._scatter)
 	var sb := Builder.new()
 	var sc := Builder.new()
@@ -422,6 +596,7 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 			n = -n
 		cut.add_quad_uv(top - side, top + side, tip + side, tip - side, n, Color.WHITE, leaf, 0.0, 1.0, 0.0, 1.0)
 	out["palm"] = b.to_mesh(cut)
+	out["pindo"] = out["palm"]
 	if lamps:
 		# Farol: poste y brazo doble con la textura compartida + cabezal emisivo (segunda superficie).
 		b = Builder.new()
@@ -435,7 +610,12 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 			head.add_box(Vector3(sx, 6.72, 0), Vector3(0.5, 0.06, 0.26), Color.WHITE)
 		var lm := b.to_mesh()
 		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head.arrays())
-		lm.surface_set_material(lm.get_surface_count() - 1, emissive_material(Color(1.0, 0.85, 0.6), 3.0))
+		lm.surface_set_material(lm.get_surface_count() - 1, lamp_material(Color(1.0, 0.85, 0.6), 0.15, 3.0))
+		var glow := Builder.new()
+		for sx: float in [-1.25, 1.25]:
+			glow.add_corona(Vector3(sx, 6.66, 0), Color(1.0, 0.72, 0.4), 1.5)
+		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glow.arrays())
+		lm.surface_set_material(lm.get_surface_count() - 1, corona_material())
 		out["lamp"] = lm
 	# Torre de luz de cancha: poste alto gris con un marco de 4 reflectores (simétrico: sirve sin rotar).
 	b = Builder.new()
@@ -455,7 +635,7 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 	var fm := b.to_mesh()
 	if lamps:
 		fm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fh.arrays())
-		fm.surface_set_material(fm.get_surface_count() - 1, emissive_material(Color(0.95, 0.97, 1.0), 2.5))
+		fm.surface_set_material(fm.get_surface_count() - 1, lamp_material(Color(0.95, 0.97, 1.0), 0.15, 2.5))
 	out["flood"] = fm
 	if fine:
 		FineLook.replace_trees(out)

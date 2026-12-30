@@ -1,0 +1,15 @@
+{
+  "_doc": "Luces nocturnas del Poli, en la posición exacta de los artefactos de la maqueta (Minoldo-V4). p = [x, z] en metros del juego; y = altura; radio en m; fuerza 1 = farol; halo = tamaño del destello en m.",
+  "grupos": [
+    {"que": "reflectores dobles de las canchas", "y": 7.85, "radio": 34, "color": "#eef4ff", "fuerza": 0.95, "halo": 2.6,
+     "p": [[-30.3, -54.1], [-14.7, -22.7], [1.9, -70.2], [17.5, -38.8]]},
+    {"que": "torres de la cancha de tierra (estaban relevadas en landmarks.json, no en la maqueta; van en el pasto, entre la cancha y la pista)", "torre": true, "y": 11.0, "radio": 36, "color": "#eef4ff", "fuerza": 0.95, "halo": 3.0,
+     "p": [[-49.1, -100.3], [-35.9, -70.8], [-18.3, -114.1], [-5.1, -84.6]]},
+    {"que": "faroles de los senderos", "y": 4.9, "radio": 23, "color": "#fff0d2", "fuerza": 1.0, "halo": 1.5,
+     "p": [[31.8, 74.7], [43.0, 85.9], [57.8, 97.6], [75.2, 105.6], [75.7, 126.6], [94.4, 130.6], [93.1, 150.3], [26.5, 32.7], [19.8, 19.3], [48.4, 60.9], [24.7, 60.4]]},
+    {"que": "luces de las terrazas de Sáenz Peña", "y": 6.8, "radio": 16, "color": "#ffd79a", "fuerza": 1.0, "halo": 1.6,
+     "p": [[-71.1, -114.4], [-61.3, -92.9], [-49.5, -66.5], [-37.6, -40.3], [-25.1, -12.4]]},
+    {"que": "lamparitas de la calesita", "y": 3.25, "radio": 10, "color": "#ffcf7a", "fuerza": 0.2, "halo": 0.45,
+     "p": [[46.9, 111.8], [48.1, 110.9], [48.8, 109.6], [49.0, 108.2], [48.6, 106.8], [47.7, 105.6], [46.4, 104.9], [45.0, 104.7], [43.6, 105.1], [42.4, 106.0], [41.7, 107.3], [41.5, 108.7], [41.9, 110.1], [42.8, 111.3], [44.1, 112.0], [45.5, 112.2]]}
+  ]
+}

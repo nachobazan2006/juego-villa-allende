@@ -2,9 +2,14 @@ class_name Pedestrians
 extends Node3D
 ## Mantiene una cantidad fija de vecinos alrededor del jugador: aparecen fuera de la vista y se van al quedar lejos.
 
+## Elenco: se recorre en orden, así no salen dos iguales juntos. Marlon tiene cuatro versiones (gorra o rubio, remera blanca o negra).
 const CAST := [
-	["male_10", "Vecino"], ["male_02", "Vecino"], ["male_04", "Vecino"], ["male_14", "Vecino"],
-	["female_01", "Vecina"], ["female_03", "Vecina"], ["female_05", "Vecina"],
+	["vecino_02", "Vecino"], ["vecina_12", "Vecina"], ["marlon_garcia", "Marlon García"],
+	["vecino_06", "Vecino"], ["vecina_03", "Vecina"], ["vecino_09", "Vecino"],
+	["vecino_01", "Vecino"], ["vecina_14", "Vecina"], ["marlon_rubio_negra", "Marlon García"],
+	["vecino_04", "Vecino"], ["vecina_07", "Vecina"], ["vecino_08", "Vecino"],
+	["vecina_13", "Vecina"], ["gigante_15", "El Gigante"], ["marlon_negra", "Marlon García"],
+	["vecina_11", "Vecina"], ["vecino_05", "Vecino"], ["marlon_rubio", "Marlon García"],
 ]
 const BRAVE := 0.35          ## proporción que devuelve los golpes
 const NEAR := 28.0           ## más cerca que esto sólo aparecen al arrancar
@@ -21,6 +26,7 @@ var _cam: Camera3D
 var _cars: Array[Car] = []   ## autos en movimiento de este cuadro
 var _next_t := 0.0
 var _cast_i := 0
+var _alarm_t := 0.0          ## segundos hasta que alguien nuevo se anime a sentarse
 
 
 func setup(walk: WalkNet, focus: Vector3) -> void:
@@ -45,6 +51,7 @@ func update_focus(pos: Vector3, cam: Camera3D, delta: float) -> void:
 	if not enabled:
 		return
 	_next_t -= delta
+	_alarm_t -= delta
 	if _next_t > 0.0:
 		return
 	_next_t = 0.25
@@ -57,7 +64,7 @@ func update_focus(pos: Vector3, cam: Camera3D, delta: float) -> void:
 		return
 	if get_child_count() - seated() < count:
 		_spawn(NEAR)
-	elif seated() < SITTERS and get_child_count() < count + SITTERS:
+	elif _alarm_t <= 0.0 and seated() < SITTERS and get_child_count() < count + SITTERS:
 		_spawn_seated(NEAR)
 
 
@@ -71,8 +78,11 @@ func _spawn(min_d: float) -> void:
 	if net == null or net.points.is_empty():
 		return
 	var f := Vector2(_focus.x, _focus.z)
+	var spots := net.grid.around(f, FAR)
+	if spots.is_empty():
+		return
 	for attempt in 60:
-		var i := randi() % net.points.size()
+		var i := spots[randi() % spots.size()]
 		var q := net.points[i]
 		var d := q.distance_to(f)
 		if d < min_d or d > FAR:
@@ -166,6 +176,7 @@ func step_out(pos: Vector3, from: Vector3, thief: Player) -> Pedestrian:
 
 ## Los que están cerca de una pelea o un atropello se asustan (los que ya pelean, no).
 func alarm(at: Vector3, radius := 13.0) -> void:
+	_alarm_t = 15.0
 	for p: Pedestrian in get_children():
 		if p.mode != Pedestrian.Mode.FIGHT and not p.is_down() and p.global_position.distance_to(at) < radius:
 			p.scare(at, randf_range(6.0, 11.0))

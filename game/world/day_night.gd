@@ -1,0 +1,196 @@
+class_name DayNight
+extends Node
+## Ciclo día/noche al ritmo del San Andreas: un minuto del juego por segundo real (24 minutos el día entero).
+## Mueve sol y luna, colorea cielo, niebla, ambiente y sierras, y prende las luces (decisión 66).
+## Las luces del mapa no son luces de Godot: están pintadas en luz.dat y las suma el sombreador (Meshes.NIGHT_*).
+## Sólo son de verdad el faro del auto del jugador y unas pocas bombitas que siguen al jugador y alumbran gente y autos.
+
+signal minute_changed(text: String)
+
+const START_HOUR := 16.84      ## a esta hora el sol queda igual que en la gráfica aprobada (decisión 53)
+const TILT := 0.9475           ## inclinación del recorrido del sol hacia el norte (radianes)
+const SUNRISE := 6.5
+const SUNSET := 20.0
+const BODY_LAYER := 2          ## capa visual de gente y autos: sólo a ellos los alumbran las bombitas
+const BULBS := 5
+const BULB_REACH := 26.0
+const GRID := 24.0
+
+## Colores por hora. Entre una fila y otra se mezcla. Las filas de 9 a 17.4 son la gráfica aprobada.
+## [hora, cielo alto, medio, horizonte, piso, nube clara, nube oscura, sol, fuerza del sol, ambiente, fuerza, cuánto sale del cielo, niebla, sierras, exposición]
+const KEYS := [
+	[0.0, "#0a1024", "#101a36", "#262b45", "#0d0f14", "#2a3048", "#11162a", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#151a2b", "#3a4668", 0.92],
+	[4.8, "#0a1024", "#121c3a", "#2c2f4a", "#0d0f14", "#2c3250", "#12172c", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#171c2e", "#3d496c", 0.92],
+	[6.3, "#2b3f70", "#8b7c92", "#f0a06a", "#4a4038", "#f0a88c", "#6b5a72", "#ffb27a", 0.35, "#c0aeb8", 0.6, 0.5, "#9a8684", "#8c8494", 0.8],
+	[7.6, "#3264b0", "#86aad6", "#f2d5b0", "#665f4c", "#ffe2c0", "#a8a4b4", "#ffd09a", 1.0, "#dcd2c6", 0.7, 0.65, "#c0bdb8", "#d8d6d8", 0.76],
+	[9.5, "#336bc7", "#80b0e6", "#dbdeda", "#6b6b57", "#fff5e6", "#b3bacc", "#ffeeda", 1.2, "#dbd6cc", 0.72, 0.65, "#c2cfd9", "#ffffff", 0.74],
+	[13.0, "#336bc7", "#80b0e6", "#dbdeda", "#6b6b57", "#fff5e6", "#b3bacc", "#fff4e4", 1.15, "#dbd6cc", 0.72, 0.65, "#c2cfd9", "#ffffff", 0.74],
+	[16.84, "#336bc7", "#80b0e6", "#dbdeda", "#6b6b57", "#fff5e6", "#b3bacc", "#ffe3b8", 1.4, "#dbd6cc", 0.72, 0.65, "#c2cfd9", "#ffffff", 0.74],
+	[17.6, "#3368c0", "#86aedb", "#e6dac4", "#6b6650", "#fff0d8", "#b3b4c4", "#ffdca8", 1.4, "#dbd4c8", 0.72, 0.65, "#c8cbc8", "#fbf6f2", 0.74],
+	[18.8, "#31568f", "#b59f9c", "#ffb566", "#665844", "#ffcf96", "#9c8a96", "#ffb265", 1.25, "#d8c4b4", 0.68, 0.62, "#cfae90", "#d8bdb0", 0.75],
+	[19.7, "#26345f", "#95607a", "#ff7e3c", "#4a3b34", "#ff8e62", "#5e4662", "#ff8a48", 0.8, "#b89ca8", 0.6, 0.5, "#9a6c64", "#9a7884", 0.8],
+	[20.5, "#141c3e", "#45365e", "#a8566a", "#241f24", "#a0607a", "#2f2744", "#9db4ff", 0.0, "#8e86b4", 0.55, 0.35, "#4a3a4e", "#5f5674", 0.87],
+	[21.6, "#0a1024", "#121b38", "#30304c", "#0d0f14", "#2e3350", "#12172c", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#181d30", "#3d486c", 0.92],
+	[24.0, "#0a1024", "#101a36", "#262b45", "#0d0f14", "#2a3048", "#11162a", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#151a2b", "#3a4668", 0.92],
+]
+
+var hour := START_HOUR
+var minute_s := 1.0            ## segundos reales por minuto del juego (0 = detenido)
+var night := 0.0               ## 0 luces apagadas, 1 prendidas
+var env: Environment
+var sun: DirectionalLight3D
+var sky: Material
+var hills: StandardMaterial3D
+var focus := Vector3.ZERO      ## dónde está el jugador
+var _keys: Array = []
+var _shown := -1
+var _sky_t := 0.0
+var _bulbs: Array[OmniLight3D] = []
+var _bulb_t := 0.0
+var _grid: Dictionary = {}     ## Vector2i -> Array de [posición, color]
+
+
+func setup(e: Environment, s: DirectionalLight3D, hills_mat: StandardMaterial3D) -> void:
+	env = e
+	sun = s
+	sky = e.sky.sky_material
+	hills = hills_mat
+	for k: Array in KEYS:
+		var r: Array = []
+		for v: Variant in k:
+			r.append(Color.html(v) if v is String else v)
+		_keys.append(r)
+	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL      # el reflejo del cielo se rehace de a poco, no de golpe
+	for i in BULBS:
+		var b := OmniLight3D.new()
+		b.light_cull_mask = BODY_LAYER
+		b.omni_range = 15.0
+		b.omni_attenuation = 0.5
+		b.light_specular = 0.4
+		b.visible = false
+		add_child(b)
+		_bulbs.append(b)
+	apply(true)
+
+
+## Fuentes de luz de la zona: [x, z, alto, color].
+func set_lights(list: Array) -> void:
+	for v: Array in list:
+		var p := Vector3(float(v[0]), float(v[2]), float(v[1]))
+		var key := Vector2i(floori(p.x / GRID), floori(p.z / GRID))
+		if not _grid.has(key):
+			_grid[key] = []
+		(_grid[key] as Array).append([p, Color.html(str(v[3]))])
+
+
+func _process(delta: float) -> void:
+	if minute_s > 0.0:
+		hour = fposmod(hour + delta / minute_s / 60.0, 24.0)
+		_sky_t -= delta
+		if _sky_t <= 0.0:
+			_sky_t = 0.5
+			apply()
+	_bulb_t -= delta
+	if _bulb_t <= 0.0:
+		_bulb_t = 0.2
+		_place_bulbs()
+
+
+## Adelanta el reloj (tecla T).
+func skip(hours: float) -> void:
+	hour = fposmod(hour + hours, 24.0)
+	apply(true)
+
+
+func clock() -> String:
+	var m := int(hour * 60.0) % 1440
+	return "%02d:%02d" % [m / 60, m % 60]
+
+
+static func ramp(h: float, a: float, b: float) -> float:
+	return clampf((h - a) / (b - a), 0.0, 1.0)
+
+
+func apply(full: bool = false) -> void:
+	var i := 0
+	while i < _keys.size() - 2 and float(_keys[i + 1][0]) <= hour:
+		i += 1
+	var a: Array = _keys[i]
+	var b: Array = _keys[i + 1]
+	var t := (hour - float(a[0])) / (float(b[0]) - float(a[0]))
+	var v: Array = []
+	for k in a.size():
+		v.append((a[k] as Color).lerp(b[k], t) if a[k] is Color else lerpf(a[k], b[k], t))
+	# sol de este a oeste pasando por el norte; de noche el mismo camino lo hace la luna, más alta
+	var day := hour > SUNRISE and hour < SUNSET
+	var ang := PI * (hour - SUNRISE) / (SUNSET - SUNRISE)
+	var to_sun := Vector3(cos(ang), sin(ang) * sin(TILT), -sin(ang) * cos(TILT))
+	var ma := PI * clampf(fposmod(hour - SUNSET, 24.0) / (24.0 - SUNSET + SUNRISE), 0.0, 1.0)
+	var to_moon := Vector3(cos(ma) * 0.75, 0.62 + 0.3 * sin(ma), -0.55).normalized()
+	var dir := to_sun if day else to_moon
+	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT)
+	sun.light_color = v[7]
+	# cerca del horizonte se apaga: ahí cambia el sol por la luna sin que se note
+	var fade := smoothstep(0.0, 0.16, to_sun.y) if day else ramp(fposmod(hour - SUNSET, 24.0), 0.5, 1.6) * (1.0 - ramp(fposmod(hour - SUNSET, 24.0), 9.2, 10.4))
+	sun.light_energy = float(v[8]) * fade
+	sun.visible = sun.light_energy > 0.005
+	env.ambient_light_color = v[9]
+	env.ambient_light_energy = float(v[10])
+	if Meshes.fine:
+		env.ambient_light_sky_contribution = float(v[11])
+		env.tonemap_exposure = float(v[14])
+	env.fog_light_color = v[12]
+	if hills:
+		hills.albedo_color = v[13]
+	night = ramp(hour, 19.6, 20.2) if hour > 12.0 else 1.0 - ramp(hour, 6.2, 6.8)
+	if sky is ShaderMaterial:
+		var sm := sky as ShaderMaterial
+		sm.set_shader_parameter("top", v[1])
+		sm.set_shader_parameter("mid", v[2])
+		sm.set_shader_parameter("horizon", v[3])
+		sm.set_shader_parameter("ground", v[4])
+		sm.set_shader_parameter("cloud_lit", v[5])
+		sm.set_shader_parameter("cloud_dark", v[6])
+		sm.set_shader_parameter("sun_color", v[7])
+		sm.set_shader_parameter("sun_dir", to_sun)
+		sm.set_shader_parameter("moon_dir", to_moon)
+		sm.set_shader_parameter("dark", 1.0 - smoothstep(-0.28, 0.02, to_sun.y) if day or hour > 12.0 else 1.0 - ramp(hour, 5.0, 6.4))
+	elif sky is ProceduralSkyMaterial:
+		var pm := sky as ProceduralSkyMaterial
+		pm.sky_top_color = v[1]
+		pm.sky_horizon_color = v[3]
+		pm.ground_horizon_color = v[3]
+		pm.ground_bottom_color = v[4]
+	# ventanas de casas (de madrugada quedan pocas) y vidrieras
+	var homes := 0.55 * (1.0 - ramp(hour, 0.0, 1.5) * 0.85) if hour < 12.0 else 0.6 * ramp(hour, 19.3, 20.6)
+	var shops := 1.0 - 0.45 * ramp(hour, 0.0, 0.5) if hour < 12.0 else 1.0
+	Meshes.set_night(night, homes, shops)
+	var m := int(hour * 60.0)
+	if m != _shown or full:
+		_shown = m
+		minute_changed.emit(clock())
+
+
+## Lleva las bombitas a las luces más cercanas al jugador. Se apagan con la distancia: el cambio no se ve.
+func _place_bulbs() -> void:
+	if night <= 0.01:
+		for b in _bulbs:
+			b.visible = false
+		return
+	var near: Array = []
+	var c := Vector2i(floori(focus.x / GRID), floori(focus.z / GRID))
+	for j in range(-2, 3):
+		for i in range(-2, 3):
+			for l: Array in _grid.get(c + Vector2i(i, j), []):
+				var d := Vector2(l[0].x - focus.x, l[0].z - focus.z).length()
+				if d < BULB_REACH * 1.6:
+					near.append([d, l])
+	near.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	for i in BULBS:
+		var b := _bulbs[i]
+		b.visible = i < near.size()
+		if b.visible:
+			var l: Array = near[i][1]
+			b.position = (l[0] as Vector3).max(Vector3(-INF, 2.5, -INF))
+			b.light_color = l[1]
+			b.light_energy = 3.2 * night * (1.0 - smoothstep(BULB_REACH * 0.6, BULB_REACH * 1.6, float(near[i][0])))

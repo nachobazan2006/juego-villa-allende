@@ -22,7 +22,8 @@ def test_calles_libres(path):
     paved = unary_union([road, walk, path_])
     for b in d["buildings"]:
         p = Polygon(list(zip(b["ring"][::2], b["ring"][1::2]))).buffer(0)
-        assert p.intersection(paved).area < 0.5, b["id"]
+        # un techo de surtidores sí puede cubrir su carril de servicio, pero no una vereda
+        assert p.intersection(walk if b["kind"] == "roof" else paved).area < 0.5, b["id"]
         if b["kind"] in ("fachada", "roof"):
             continue        # tienen su propia colisión
         for c in b.get("solids") or [b["box"][:4]]:

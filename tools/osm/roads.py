@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from shapely.geometry import LineString
 from shapely.ops import unary_union
+from shapely.prepared import prep
+
+from zone import area_of
 
 # Ancho total de calzada en metros por tipo de highway. Sin entrada = no se dibuja como calle.
 ROAD_WIDTH = {
@@ -82,6 +85,7 @@ def build_graph(features, half: float) -> dict:
     edges: set[tuple[str, str]] = set()
     names: dict[str, set] = {}
     border: set[str] = set()
+    area = prep(area_of(half))
     for f in features:
         if not isinstance(f.geom, LineString) or is_skipped(f.tags):
             continue
@@ -92,7 +96,7 @@ def build_graph(features, half: float) -> dict:
         for a in range(len(coords) - 1):
             pa, pb = coords[a], coords[a + 1]
             ida, idb = str(f.node_ids[a]), str(f.node_ids[a + 1])
-            ia, ib = _inside(pa, half), _inside(pb, half)
+            ia, ib = _inside(pa, area), _inside(pb, area)
             if ia != ib:
                 inside_id, inside_p = (ida, pa) if ia else (idb, pb)
                 border.add(inside_id)
@@ -117,8 +121,9 @@ def build_graph(features, half: float) -> dict:
     return {"nodes": nodes, "edges": sorted(edges), "corners": corners, "border": sorted(border & used)}
 
 
-def _inside(p, half: float) -> bool:
-    return -half <= p[0] <= half and -half <= p[1] <= half
+def _inside(p, area) -> bool:
+    from shapely.geometry import Point
+    return area.covers(Point(p))
 
 
 MARKED = {"primary", "secondary", "tertiary"}

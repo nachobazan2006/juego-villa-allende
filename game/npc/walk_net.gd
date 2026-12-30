@@ -5,6 +5,7 @@ extends RefCounted
 var points := PackedVector2Array()
 var links: Array[PackedInt32Array] = []
 var seats: Array[Seat] = []
+var grid := SpotGrid.new()     ## índices de points por zona
 var _cross: Dictionary = {}   # Vector2i(menor, mayor) -> true
 
 
@@ -13,6 +14,7 @@ static func from_dict(d: Dictionary) -> WalkNet:
 	var p: Array = d.get("p", [])
 	for i in range(0, p.size(), 2):
 		w.points.append(Vector2(float(p[i]), float(p[i + 1])))
+		w.grid.add(w.points[-1], w.points.size() - 1)
 		w.links.append(PackedInt32Array())
 	for key: String in ["e", "cross"]:
 		var e: Array = d.get(key, [])

@@ -12,6 +12,8 @@
   "leaf_clump": 8,
   "grass_tuft": 9,
   "tronco_palmera": 10,
-  "hoja_palmera": 11
+  "hoja_palmera": 11,
+  "piedra": 12,
+  "lajas": 13
  }
 }

@@ -11,6 +11,8 @@ from shapely.geometry import LineString, Point, box
 from shapely.ops import linemerge, unary_union
 from shapely.prepared import prep
 
+from zone import area_of
+
 FROM_CURB = 1.7      # a mitad de vereda: entre los postes del cordón y las casas
 STEP = 7.0
 GRID = 4.0
@@ -23,7 +25,7 @@ def oriented_boxes(boxes) -> list:
 
 def build(road, sidewalk, floor, solid, junctions, half: float) -> dict:
     """solid: todo lo que tapa el paso (edificios, muros, troncos)."""
-    zone = box(-half + 2, -half + 2, half - 2, half - 2)
+    zone = area_of(half).buffer(-2, join_style="mitre")
     line = road.buffer(FROM_CURB).boundary.intersection(sidewalk.buffer(-0.3)).intersection(zone).difference(solid.buffer(0.35))
     merged = linemerge(line) if line.geom_type == "MultiLineString" else line
     pts: list = []

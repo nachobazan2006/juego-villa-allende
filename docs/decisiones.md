@@ -145,3 +145,73 @@ Formato: decisión — motivo — alternativa descartada.
     - La maqueta trae cada copa en pedazos y salían 3 o 4 árboles por tronco, encima de los escalones: en ese tramo va uno por cantero (`quitar_arboles` y `arboles` en `punta_norte.json`). En el resto del predio sigue igual.
     - **Vecinos sentados:** `punta_norte.seats` saca los lugares de los niveles de la maqueta → `seats` en `zone.json` → `Seat`. 8 sentados además de los 16 que caminan; llegan, se paran y se asustan solos. La pose es por código (`Human.sit`), sin animaciones nuevas.
     - Los vecinos lejanos se borran todos juntos (antes de a uno: tardaban en aparecer en la zona nueva).
+55. **Cartel de Shell** — por pedido del usuario se reemplazan los dos discos por una vieira en ambas caras del tótem. Va en la malla de la celda, con el material existente. Excepción puntual al criterio de carteles sin logos.
+56. **Autos de los 2000** — siete modelos y nueve pinturas en estacionados y tránsito. Se suman rural, cupé y todoterreno. La camioneta larga conserva sus lugares. Los modelos comparten geometría entre colores y cambian sólo el material de la chapa por instancia. Se mantienen las abolladuras individuales y la cantidad de autos. Rendimiento sin medir.
+57. **Recorrido Poli–costanera–Goycoechea–rotonda–VAS (versión simple)** — 22 celdas nuevas en franja, fuera del cuadrado de 1 km (`tools/osm/recorrido.py` + `recorrido.json`), con calles y huellas de OSM a distancia real. Agrandar todo el cuadrado sumaba más del doble de celdas.
+    - Las celdas originales se generan igual; el arroyo Saldán también las cruza y ahí sólo reemplaza casas de relleno.
+    - Arroyo: cauce hundido (`relieve` en la celda) con murete y pared invisible de 2,2 m. No se baja: el piso físico sigue plano. Ancho (13 m) y profundidad (1,9 m) estimados.
+    - Estaciones, VAS, Disco y Carrefour: posición y huella de OSM; alturas, colores y carteles provisorios hasta tener fotos.
+    - Peatones y tráfico aparecen buscando sólo cerca del jugador (`SpotGrid`): con el mapa grande el sorteo global casi nunca acertaba.
+58. **Rotondas de Bodereau/Goycoechea y Río de Janeiro, con ACA/YPF y Axion** — `rotondas.json`, un "sector" relevado a mano (`tools/osm/sector.py`) que entra en `recorrido.py`: adentro de su `zona` no se inventa nada.
+    - Canteros, isletas y playas calcados de la vista satelital del usuario sobre las calles de OSM; los carriles siempre ganan y recortan el cantero. Lo demás, mirado en 19 capturas de 2026: alturas y divisiones estimadas.
+    - Monumentos, surtidores, techos y tótems son `piezas` (`game/world/piezas.gd`): primitivas en la malla de la celda, sin materiales nuevos. Suelo nuevo `ladrillo`, árboles nuevos `tipa` y `pindo`.
+    - Afuera a propósito: obras viales (temporales) y cantero angosto de Goycoechea hacia el noroeste. Letras VILLA ALLENDE en el pasto de la isla norte: texto confirmado por el usuario, renglón único supuesto.
+    - Donde un frente calcado llega más cerca de la calle que la vereda automática, se angosta la vereda. El edificio de Baterías está ubicado a ojo: queda fuera de la satelital.
+    - Rendimiento sin medir.
+59. **Radio del auto** (`game/vehicles/car_radio.gd`) — al manejar suenan al azar, sin repetir hasta dar la vuelta, los mp3 de la carpeta indicada en `game/config/radio.json`. R: otra canción; Q: apagar o prender.
+    - Son temas con derechos elegidos por el usuario: ni los mp3 ni `radio.json` van a git (`.gitignore`). Sin ese archivo no hay radio y el juego funciona igual.
+    - Cada mp3 se lee en otro hilo antes de su turno, para no trabar el cuadro.
+
+## 60. VAS y Vidón Bar
+
+Se arman con código en metros (`tools/osm/obras.py`), no con JSON a mano: son edificios donde se entra y necesitan pisos, rampas y paredes sueltas. Usan el mismo formato de sector y los dos materiales de siempre.
+De OSM salen huellas y calles; de 20 capturas, las fachadas. Estimado: alturas (piso del shopping a 3,4 m sobre terreno plano), división interior y lugar del patio de comidas. Vidón no figura en OSM: la esquina (Av. Argentina, Guadalupe y Río de Janeiro) se dedujo de los rótulos de las capturas.
+Los locales del patio de comidas quedan vacíos y sin marca hasta que el usuario elija. El mural de Maradona está hecho con figuras planas, sin foto.
+
+## 61. Hipólito Yrigoyen, costanera, puentes, salón de piedra y Maluf
+
+En `tools/osm/obras_yrigoyen.py`, igual que las obras de la 60. Calles, arroyo y senderos son de OSM; el aspecto sale de 33 capturas del usuario (las de 2013, sólo la forma) y 5 fotos del salón.
+Estimado: largo, alto y reparto de los frentes de Yrigoyen, altura del Maluf, fondos que no se ven. El Maluf sigue la mitad de abajo de la imagen de referencia: blanco, sin grafitis y con las aberturas tapiadas.
+El salón de fiestas es la casa de piedra (confirmado por el usuario). Está en la esquina noroeste de Yrigoyen y Alsina por la brújula de las capturas. Se puede entrar; los invitados usan el sistema de asientos del Poli.
+Al arroyo no se puede bajar: los puentes se cruzan a nivel y el del peatonal Alsina es colgante, con torres, cables y cartel.
+Capas nuevas `piedra` y `lajas` (hechas por código) dentro del arreglo de texturas que ya existía: no hay materiales nuevos. Árboles nuevos: `eucalipto`, `sauce` y `cedro`.
+**PENDIENTE con el ciclo día/noche** (pedido del usuario): luces azules alrededor de la estructura del salón, reflectores cálidos sobre la piedra, esferas del jardín encendidas y guirnaldas entre las palmeras. Las esferas y las guirnaldas ya están puestas, apagadas.
+
+## 62. VAS por dentro: dos niveles, vidrieras y estacionamientos
+
+En `tools/osm/obras_vas.py`; los comercios salen de `vas_comercios.json` (plano y lista del usuario, escala 1:1: x = 1426,9 + X, z = 1257,9 − Y).
+Sólo se entra a la galería, el patio de comidas, los juegos, el hall bajo y las cocheras; los locales, Carrefour y los cines son frente. Los comercios sin ubicar no se dibujan.
+Entre pisos hay 3,4 m. El piso físico del juego es único: el estacionamiento "subterráneo" es el nivel 0, debajo de la planta alta, con entrada por el cubo negro y salida a la calle interna. No hay ascensor.
+El puesto Sweet Sweet Way está corrido unos metros porque la calle interna del juego es más ancha que la del plano.
+Estimado: anchos y fondos de vidrieras, mercadería, hall bajo, juegos y todo el estacionamiento cubierto.
+Los arcos del cartel de McDonald's son un pedido expreso del usuario, como el tótem de Shell (decisión 55).
+
+## 63. Vecinos propios (catálogo del usuario)
+
+Los peatones genéricos se reemplazan por 18 modelos armados con piezas intercambiables de Rocketbox (`tools/characters/vecinos.json`): una sola malla y un atlas de 1536 × 1024 cada uno, mismo esqueleto y animaciones.
+Marlon García no es único: tiene cuatro versiones (con y sin gorra, remera blanca o negra). El Gigante mide 2,00 m. Las seis mujeres salen de las mismas piezas, sin modelos externos.
+Las caras son las disponibles en Rocketbox: se parecen, no son retratos. Marcas y escudos de la ropa van como dibujos genéricos. Los modelos viejos quedan para el jugador y el sparring.
+Medido (Ryzen 5 5600GT, 16 personajes a la vista): 14,1 ms antes y 14,4 ms ahora; +11 MB de video.
+
+## 64. Yrigoyen entre Maipú y Alsina (capturas 20 a 40)
+
+En `tools/osm/obras_costanera.py`: comercios de la vereda oeste, casas con jardín y la orilla del mural. El orden sale de los vecinos que se repiten entre capturas; largos, alturas y posición exacta son estimados. Estado de las 53 capturas: `docs/yrigoyen_53.md`.
+El mural pasa de la versión corta (CLUB BELGRANO) a la completa; los escudos van lisos. La frase final se escribe como se ve en la 22 y la 30: «Pensando en Bos / Siempre».
+La manzana de los galpones termina en punta contra Saavedra: el local rosa tiene sólo 4,6 m de fondo. En esas dos cuadras no hay árboles automáticos de vereda, porque tapaban los frentes.
+
+## 65. Logos y escudos permitidos
+
+Por pedido del usuario se levanta el criterio de carteles sin logos: es un juego personal. Reemplaza lo dicho en las decisiones anteriores (55, 62, 63 y 64). Sigue vigente no usar las fotos como textura. Son marcas ajenas: revisar si algún día se publica.
+
+## 66. Ciclo día/noche
+
+`game/world/day_night.gd`: 1 minuto del juego = 1 segundo real (24 min por día, el ritmo de GTA San Andreas). Arranca 16:50, con el sol exactamente en el aspecto ya aprobado. T adelanta una hora; `-- --hora=22` la deja fija; se ajusta en `game.json`.
+De noche no hay cientos de luces reales: `tools/osm/luces.py` hornea un mapa de luz (`luz.dat`, 1 px = 1 m) que los materiales suman, más halos en cada foco y vidrios que se encienden. Luces reales, sólo seis: el faro del auto del jugador y cinco que siguen al jugador para iluminar personas y autos.
+Luces a mano en `luces.json` (Poli) y con `Obra.luz()` en las obras. Incluye lo pendiente de la decisión 61: azul alrededor del salón, reflectores cálidos, esferas y guirnaldas.
+Vuelven las cuatro torres de la canchita de tierra, con las posiciones relevadas antes (no estaban en la maqueta).
+Intensidades, colores y horarios de encendido: estimados. Medido a 1280 × 720 en Ryzen 5 5600GT: 18,9 ms de promedio de día y 18,7 de noche (18,6 antes del cambio); +37 MB de video. No probado en el 7520U.
+
+## 67. Carteles y murales como calcomanías
+
+Los logos armados con piezas geométricas quedaban mal. Ahora se dibujan aparte (`tools/textures/carteles.py`) mirando la foto ampliada, van en una sola lámina con transparencia y se pegan con `Obra.calco()`. Un material más para todos.
+Prueba con Victoria (frente y medallón), ¡Qué Pollo!, el pirata y el emblema de Belgrano. En las fotos el emblema está gastado: el monograma C A B es lo que se adivina, no un escudo oficial copiado.

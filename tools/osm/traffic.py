@@ -6,7 +6,9 @@ import math
 from shapely.geometry import LineString
 from shapely.ops import substring
 from shapely.strtree import STRtree
+from shapely.prepared import prep
 
+from zone import area_of
 from roads import NOT_IN_GRAPH, ROAD_WIDTH, is_skipped, road_width
 
 STEP = 4.0            # m entre puntos de un carril
@@ -144,17 +146,16 @@ def build(features, parked: list, half: float) -> dict:
     for c in chains:
         for e in (c["ids"][0], c["ids"][-1]):
             width[e] = max(width.get(e, 0.0), c["w"])
-    lim = half - 9.0
+    lim = area_of(half).buffer(-9.0, join_style="mitre")
+    plim = prep(lim)
     lanes = []
     for ci, c in enumerate(chains):
         line = LineString(c["line"])
         ends = [min((width[e] / 2 + 2.0) if degree[e] > 2 else (7.0 if degree[e] == 1 else 0.6), line.length * 0.35) for e in (c["ids"][0], c["ids"][-1])]
         core = substring(line, ends[0], line.length - ends[1])
-        inside = [q for q in core.coords if abs(q[0]) < lim and abs(q[1]) < lim]
-        if core.length < 1.0 or len(inside) != len(core.coords):
+        if core.length < 1.0 or not plim.contains(core):
             # tramo que sale del mapa: se corta antes del borde
-            from shapely.geometry import box
-            cut = core.intersection(box(-lim, -lim, lim, lim))
+            cut = core.intersection(lim)
             if cut.geom_type != "LineString" or cut.length < 12.0:
                 continue
             core = cut

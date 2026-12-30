@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CarDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/car_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cupé"
+max_speed = 31.0
+acceleration = 11.5
+brake = 23.0
+steer_rate = 2.25
+grip = 5.8
+toughness = 95.0
+size = Vector3(1.79, 1.31, 4.2)
+body_color = Color(0.89, 0.43, 0.09, 1)
+cowl = -0.21
+roof_front = -0.025
+roof_rear = 0.115
+rear_base = 0.385
+nose_h = 0.64
+hood_h = 0.82
+belt_h = 0.89
+deck_h = 0.93
+axle_front = -0.32
+axle_rear = 0.3
+wheel_r = 0.3
+windows = 1
+dark_bumpers = false
+headlights = 1
+spokes = 5
+spoiler = true

@@ -23,4 +23,6 @@ belt_h = 1.0
 deck_h = 1.0
 axle_front = -0.32
 axle_rear = 0.31
-windows = 3
+windows = 1
+cargo = true
+spokes = 10

@@ -31,7 +31,8 @@ No se usan tiles, APIs pagas ni datos de Google.
 - Ubicación contrastada con huellas de Overture Maps (tema buildings, ODbL; © OpenStreetMap contributors, Overture Maps Foundation). No se copiaron polígonos: se usaron para situar los frentes de `rio_janeiro.json`.
 
 ## Alrededores del Polideportivo (`alrededores.json`)
-- 43 capturas de Street View enviadas por el usuario: sólo referencia visual, no se guardan ni se usan como textura. Textos lisos, sin logos.
+- 43 capturas de Street View enviadas por el usuario: sólo referencia visual, no se guardan ni se usan como textura. Textos lisos.
+- Tótem de Shell: representación estilizada del emblema de Shell, marca de su titular. Geometría trazada por código en `Facades._shell`, sin imágenes externas.
 - Ubicaciones: OpenStreetMap (ODbL) y contraste con huellas de Overture Maps, sin copiar polígonos.
 
 ## Maqueta del Polideportivo (v12)
@@ -41,6 +42,7 @@ No se usan tiles, APIs pagas ni datos de Google.
 
 `game/characters/*` deriva de Male_Adult_02, 04, 09, 10 y 14, Female_Adult_01, 03 y 05, y las animaciones idle_neutral_01, walk_neutral y run_neutral (m_ y f_) de
 https://github.com/microsoft/Microsoft-Rocketbox (texturas reducidas a 256 px, animaciones remuestreadas).
+Los vecinos `marlon_*`, `vecino_*`, `vecina_*` y `gigante_15` combinan piezas de Male_Adult y Female_Adult de la misma biblioteca, con ropa pintada por `tools/characters/atlas_vecinos.py`.
 El juego distribuido tiene que incluir este aviso:
 
 ```
@@ -73,3 +75,10 @@ SOFTWARE.
 
 ## Calidad experimental
 - `game/textures/layers_fino.png`: texturas pintadas por código en `tools/textures/make_textures_fino.py`; producción propia, sin fotos.
+
+## Recorrido hasta el VAS (`data/raw/recorrido`)
+- OpenStreetMap (ODbL), descarga del 30/12/2026. Carteles con nombres en texto simple, sin logos.
+- Texturas nuevas (`piedra`, `lajas`): pintadas por código en `tools/textures/make_textures_fino.py`; producción propia.
+
+## Carteles y murales (`game/textures/carteles.png`)
+- Dibujos propios hechos por código (`tools/textures/carteles.py`) mirando fotos, sin usar sus píxeles. Letras rasterizadas con tipografías instaladas en Windows. Las marcas, los logos y el mural originales son de sus dueños: uso personal, revisar antes de publicar.

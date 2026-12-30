@@ -17,6 +17,9 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 	if ty in ["strip", "loop_rail", "post", "rock", "tall_grass"]:
 		BorderProps.add(bld, cut, boxes, p, center, m)
 		return
+	if ty == "piezas":
+		Piezas.add(bld, boxes, labels, p, center, m)
+		return
 	var pa: Array = p["pos"]
 	var pos2 := Vector2(float(pa[0]), float(pa[1])) * m
 	var y := Terrain.height_at(pos2.x + center.x, pos2.y + center.y)
@@ -26,6 +29,19 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 	var o := Vector3(pos2.x, y, pos2.y)
 	var white := Color(0.95, 0.95, 0.95)
 	match ty:
+		"totem":      # cartel alto con texto simple, sin logos
+			var th := float(p.get("h", 8.0))
+			var tw := float(p.get("w", 3.0))
+			var tc := Color.html(str(p["c"]))
+			bld.add_box(o + Vector3(0, th * 0.35, 0), Vector3(0.5, th * 0.7, 0.35), Color(0.78, 0.78, 0.78), bs, L["metal"], 1.0)
+			bld.add_box(o + Vector3(0, th - 1.3, 0), Vector3(tw, 2.6, 0.45), tc, bs, L["plain"])
+			boxes.append([o + Vector3(0, th * 0.35, 0), Vector3(0.5, th * 0.7, 0.5), 0.0])
+			for sgn: float in [1.0, -1.0]:
+				var lines: PackedStringArray = str(p["t"]).split("|")
+				for k in lines.size():
+					labels.append({"pos": o + Vector3(0, th - 1.3 + (lines.size() - 1) * 0.4 - k * 0.8, 0) + Vector3(fwd.x, 0, fwd.y).normalized() * 0.24 * sgn,
+						"basis": CellBuilder.basis_to(fwd * sgn), "text": lines[k], "size": 64,
+						"px": minf(0.011, tw * 0.9 / (lines[k].length() * 42.0)), "color": Color.html(str(p.get("ct", "#ffffff")))})
 		"goal":
 			var small := bool(p.get("small", false))
 			var w := 3.0 if small else 7.3

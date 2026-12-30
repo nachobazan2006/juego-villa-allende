@@ -1,6 +1,6 @@
 # Villa Allende 3D — guía para el agente
 
-Juego 3D en tercera persona, "onda GTA" con estética PS2, sobre 1 × 1 km de Villa Allende (Córdoba) alrededor del Polideportivo Atilio Minoldo.
+Juego 3D en tercera persona, "onda GTA" con estética PS2, sobre 1 × 1 km de Villa Allende (Córdoba) alrededor del Polideportivo Atilio Minoldo, más una franja hasta el VAS (`recorrido.json`, versión simple a detallar con fotos; ya detalladas las dos rotondas y sus estaciones: `rotondas.json`; el VAS y Vidón Bar, donde se puede entrar: `tools/osm/obras.py`, con el interior del VAS en `tools/osm/obras_vas.py` y sus locales en `vas_comercios.json`; e Hipólito Yrigoyen, costanera, puente Alsina, salón de piedra y Maluf: `tools/osm/obras_yrigoyen.py`; comercios, casas y mural entre Maipú y Alsina: `tools/osm/obras_costanera.py`).
 Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y corto.
 
 ## Estado (29/12/2026)
@@ -12,16 +12,17 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 
 ### Funciona
 - **A pie:** caminar, correr, saltar, combo de tres piñas, vida con recuperación, K.O. y reaparición, sparring en el Poli.
-- **Autos:** cuatro modelos, estacionados y manejables (E sube/baja), choques con abolladura y motor fundido, atropellos.
-- **Peatones:** 16 vecinos por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
+- **Autos:** siete modelos y nueve colores en estacionados y tráfico, manejables (E sube/baja), choques con abolladura y motor fundido, atropellos.
+- **Peatones:** 16 vecinos (18 modelos propios, decisión 63) por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
 - **Tráfico:** 14 autos (9 en calidad baja); frenan, ceden, rodean abandonados y se pueden robar. Sin semáforos ni bocinas.
 - **Misiones** A→B, HUD (F3 muestra métricas y posición) y borde del mapa cerrado.
+- **Día y noche:** 24 min por día, luces en calles, Poli, locales y autos (decisión 66). T = +1 hora; `-- --hora=22` la fija.
 - **Fachadas relevadas:** Sáenz Peña, Lo de Pablo, Río de Janeiro (lado este), Santander, Chuii, Shell, plazoleta y Mercadito.
 
 ### Pendiente
 1. Punta norte del Poli: hecha hasta X 80 m sobre Sáenz Peña (decisión 52). El resto de la cuadra espera fotos.
 2. Medir el rendimiento de la versión actual (sólo si el usuario lo pide).
-3. Consultas abiertas sobre lo que no está en la maqueta (torres de luz, tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
+3. Consultas abiertas sobre lo que no está en la maqueta (tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
 
 ## Reglas
 
@@ -30,17 +31,17 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - PC objetivo: Ryzen 5 7520U, gráficos integrados, 7,2 GB de RAM. Nunca editor y juego exportado a la vez durante una medición; cerrar lo que se abra.
 - `data/raw/` no se toca. `data/corrections/` es manual: ningún script del repo escribe ahí. `game/generated/` es salida de `build.py`: no editar a mano.
 - Dos materiales compartidos (`Meshes.shared_material()` opaco y `Meshes.cutout_material()` recortado); color de vértice = tinte.
-  No agregar materiales sin motivo (excepciones documentadas: autos (`CarBody`), personajes, sierras sin niebla y letras del cartel).
+  No agregar materiales sin motivo (excepciones documentadas: autos (`CarBody`), personajes, sierras sin niebla y letras del cartel, halos de luz y calcomanías).
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
-- Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Carteles con texto simple, sin logos. No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 54).
+- Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 67).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
 ## Arquitectura
 
-**Mapa:** OSM (`data/raw`) + correcciones (`data/corrections/<zona>`) → `tools/osm/build.py` → `game/generated/<zona>/` (`zone.json` + 16 celdas de 250 m) → `CellStreamer` carga por distancia → `CellBuilder` arma mallas agrupadas y colisión.
+**Mapa:** OSM (`data/raw`) + correcciones (`data/corrections/<zona>`) → `tools/osm/build.py` → `game/generated/<zona>/` (`zone.json` + 16 celdas de 250 m + 22 de la franja, `tools/osm/recorrido.py`) → `CellStreamer` carga por distancia → `CellBuilder` arma mallas agrupadas y colisión.
 
 - `build.py` llama, en orden, a calles, comercios, maqueta, edificios, árboles, limpieza, peatones y, al final, `rio_janeiro.json` y `alrededores.json` (`comercios.insertar`) para no mover el resto. Los tramos nuevos convienen ahí.
 - **Interior del Poli = maqueta GLB del usuario.** Los hitos de `landmarks.json` que caen dentro del predio se descartan.
@@ -61,13 +62,16 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 |---|---|
 | Configuración | `game/config/game.json` (zona, radios, `traffic_cars`), `game/config/visual.json` (capas y calidad; o `-- --calidad=baja`); predeterminada: `experimental` (`game/world/fine_look.gd`), la gráfica anterior es `media` |
 | Jugador y cámara | `game/player/` (`player.gd`, `human.gd`, `camera_rig.gd`) |
+| Día/noche | `game/world/day_night.gd`; luces: `tools/osm/luces.py`, `luces.json`, `Obra.luz()` |
+| Logos y murales | `tools/textures/carteles.py` (genera `carteles.png`) + `Obra.calco()` (decisión 67) |
 | Pelea | `game/combat/` (golpes en `defs/`) |
 | Autos y tráfico | `game/vehicles/` (`car.gd`, `car_body.gd`, `parked_cars.gd`, `traffic*.gd`; modelos en `defs/`) |
+| Radio del auto | `game/vehicles/car_radio.gd`; carpeta de mp3 en `game/config/radio.json` (sólo de esta PC, fuera de git) |
 | Peatones | `game/npc/` |
 | Dibujo del mapa | `game/world/`: `cell_builder.gd`, `props.gd`, `facades.gd`, `meshes.gd`, `maqueta_mesh.gd` |
 | Estilos de edificio, misiones | `game/buildings/styles/*.tres`, `game/missions/defs/*.tres` |
 | Texturas (arreglo 256×256) | `game/textures/layers.png` y `layers.json`; regenerar con `python tools/textures/make_textures.py` |
-| Personajes (Rocketbox, MIT) | `game/characters/`; regenerar con `tools/characters/build_characters.gd`; usar con `Human.model` |
+| Personajes (Rocketbox, MIT) | `game/characters/`; regenerar con `tools/characters/build_characters.gd`; usar con `Human.model`. Vecinos propios: `tools/characters/vecinos.json` → `atlas_vecinos.py` → `build_vecinos.gd` |
 | Fachadas relevadas | `data/corrections/polideportivo/`: `comercios.json`, `rio_janeiro.json`, `alrededores.json` (`tools/osm/comercios.py`) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |

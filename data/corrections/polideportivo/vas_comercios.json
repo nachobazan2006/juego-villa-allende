@@ -1,0 +1,149 @@
+{
+ "nota": "Datos del usuario (30/12/2026). Metros; x = este, y = norte. cartel: true enciende el nombre en la vidriera (despues, build.py). Los de sin_posicion y los de x null no se dibujan.",
+ "origen_juego": [
+  1426.9,
+  1257.9
+ ],
+ "galeria": {
+  "nivel": 1,
+  "eje": [
+   [
+    43,
+    112
+   ],
+   [
+    43,
+    103
+   ],
+   [
+    60,
+    72
+   ],
+   [
+    110,
+    66.5
+   ],
+   [
+    206,
+    59
+   ]
+  ],
+  "ancho_estimado": 10,
+  "regla": "las islas van sobre el eje y dejan paso a ambos lados"
+ },
+ "zonas": [
+  {
+   "nombre": "Patio de comidas",
+   "cartel": false
+  },
+  {
+   "nombre": "Cosmic Park (ex Neverland), juegos",
+   "cartel": false
+  },
+  {
+   "nombre": "Showcase cines",
+   "cartel": true
+  },
+  {
+   "nombre": "Ventanal",
+   "cartel": false
+  },
+  {
+   "nombre": "Carrefour",
+   "cartel": false
+  }
+ ],
+ "sin_posicion": {
+  "islas_planta_alta": {
+   "5": "Custore",
+   "6": "Chucherías",
+   "7": "Android Store",
+   "9 y 14": "Carat",
+   "11": "The Roots",
+   "S13": "Iphone Shop",
+   "14": "Nómada / Vector",
+   "18": "Vz",
+   "24": "Encantos Peluches",
+   "109 bis": "Party Fiesta"
+  },
+  "locales_planta_alta_sin_numero": [
+   "Blanco de la Cruz",
+   "Floppy Rivero",
+   "La Boutique",
+   "Las Dichiara"
+  ],
+  "planta_baja": {
+   "102-104": "Neo Zoo",
+   "105": "Almacén de Sabores",
+   "106": "El Vergel",
+   "122-126": "Museo Barrilete",
+   "125": "Nuova",
+   "131": "HP Farma",
+   "134-136": "Lavadero Aquavi",
+   "139": "LAEM",
+   "302-304": "Highland School"
+  },
+  "estacionamiento_cubierto": {
+   "301": "Nails & Co"
+  }
+ },
+ "comercios": [
+  {"nombre": "Rossetti Deportes (All Sports)", "local": "293-200", "x": 46, "y": 118, "nivel": 1, "zona": "galería", "rubro": "deportes", "ubicacion_segun": "mapa+usuario", "cartel": false},
+  {"nombre": "Bowen", "local": "201", "x": 41.6, "y": 97.7, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Cher", "local": "202", "x": 43.5, "y": 91, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Mishka", "local": "204", "x": 46.1, "y": 84.3, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "ABC Peluquerías", "local": "205-206", "x": 48.6, "y": 79.1, "nivel": 1, "zona": "galería", "rubro": "peluquería", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Prüne", "local": "208", "x": 51.5, "y": 71.5, "nivel": 1, "zona": "galería", "rubro": "carteras", "ubicacion_segun": "usuario+orden", "cartel": false},
+  {"nombre": "Lacoste", "local": "209-210", "x": 74.2, "y": 62.9, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "mapa+usuario", "cartel": false},
+  {"nombre": "Rapsodia", "local": "211-212", "x": 80, "y": 62, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Akiabara", "local": "213-214", "x": 85.5, "y": 62, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "El Emporio Libros", "local": "215-216", "x": 91, "y": 61.5, "nivel": 1, "zona": "galería", "rubro": "librería", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Wanama / Wanama Kids", "local": "217-218", "x": 104, "y": 60, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Lo que ellas quieren", "local": "219", "x": 116.4, "y": 58.4, "nivel": 1, "zona": "galería", "rubro": "lencería", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "47 Street", "local": "220-221", "x": 127, "y": 57.5, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Kosiuko", "local": "221-222", "x": 134, "y": 57, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Mimo & Co.", "local": "223-224", "x": 141, "y": 56.5, "nivel": 1, "zona": "galería", "rubro": "ropa infantil", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Portsaid", "local": "225", "x": 148, "y": 56, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Tinta Amarilla", "local": "227", "x": 155, "y": 55.5, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Barbería Popular", "local": "228", "x": 162, "y": 55, "nivel": 1, "zona": "galería", "rubro": "barbería", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "FEM", "local": "229", "x": 177, "y": 54, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Crayon", "local": "230-231", "x": 184, "y": 53.5, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Captain Fin", "local": "232", "x": 191, "y": 53, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Rocka Bruja", "local": "234-237", "x": 201, "y": 52.5, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Cachavacha", "local": "238-239", "x": 214, "y": 55, "nivel": 1, "zona": "galería", "rubro": "juguetería", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Vaquería", "local": "242", "x": 206, "y": 69, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Level Six", "local": "243-244", "x": 197, "y": 70, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Herencia Custom Garage", "local": "247-248", "x": 187, "y": 71, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Óptica Ravinale", "local": "248-249", "x": 177, "y": 72, "nivel": 1, "zona": "galería", "rubro": "óptica", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Oh Calcuta!", "local": "250-251", "x": 166, "y": 73, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Grimoldi", "local": "252-253", "x": 154, "y": 74, "nivel": 1, "zona": "galería", "rubro": "zapatería", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Cheeky", "local": "255", "x": 141, "y": 76, "nivel": 1, "zona": "galería", "rubro": "ropa infantil", "ubicacion_segun": "mapa (ajustado)", "cartel": false},
+  {"nombre": "Romea", "local": "274", "x": 121.5, "y": 77.5, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Amazona Cueros", "local": "278-279", "x": 115.7, "y": 77.6, "nivel": 1, "zona": "galería", "rubro": "marroquinería", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Silenzio", "local": "280-281", "x": 106.8, "y": 78.4, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Marea", "local": "282", "x": 98, "y": 79, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Penguin", "local": "283-285", "x": 87.2, "y": 79.7, "nivel": 1, "zona": "galería", "rubro": "ropa", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Naum", "local": "284", "x": 81.5, "y": 80, "nivel": 1, "zona": "galería", "rubro": "local", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Van Gansen", "local": "286", "x": 75.5, "y": 80, "nivel": 1, "zona": "galería", "rubro": "joyería", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Río Shop", "local": "281-290-291", "x": 67.4, "y": 100, "nivel": 1, "zona": "galería", "rubro": "decoración", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Restaurante mexicano (nombre a confirmar)", "local": "?", "x": 138, "y": 99, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "usuario", "cartel": false},
+  {"nombre": "Mundo Mila / Pizza Napoli", "local": "257", "x": 142, "y": 99, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Lomitos 348", "local": "259", "x": 146.2, "y": 99, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "BeFruit", "local": "260", "x": 150, "y": 99, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "Muy Rico", "local": "269", "x": 154, "y": 99, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "McDonald's", "local": "270-272", "x": 163, "y": 99, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "mapa+usuario", "cartel": false},
+  {"nombre": "La Barberita", "local": "256-268", "x": null, "y": null, "nivel": 1, "zona": "patio de comidas", "rubro": "comida", "ubicacion_segun": "sin ubicar (local 256-268)", "cartel": false},
+  {"nombre": "PastéLurie (cafetería, 2 bandas de paso)", "local": "isla 21", "x": 54.5, "y": 82.5, "nivel": 1, "zona": "isla central", "rubro": "café", "ubicacion_segun": "usuario+mapa", "cartel": false},
+  {"nombre": "El Balcón (perfumería, 2 bandas de paso)", "local": "isla", "x": 79, "y": 70.3, "nivel": 1, "zona": "isla central", "rubro": "perfumería", "ubicacion_segun": "usuario+foto", "cartel": false},
+  {"nombre": "Sweet Sweet Way (golosinas)", "local": "isla 10", "x": 128.5, "y": 74, "nivel": 1, "zona": "isla central", "rubro": "golosinas", "ubicacion_segun": "usuario", "cartel": false},
+  {"nombre": "Ferrevas Full", "local": "107", "x": 130.9, "y": 57.4, "nivel": 0, "zona": "planta baja", "rubro": "pinturería", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Mundo Natural", "local": "109", "x": 131, "y": 62, "nivel": 0, "zona": "planta baja", "rubro": "dietética", "ubicacion_segun": "orden", "cartel": false},
+  {"nombre": "De Buen Chipá", "local": "112", "x": 130.9, "y": 66, "nivel": 0, "zona": "planta baja", "rubro": "comida", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Rapipago", "local": "113", "x": 130.9, "y": 73, "nivel": 0, "zona": "planta baja", "rubro": "pagos", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Seguros El Norte", "local": "114", "x": 130.4, "y": 79.7, "nivel": 0, "zona": "planta baja", "rubro": "seguros", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Somos Instantes", "local": "119-121", "x": 89.4, "y": 88.4, "nivel": 0, "zona": "planta baja", "rubro": "café", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Evo Training Club", "local": "123-124", "x": 54.9, "y": 99, "nivel": 0, "zona": "planta baja", "rubro": "gimnasio", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Hospital Privado", "local": "129-130", "x": 67.8, "y": 138.6, "nivel": 0, "zona": "planta baja", "rubro": "salud", "ubicacion_segun": "mapa", "cartel": false},
+  {"nombre": "Cafri's Lubricentro", "local": "137-138", "x": 255.6, "y": 131.2, "nivel": 0, "zona": "planta baja", "rubro": "automotor", "ubicacion_segun": "mapa", "cartel": false}
+ ]
+}

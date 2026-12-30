@@ -238,13 +238,17 @@ func _spawn(min_d: float) -> void:
 	if net == null or net.points.is_empty():
 		return
 	var f := Vector2(_focus.x, _focus.z)
-	for attempt in 250:
-		var l := randi() % net.points.size()
+	var spots := net.grid.around(f, FAR)
+	if spots.is_empty():
+		return
+	for attempt in 60:
+		var spot := spots[randi() % spots.size()]
+		var l := spot / TrafficNet.LANE
 		var p := net.points[l]
 		# más movimiento en las avenidas que en las calles de barrio
 		if p.size() < 5 or (net.speed[l] < 9.0 and randf() < 0.7):
 			continue
-		var i := randi_range(1, p.size() - 3)
+		var i := spot % TrafficNet.LANE
 		var d := p[i].distance_to(f)
 		if d < min_d or d > FAR or net.narrow[l][i] == 1 or net.narrow[l][i + 1] == 1:
 			continue
@@ -266,8 +270,8 @@ func spawn_at(lane: int, i: int) -> Car:
 	var p := net.points[lane]
 	var dir := (p[i + 1] - p[i]).normalized()
 	var c := Car.new()
-	c.def = ParkedCars.DEFS[randi() % ParkedCars.DEFS.size()]
-	c.paint = ParkedCars.PAINTS.values()[randi() % ParkedCars.PAINTS.size()]
+	c.def = ParkedCars.DEFS[ParkedCars.FLEET.pick_random()]
+	c.paint = ParkedCars.PAINTS.values().pick_random()
 	c.position = Vector3(p[i].x, Terrain.height_at(p[i].x, p[i].y) + 0.03, p[i].y)
 	c.rotation.y = atan2(-dir.x, -dir.y)
 	var who := TrafficDriver.new()

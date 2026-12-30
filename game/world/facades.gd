@@ -321,6 +321,12 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 			var up := Vector3.UP * (0.7 if hip else 0.0)
 			bld.add_tri(g, a, r0, (ax + up).normalized(), gc, gl)
 			bld.add_tri(b, c, r1, (up - ax).normalized(), gc, gl)
+		"vieira":
+			var faces: Array = e["d"]
+			for i in 2:
+				var normal := -n3 if i == 0 else n3
+				var center := P.p(u0, -float(faces[i]), base + float(e["y"]))
+				_shell(bld, center + normal * 0.02, normal, float(e["r"]), col, _c(e["c2"]), lay)
 		"disco":         # círculo plano mirando a la calle
 			var r := float(e["r"])
 			var c := P.p(u0, -float(e.get("d", 0.05)), base + float(e["y"]))
@@ -359,6 +365,43 @@ static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labe
 				"pos": P.p(u0, -0.06 - float(e.get("d", 0.0)), base + float(e["y"])),
 				"basis": (CellBuilder.basis_to(-P.u) if bool(e.get("lado", false)) else bs) * Basis(Vector3.BACK, deg_to_rad(float(e.get("giro", 0.0)))),
 				"px": float(e["ancho"]) / (0.56 * fs * t.length())})
+
+
+## Dos siluetas sobre la malla de la celda. Las seis hendiduras se afinan hacia el pie.
+static func _shell(bld: Meshes.Builder, center: Vector3, normal: Vector3, r: float, red: Color, gold: Color, lay: int) -> void:
+	var rim := PackedVector2Array([Vector2(0, -0.92), Vector2(0.105, -0.86), Vector2(0.60, -0.86),
+		Vector2(0.76, -0.43), Vector2(0.99, -0.22)])
+	var fan := PackedVector2Array([Vector2(0, -0.76), Vector2(0.09, -0.71), Vector2(0.49, -0.71),
+		Vector2(0.64, -0.35), Vector2(0.85, -0.15)])
+	for i in 14:
+		var angle := deg_to_rad(90.0 - i * 6.5)
+		var dir := Vector2(sin(angle), cos(angle))
+		rim.append(dir + Vector2(0, -0.05))
+		if i in [4, 8, 12]:
+			var arc := dir * 0.85 + Vector2(0, -0.05)
+			var tangent := Vector2(dir.y, -dir.x) * 0.055
+			fan.append(arc + tangent)
+			fan.append(Vector2(0.055 + (12 - i) * 0.026, -0.60))
+			fan.append(arc - tangent)
+		else:
+			fan.append(dir * 0.85 + Vector2(0, -0.05))
+	rim.append(Vector2(0, 0.95))
+	fan.append(Vector2(0, 0.80))
+	_mirrored_panel(bld, rim, center, normal, r, red, lay)
+	_mirrored_panel(bld, fan, center + normal * 0.015, normal, r, gold, lay)
+
+
+static func _mirrored_panel(bld: Meshes.Builder, outline: PackedVector2Array, origin: Vector3, normal: Vector3,
+		r: float, col: Color, lay: int) -> void:
+	for j in range(outline.size() - 2, 0, -1):
+		outline.append(Vector2(-outline[j].x, outline[j].y))
+	var idx := Geometry2D.triangulate_polygon(outline)
+	var axis := Vector3.UP.cross(normal)
+	var points := PackedVector3Array()
+	for p in outline:
+		points.append(origin + (axis * p.x + Vector3.UP * p.y) * r)
+	for j in range(0, idx.size(), 3):
+		bld.add_tri(points[idx[j]], points[idx[j + 1]], points[idx[j + 2]], normal, col, lay)
 
 
 static func _wall_layer(mat: String, L: Dictionary) -> int:

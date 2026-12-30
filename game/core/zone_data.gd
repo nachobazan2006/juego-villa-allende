@@ -8,11 +8,15 @@ var dir: String = ""
 var size_m: float = 0.0
 var cell_m: float = 0.0
 var cells_per_side: int = 0
+var cells: Dictionary = {}  # Vector2i -> true (la zona puede tener una franja fuera del cuadrado)
+var extended := false  ## tiene celdas fuera del cuadrado de cells_per_side
 var spawn: Vector2 = Vector2.ZERO
 var graph_nodes: Dictionary = {}  # String -> Vector2
 var graph_edges: Array = []  # [[String, String], ...]
 var border_nodes: Dictionary = {}  # String -> true
 var source: Dictionary = {}
+var light_box: Dictionary = {}  ## caja que cubre luz.dat {x, z, w, h}
+var lights: Array = []  ## fuentes de luz de noche [x, z, alto, color]
 var walk: WalkNet
 var traffic: TrafficNet
 
@@ -30,6 +34,11 @@ static func load_zone(zone_id: String) -> ZoneData:
 	z.size_m = float(d["size_m"])
 	z.cell_m = float(d["cell_m"])
 	z.cells_per_side = int(d["cells_per_side"])
+	for c: Dictionary in d["cells"]:
+		var ij: Array = c["cell"]
+		var key := Vector2i(int(ij[0]), int(ij[1]))
+		z.cells[key] = true
+		z.extended = z.extended or maxi(key.x, key.y) >= z.cells_per_side
 	var sp: Array = d["spawn"]
 	z.spawn = Vector2(float(sp[0]), float(sp[1]))
 	var g: Dictionary = d["graph"]
@@ -41,6 +50,8 @@ static func load_zone(zone_id: String) -> ZoneData:
 	for b: Variant in g.get("border", []):
 		z.border_nodes[str(b)] = true
 	z.source = d["source"]
+	z.light_box = d.get("luz", {})
+	z.lights = d.get("luces", [])
 	z.walk = WalkNet.from_dict(d.get("walk", {}))
 	z.walk.seats = Seat.list_from(d.get("seats", {}))
 	z.traffic = TrafficNet.from_dict(d.get("traffic", {}))

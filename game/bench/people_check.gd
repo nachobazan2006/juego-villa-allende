@@ -115,7 +115,7 @@ func _run() -> void:
 	var hollow := 0
 	for c: Array in Pedestrians.CAST:
 		var sk := (load("res://characters/%s.scn" % c[0]) as PackedScene).instantiate()
-		if (sk.get_child(0) as MeshInstance3D).mesh.get_surface_count() < 2:
+		if (sk.get_child(0) as MeshInstance3D).mesh.get_faces().size() < 9000:   # 3000 triángulos: cuerpo entero, no sólo el pelo
 			hollow += 1
 		sk.free()
 	_check(hollow == 0, "todos los personajes tienen cuerpo")

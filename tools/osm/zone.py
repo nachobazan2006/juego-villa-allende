@@ -25,6 +25,12 @@ def bbox_deg(zone: dict, half_m: float) -> tuple[float, float, float, float]:
     return lat0 - dlat, lon0 - dlon, lat0 + dlat, lon0 + dlon
 
 
+def area_of(half):
+    """Zona de juego como polígono: un número es el medio lado del cuadrado centrado en 0,0."""
+    from shapely.geometry import box
+    return box(-half, -half, half, half) if isinstance(half, (int, float)) else half
+
+
 class Projector:
     def __init__(self, lat0: float, lon0: float):
         self.lat0 = lat0

@@ -34,6 +34,8 @@ var _wheel_meshes: Array[MeshInstance3D] = []  ## ruedas (rotan con la velocidad
 var _spin := 0.0
 var _steer_vis := 0.0
 var _tail_mat: StandardMaterial3D
+var _glow: MeshInstance3D
+var _beam: SpotLight3D
 var _smoke: CPUParticles3D
 var _hit_t: Dictionary = {}        ## cuerpo -> segundos hasta poder atropellarlo de nuevo
 var _crash_t := 0.0
@@ -60,10 +62,12 @@ func _ready() -> void:
 	health.regen_delay = 0.0
 	add_child(health)
 	floor_snap_length = 0.4
-	_meshes = CarBody.get_meshes(def, paint if paint.a > 0.0 else def.body_color)
+	_meshes = CarBody.get_meshes(def)
 	if parked:
 		_still = MeshInstance3D.new()
+		_still.layers = 1 | DayNight.BODY_LAYER
 		_still.mesh = _meshes["parked"]
+		_still.set_surface_override_material(0, CarBody.paint_material(paint if paint.a > 0.0 else def.body_color))
 		_still.visibility_range_end = PARKED_RANGE
 		add_child(_still)
 		_sleep()
@@ -73,12 +77,14 @@ func _ready() -> void:
 
 func _build_moving() -> void:
 	_body = MeshInstance3D.new()
+	_body.layers = 1 | DayNight.BODY_LAYER
 	_body.mesh = _meshes["body"]
+	_body.set_surface_override_material(0, CarBody.paint_material(paint if paint.a > 0.0 else def.body_color))
 	add_child(_body)
 	# Luces: superficies emisivas aparte (con glow encendido brillan suave).
 	var lm := ArrayMesh.new()
 	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _meshes["heads"])
-	lm.surface_set_material(0, Meshes.emissive_material(Color(1.0, 0.95, 0.8), 1.3))
+	lm.surface_set_material(0, _head_material())
 	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _meshes["tails"])
 	_tail_mat = Meshes.emissive_material(Color(0.8, 0.05, 0.03), 0.8).duplicate() as StandardMaterial3D
 	lm.surface_set_material(1, _tail_mat)
@@ -87,11 +93,18 @@ func _build_moving() -> void:
 	_lights.visibility_range_end = 110.0
 	_lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lights)
+	_glow = MeshInstance3D.new()
+	_glow.mesh = _glow_mesh(def)
+	_glow.visibility_range_end = 260.0
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.visible = false
+	add_child(_glow)
 	for p in CarBody.wheel_spots(def):
 		var pivot := Node3D.new()
 		pivot.position = p
 		add_child(pivot)
 		var w := MeshInstance3D.new()
+		w.layers = 1 | DayNight.BODY_LAYER
 		w.mesh = _meshes["wheel"]
 		w.visibility_range_end = 110.0
 		w.basis = CarBody.wheel_basis(signf(p.x))
@@ -327,7 +340,78 @@ func _process(delta: float) -> void:
 	var braking := driven and Input.get_axis("move_back", "move_forward") < 0.0 and speed > 0.5
 	if ai:
 		braking = ai.throttle < -0.1 or ai.limit < 0.3
-	_tail_mat.emission_energy_multiplier = 3.0 if braking else 0.8
+	var on := (driven or ai != null) and not is_wrecked() and Meshes.night > 0.05
+	_tail_mat.emission_energy_multiplier = 3.0 if braking else (1.8 if on else 0.8)
+	_glow.visible = on
+	if _beam:
+		_beam.visible = on and driven
+	elif on and driven:
+		_add_beam()
+
+
+static var _heads: StandardMaterial3D
+static var _pool: ShaderMaterial
+static var _glows: Dictionary = {}      ## CarDef -> malla de destellos y luz en el piso
+
+
+static func _head_material() -> StandardMaterial3D:
+	if _heads == null:
+		_heads = Meshes.lamp_material(Color(1.0, 0.95, 0.8), 1.3, 3.0)
+	return _heads
+
+
+## Destellos de los faros, blancos adelante y rojos atrás, y la mancha de luz en la calle. La usan todos los autos prendidos.
+static func _glow_mesh(d: CarDef) -> ArrayMesh:
+	if _glows.has(d):
+		return _glows[d]
+	var half := d.size * 0.5
+	var c := Meshes.Builder.new()
+	for sx: float in [-1.0, 1.0]:
+		c.add_corona(Vector3(sx * (half.x - 0.28), d.nose_h - 0.13, -half.z - 0.05), Color(1.0, 0.94, 0.8), 0.85)
+		c.add_corona(Vector3(sx * (half.x - 0.24), d.deck_h - 0.2, half.z + 0.05), Color(1.0, 0.12, 0.08), 0.62)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, c.arrays())
+	m.surface_set_material(0, Meshes.corona_material())
+	var g := Meshes.Builder.new()
+	var y := 0.19                          # por encima del cordón
+	var z0 := -half.z - 0.3
+	g.add_quad_uv(Vector3(-3.6, y, z0), Vector3(3.6, y, z0), Vector3(3.6, y, z0 - 15.0), Vector3(-3.6, y, z0 - 15.0), Vector3.UP, Color.WHITE, 0, 0.0, 1.0, 0.0, 1.0)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.arrays())
+	if _pool == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+void fragment() {
+	// dos conos que se abren hacia adelante; v = 1 junto al auto
+	float d = 1.0 - UV.y;
+	float w = 0.10 + d * 0.34;
+	float x = UV.x - 0.5;
+	float a = exp(-pow((x - 0.11) / w, 2.0) * 3.5) + exp(-pow((x + 0.11) / w, 2.0) * 3.5);
+	float edge = smoothstep(0.5, 0.36, abs(x));
+	ALBEDO = vec3(1.0, 0.9, 0.7) * a * edge * smoothstep(0.0, 0.1, d) * pow(1.0 - d, 1.5) * 0.42;
+}
+"""
+		_pool = ShaderMaterial.new()
+		_pool.shader = sh
+	m.surface_set_material(1, _pool)
+	_glows[d] = m
+	return m
+
+
+## Faro de verdad: sólo en el auto que maneja el jugador (ilumina paredes, árboles y gente).
+func _add_beam() -> void:
+	_beam = SpotLight3D.new()
+	_beam.position = Vector3(0, def.nose_h, -def.size.z * 0.5)
+	_beam.rotation.x = -0.07
+	_beam.light_color = Color(1.0, 0.92, 0.76)
+	_beam.light_energy = 14.0
+	_beam.light_specular = 0.2
+	_beam.spot_range = 34.0
+	_beam.spot_angle = 33.0
+	_beam.spot_angle_attenuation = 1.4
+	_beam.spot_attenuation = 0.9
+	add_child(_beam)
 
 
 ## Velocidad real en el plano, incluso si va sin conductor.

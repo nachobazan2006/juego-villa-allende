@@ -21,6 +21,8 @@ static func list_from(d: Dictionary) -> Array[Seat]:
 		s.ground = Vector3(float(p[4]), y, float(p[5]))
 		s.node = int(p[6])
 		s.facing = Vector3(float(dir[0]), 0, float(dir[1]))
+		if p.size() > 8:          # asiento suelto, con su propia orientación (salón de piedra)
+			s.facing = Vector3(float(p[7]), 0, float(p[8])).normalized()
 		out.append(s)
 	return out
 
