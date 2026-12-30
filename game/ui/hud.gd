@@ -11,10 +11,55 @@ var stats_label: Label
 var credit_label: Label
 var speed_label: Label  ## velocímetro grande (sólo manejando)
 var distance_label: Label  ## distancia recorrida
+var ko_label: Label
+var _health_fill: ColorRect
+var _car_box: Control
+var _target_box: Control
+var _target_fill: ColorRect
+var _target_name: Label
+var _flash: ColorRect
+
+const BAR_W := 220.0
 
 
 func _ready() -> void:
 	layer = 10
+	_flash = ColorRect.new()
+	_flash.color = Color(0.7, 0.05, 0.02, 0.0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# vida propia: abajo a la izquierda, arriba de la ayuda
+	var own := _bar(Color(0.35, 0.75, 0.35))
+	own.anchor_top = 1.0
+	own.anchor_bottom = 1.0
+	own.offset_left = 16
+	own.offset_top = -90
+	_health_fill = own.get_child(1)
+	# estado del auto: arriba de la vida, sólo manejando
+	_car_box = _bar(Color(0.8, 0.65, 0.25))
+	_car_box.anchor_top = 1.0
+	_car_box.anchor_bottom = 1.0
+	_car_box.offset_left = 16
+	_car_box.offset_top = -114
+	_car_box.visible = false
+	# vida del último golpeado: arriba al centro
+	_target_box = _bar(Color(0.85, 0.4, 0.25))
+	_target_box.anchor_left = 0.5
+	_target_box.anchor_right = 0.5
+	_target_box.offset_left = -BAR_W * 0.5
+	_target_box.offset_top = 110
+	_target_fill = _target_box.get_child(1)
+	_target_name = _label(Vector2.ZERO, 16)
+	_target_name.reparent(_target_box, false)
+	_target_name.position = Vector2(0, -26)
+	_target_box.visible = false
+	ko_label = _label(Vector2.ZERO, 56)
+	ko_label.text = "Quedaste K.O."
+	ko_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ko_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ko_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ko_label.visible = false
 	mission_label = _label(Vector2(16, 12), 20)
 	status_label = _label(Vector2(16, 0), 16)
 	status_label.anchor_top = 1.0
@@ -55,6 +100,44 @@ func _ready() -> void:
 	credit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	credit_label.offset_right = -10
 	credit_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+
+## Barra: fondo oscuro (hijo 0) y relleno (hijo 1).
+func _bar(col: Color) -> Control:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	for i in 2:
+		var r := ColorRect.new()
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.color = Color(0, 0, 0, 0.6) if i == 0 else col
+		r.position = Vector2(-2, -2) if i == 0 else Vector2.ZERO
+		r.size = Vector2(BAR_W + 4, 16) if i == 0 else Vector2(BAR_W, 12)
+		box.add_child(r)
+	return box
+
+
+func set_health(ratio: float) -> void:
+	_health_fill.size.x = BAR_W * ratio
+
+
+## Negativo = a pie, no se muestra.
+func set_car(ratio: float) -> void:
+	_car_box.visible = ratio >= 0.0
+	(_car_box.get_child(1) as ColorRect).size.x = BAR_W * maxf(ratio, 0.0)
+
+
+## Nombre vacío = ocultar.
+func set_target(who: String, ratio: float) -> void:
+	_target_box.visible = who != ""
+	_target_name.text = who
+	_target_fill.size.x = BAR_W * ratio
+
+
+## Destello rojo al recibir daño.
+func flash() -> void:
+	_flash.color.a = 0.35
+	create_tween().tween_property(_flash, "color:a", 0.0, 0.4)
 
 
 func _label(pos: Vector2, size: int) -> Label:

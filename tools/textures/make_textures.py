@@ -1,8 +1,9 @@
 """Genera las texturas del juego en una sola tira vertical.
 
 Estilo "retro realista" (tipo juegos de PS2): se dibujan a 64x64 y se pasan a 128x128 con un
-suavizado pintado (sin ruido de píxeles), más capas de ropa/piel/pelo dibujadas directo a 128.
-Salida: game/textures/layers.png (128 x 128*N, RGBA) y game/textures/layers.json (nombre -> índice).
+suavizado pintado (sin ruido de píxeles), más capas dibujadas directo a 128. Al final todo pasa a
+256x256 con desgaste pintado (manchas, grano, grietas) y se suman recortes de follaje a 256.
+Salida: game/textures/layers.png (256 x 256*N, RGBA) y game/textures/layers.json (nombre -> índice).
 Todas son propias (generadas por código). La mayoría son claras/neutras: el color final lo da
 el color de vértice (así una misma textura de revoque sirve para casas de distintos colores).
 """
@@ -14,10 +15,12 @@ from pathlib import Path
 
 import math
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 S = 64          # lienzo de dibujo de las capas de escenario
-OUT = 128       # tamaño final de cada capa
+OUT = 128       # tamaño de trabajo de cada capa
+FINAL = 256     # tamaño final (con desgaste)
 ROOT = Path(__file__).resolve().parents[2]
 rng = random.Random(42)
 
@@ -339,6 +342,96 @@ def soften(im: Image.Image, seed: int, cutout: bool = False, strong: bool = Fals
     return im
 
 
+# ---------- desgaste a 256 ----------
+
+# capa: (manchas grandes, grano fino, grietas)
+WEAR = {"plaster": (0.13, 0.03, 3), "brick": (0.14, 0.05, 0), "roof_tiles": (0.18, 0.05, 0), "roof_flat": (0.16, 0.05, 2),
+        "asphalt": (0.12, 0.09, 5), "pavers": (0.14, 0.05, 2), "grass": (0.16, 0.13, 0), "dirt": (0.14, 0.1, 0),
+        "concrete": (0.13, 0.05, 4), "bark": (0.14, 0.1, 0), "metal": (0.1, 0.03, 0), "garage": (0.12, 0.03, 0),
+        "door": (0.08, 0.03, 0), "window": (0.06, 0.02, 0), "shopfront": (0.05, 0.02, 0), "corrugated": (0.12, 0.03, 0),
+        "slats": (0.1, 0.04, 0), "shutter": (0.12, 0.03, 0), "mural": (0.1, 0.04, 2)}
+# corrección de color: verdes y rojos menos chillones
+TONE = {"grass": (1.02, 0.86, 0.9), "brick": (0.86, 0.95, 1.0), "roof_tiles": (0.88, 0.95, 1.0)}
+
+
+def wear(im: Image.Image, name: str, seed: int) -> Image.Image:
+    """Pasa a 256 y pinta el desgaste: manchas en varias escalas, grano y grietas. Se repite sin costuras."""
+    im = im.resize((FINAL, FINAL), Image.NEAREST if name in CUTOUT else Image.BICUBIC)
+    if name not in WEAR:
+        return im
+    stain, grain, cracks = WEAR[name]
+    a = np.asarray(im, dtype=np.float32).copy()
+    n = sum(np.array(_tile_noise(FINAL, c, seed + c), dtype=np.float32) * w for c, w in ((3, 0.45), (7, 0.3), (17, 0.25)))
+    r = np.random.default_rng(seed)
+    g = r.normal(0, 1, (FINAL, FINAL)).astype(np.float32)
+    g = (g + np.roll(g, 1, 0) + np.roll(g, 1, 1)) / 1.7
+    k = 1.0 - stain * 0.25 + stain * 1.3 * n + grain * g
+    # las manchas oscuras tiran a marrón (mugre), no a gris
+    dark = np.clip(-n, 0, 1)[..., None] * stain * np.array([0.0, 0.25, 0.6], dtype=np.float32)
+    a[..., :3] = a[..., :3] * k[..., None] * (1.0 - dark) * np.array(TONE.get(name, (1, 1, 1)), dtype=np.float32)
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+    if cracks:
+        lay = Image.new("L", (FINAL, FINAL), 0)
+        d = ImageDraw.Draw(lay)
+        cr = random.Random(seed)
+        for _ in range(cracks):
+            x, y, ang = cr.uniform(20, 236), cr.uniform(20, 236), cr.uniform(0, math.tau)
+            for _ in range(cr.randint(8, 20)):
+                ang += cr.uniform(-0.7, 0.7)
+                nx, ny = x + math.cos(ang) * 6, y + math.sin(ang) * 6
+                if not (4 < nx < 252 and 4 < ny < 252):
+                    break
+                d.line([x, y, nx, ny], fill=110)
+                x, y = nx, ny
+        im.paste(Image.new("RGBA", im.size, (45, 40, 36, 255)), (0, 0), lay)
+    return im
+
+
+# ---------- follaje recortado (dibujado a 256) ----------
+
+def _leaf(d, x, y, ang, ln, wd, col):
+    c, s = math.cos(ang), math.sin(ang)
+    pts = [(0, 0), (ln * 0.35, wd), (ln, 0), (ln * 0.35, -wd)]
+    d.polygon([(x + px * c - py * s, y + px * s + py * c) for px, py in pts], fill=col)
+
+
+def _clump(pal, seed, count=430, size=(17, 28)):
+    """Ramillete de hojas: oscuras atrás, claras adelante y arriba. Fondo del color de la hoja (sin halo)."""
+    r = random.Random(seed)
+    im = Image.new("RGBA", (FINAL, FINAL), (*pal[0], 0))
+    d = ImageDraw.Draw(im)
+    for i in range(count):
+        t = i / count
+        a, rad = r.uniform(0, math.tau), math.sqrt(r.random()) * (112 - 22 * t)
+        rad *= 0.8 + 0.2 * math.sin(a * 5 + seed)
+        x, y = 128 + math.cos(a) * rad, 128 + math.sin(a) * rad * 0.9
+        lit = min(1.0, max(0.0, t * 0.75 + (128 - y) / 420 + r.uniform(-0.15, 0.15)))
+        c = tuple(int(pal[0][j] * (1 - lit) + pal[1][j] * lit) for j in range(3))
+        ln = r.uniform(*size)
+        _leaf(d, x, y, a + r.uniform(-0.9, 0.9), min(ln, 126 - rad if rad > 100 else ln), ln * 0.24, (*c, 255))
+    return im
+
+
+def leaf_clump():
+    return _clump(((44, 58, 28), (142, 156, 84)), 3)
+
+
+def blossom_clump():
+    return _clump(((84, 66, 110), (190, 168, 212)), 5, 480, (12, 20))
+
+
+def grass_tuft():
+    r = random.Random(9)
+    im = Image.new("RGBA", (FINAL, FINAL), (92, 100, 52, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(70):
+        x = r.gauss(128, 42)
+        h, lean = r.uniform(90, 235) * (1 - abs(x - 128) / 190), r.uniform(-45, 45)
+        k = r.uniform(0.6, 1.15)
+        d.polygon([(x - 4, 255), (x + 4, 255), (x + lean, 255 - h)], fill=(int(112 * k), int(124 * k), int(62 * k), 255))
+    return im
+
+
 # ---------- capas de personaje (dibujadas a 128) ----------
 
 def _canvas(c):
@@ -532,6 +625,7 @@ def shutter():
 
 CHAR_LAYERS = [("skin", skin), ("face", face), ("hair", hair), ("denim", denim), ("shirt", shirt),
                ("sneaker", sneaker), ("corrugated", corrugated), ("slats", slats), ("glass", glass), ("shutter", shutter)]
+FOLIAGE = [("leaf_clump", leaf_clump), ("blossom_clump", blossom_clump), ("grass_tuft", grass_tuft)]
 CUTOUT = {"reja", "palm_leaf"}
 
 LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfront", shopfront), ("door", door),
@@ -542,19 +636,23 @@ LAYERS = [("plain", plain), ("plaster", plaster), ("window", window), ("shopfron
 
 
 def main() -> None:
-    allc = LAYERS + CHAR_LAYERS
-    strip = Image.new("RGBA", (OUT, OUT * len(allc)))
+    allc = LAYERS + CHAR_LAYERS + FOLIAGE
+    strip = Image.new("RGBA", (FINAL, FINAL * len(allc)))
     index = {}
     for i, (name, fn) in enumerate(allc):
         im = fn()
+        if im.size == (FINAL, FINAL):
+            strip.paste(im, (0, i * FINAL))
+            index[name] = i
+            continue
         if im.size != (OUT, OUT) or (name, fn) in LAYERS:
             im = soften(im, 100 + i, name in CUTOUT, name in SMOOTH)
-        strip.paste(im, (0, i * OUT))
+        strip.paste(wear(im, name, 500 + i), (0, i * FINAL))
         index[name] = i
     out = ROOT / "game" / "textures"
     out.mkdir(parents=True, exist_ok=True)
     strip.save(out / "layers.png")
-    (out / "layers.json").write_text(json.dumps({"size": OUT, "layers": index}, indent=1), encoding="utf-8")
+    (out / "layers.json").write_text(json.dumps({"size": FINAL, "layers": index}, indent=1), encoding="utf-8")
     print(f"OK {len(allc)} capas -> {out / 'layers.png'}")
 
 

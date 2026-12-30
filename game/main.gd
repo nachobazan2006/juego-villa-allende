@@ -1,7 +1,10 @@
 extends Node3D
 ## Escena principal: arma el mundo según config/game.json y la línea de comando.
-## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, E subir/bajar del auto,
+## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, clic izquierdo o F pegar, E subir/bajar del auto,
 ## Esc liberar/capturar mouse, F3 métricas.
+
+const KO_WAIT_S := 4.0
+const ENTER_M := 1.8   ## distancia a la carrocería para poder subirse
 
 var cfg: GameConfig
 var zone: ZoneData
@@ -14,6 +17,13 @@ var hud: Hud
 var recorder: BenchRecorder
 var autopilot: Autopilot
 var driving := false
+var sparring: Sparring
+var people: Pedestrians
+var traffic: Traffic
+var _spawn_pos := Vector3.ZERO
+var _ko_t := 0.0
+var _target: Node3D  ## último golpeado (su vida se ve arriba)
+var _target_t := 0.0
 var _far_ground: MeshInstance3D
 var _backdrop: Backdrop
 var _bench_mode_timer := 0.0
@@ -62,7 +72,13 @@ func _ready() -> void:
 		streamer.load_radius = cfg.load_radius_m
 		streamer.unload_radius = cfg.unload_radius_m
 		add_child(streamer)
+		var parked := ParkedCars.new()
+		parked.name = "Estacionados"
+		add_child(parked)
+		parked.setup(streamer)
 		streamer.setup(zone, cfg.world_mode == "simulated", cfg.sim_cells, s, Meshes.tree_meshes(vis.on("faroles")))
+		if cfg.world_mode == "real":
+			_setup_edges()
 		_initial_load_ms = streamer.load_sync(Vector3(spawn.x, 0, spawn.y))
 	var startup_ms := (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -70,6 +86,8 @@ func _ready() -> void:
 	player.name = "Player"
 	add_child(player)
 	player.position = Vector3(spawn.x, Terrain.height_at(spawn.x, spawn.y) + 0.1, spawn.y)
+	_spawn_pos = player.position
+	player.invulnerable = cfg.bench
 
 	car = Car.new()
 	car.spin_wheels = vis.on("ruedas")
@@ -77,6 +95,11 @@ func _ready() -> void:
 	car.def = load("res://vehicles/defs/hatch.tres") as CarDef
 	add_child(car)
 	var cp := spawn + Vector2(6, 4)
+	if zone and cfg.world_mode == "real":
+		var curb := zone.traffic.curb(spawn)     # contra el cordón: no tapa el tránsito
+		if curb.size() == 2:
+			cp = curb[0]
+			car.rotation.y = atan2(-curb[1].x, -curb[1].y)
 	car.position = Vector3(cp.x, Terrain.height_at(cp.x, cp.y) + 0.05, cp.y)
 
 	rig = CameraRig.new()
@@ -92,6 +115,37 @@ func _ready() -> void:
 
 	hud = Hud.new()
 	add_child(hud)
+
+	if zone and not cfg.bench and cfg.sparring_pos != Vector2.INF:
+		sparring = Sparring.new()
+		sparring.name = "Sparring"
+		var sp := cfg.sparring_pos
+		sparring.position = Vector3(sp.x, Terrain.height_at(sp.x, sp.y) + 0.1, sp.y)
+		add_child(sparring)
+		sparring.look_at(Vector3(player.position.x, sparring.position.y, player.position.z), Vector3.UP)
+	if zone and not zone.walk.points.is_empty() and not _overview:
+		people = Pedestrians.new()
+		people.name = "Vecinos"
+		add_child(people)
+		people.setup(zone.walk, player.position)
+	if zone and not zone.traffic.points.is_empty() and not _overview and cfg.traffic_cars > 0 and cfg.world_mode == "real":
+		traffic = Traffic.new()
+		traffic.name = "Trafico"
+		traffic.count = cfg.traffic_cars if vis.quality != "baja" else ceili(cfg.traffic_cars * 0.6)
+		if sparring:
+			traffic.others.append(sparring)
+		add_child(traffic)
+		traffic.setup(zone.traffic, player.position, people, player)
+	player.hit_landed.connect(func(t: Node3D) -> void:
+		if people:
+			people.alarm(t.global_position)
+		_target = t
+		_target_t = 4.0)
+	player.health.damaged.connect(func(_h: Hit) -> void: hud.flash())
+	player.health.died.connect(func(_h: Hit) -> void:
+		_ko_t = KO_WAIT_S
+		if driving:
+			_set_driving(false))
 
 	if cfg.bench or _overview:
 		recorder = BenchRecorder.new()
@@ -122,9 +176,14 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E],
+		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "attack": [KEY_F],
 		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3],
 	}
+	if not InputMap.has_action("attack"):
+		InputMap.add_action("attack")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("attack", click)
 	for action: String in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -137,10 +196,10 @@ func _setup_input() -> void:
 func _setup_environment() -> void:
 	var tarde := vis.on("luz_tarde")
 	# Atardecer cálido (estilo retro realista): horizonte durazno, cielo lavanda, sol bajo y dorado.
-	var horizon := Color(0.97, 0.8, 0.66) if tarde else Color(0.72, 0.8, 0.88)
+	var horizon := Color(0.86, 0.76, 0.66) if tarde else Color(0.72, 0.8, 0.88)
 	var env := Environment.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.44, 0.5, 0.74) if tarde else Color(0.32, 0.52, 0.82)
+	sky_mat.sky_top_color = Color(0.45, 0.52, 0.66) if tarde else Color(0.32, 0.52, 0.82)
 	sky_mat.sky_curve = 0.12
 	sky_mat.sun_angle_max = 18.0
 	sky_mat.sky_horizon_color = horizon
@@ -151,16 +210,17 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.74, 0.64, 0.62) if tarde else Color(0.62, 0.68, 0.78)
-	env.ambient_light_energy = 0.66
+	env.ambient_light_color = Color(0.72, 0.7, 0.72) if tarde else Color(0.62, 0.68, 0.78)
+	env.ambient_light_energy = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.8
+	env.tonemap_exposure = 0.75
 	env.tonemap_white = 1.6
 	# Niebla por distancia (tapa la carga de celdas) + algo de altura, del color del horizonte.
 	env.fog_enabled = not _overview or _cam_view.size() == 6
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = horizon
-	env.fog_depth_begin = cfg.load_radius_m * 0.5
+	env.fog_depth_begin = cfg.load_radius_m * 0.06
+	env.fog_depth_curve = 1.4
 	env.fog_depth_end = cfg.load_radius_m * 0.95
 	env.fog_sky_affect = 0.0
 	if vis.on("niebla_altura"):
@@ -169,8 +229,8 @@ func _setup_environment() -> void:
 	if vis.on("color"):
 		env.adjustment_enabled = true
 		env.adjustment_brightness = 1.02
-		env.adjustment_contrast = 1.04
-		env.adjustment_saturation = 1.04
+		env.adjustment_contrast = 1.02
+		env.adjustment_saturation = 0.84
 	if vis.on("glow"):
 		# Sólo brilla lo emisivo fuerte (faroles y luces del auto): umbral alto.
 		env.glow_enabled = true
@@ -186,14 +246,31 @@ func _setup_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	# Sol de tardecita desde el oeste (detrás de las sierras), algo del norte.
 	sun.rotation_degrees = Vector3(-21, -110, 0) if tarde else Vector3(-50, 35, 0)
-	sun.light_color = Color(1.0, 0.8, 0.6) if tarde else Color.WHITE
-	sun.light_energy = 1.3 if tarde else 1.0
+	sun.light_color = Color(1.0, 0.86, 0.7) if tarde else Color.WHITE
+	sun.light_energy = 1.15 if tarde else 1.0
 	sun.shadow_enabled = vis.on("sombras")
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 55.0
+	sun.shadow_opacity = 0.8
+	sun.shadow_blur = 1.6
 	sun.shadow_bias = 0.08
 	sun.shadow_normal_bias = 1.5
 	add_child(sun)
+
+
+## Límite del mapa: paredes invisibles alrededor de la zona (en las calles se ven las vallas).
+func _setup_edges() -> void:
+	var half := zone.size_m * 0.5
+	var body := StaticBody3D.new()
+	body.name = "Bordes"
+	body.collision_layer = CellBuilder.WORLD_LAYER
+	for n: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var col := CollisionShape3D.new()
+		var plane := WorldBoundaryShape3D.new()
+		plane.plane = Plane(n, -(half - 0.8))
+		col.shape = plane
+		body.add_child(col)
+	add_child(body)
 
 
 func _setup_floor() -> void:
@@ -235,23 +312,77 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle_car() -> void:
+	if player.health.is_dead():
+		return
 	if not driving:
-		if player.global_position.distance_to(car.global_position) < 4.0:
+		var near := _near_car()
+		if near:
+			car = near
+			if traffic:
+				traffic.keep = car
+				traffic.evict(car, player)
 			_set_driving(true)
 	elif absf(car.speed) < 4.0:
 		_set_driving(false)
 
 
+## Auto más cercano al alcance de la mano (null si no hay).
+func _near_car() -> Car:
+	var best: Car = null
+	var best_d := ENTER_M
+	for n in get_tree().get_nodes_in_group("cars"):
+		var c := n as Car
+		var d := c.gap_to(player.global_position)
+		if d < best_d and absf(c.speed) < 4.0:
+			best_d = d
+			best = c
+	return best
+
+
+## Lugar libre para bajarse: puerta izquierda, derecha, atrás o adelante; si no hay, sobre el techo.
+func _exit_spot() -> Vector3:
+	var hw := car.def.size.x * 0.5 + 0.5
+	var hl := car.def.size.z * 0.5 + 0.6
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collision_mask = CellBuilder.WORLD_LAYER | Car.CAR_LAYER
+	for o: Vector3 in [Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(-hw, 0, hl * 0.6), Vector3(hw, 0, hl * 0.6), Vector3(0, 0, hl), Vector3(0, 0, -hl)]:
+		var p := car.global_transform * o + Vector3.UP * 0.1
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.95)
+		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			return p
+	return car.global_position + Vector3.UP * (car.def.size.y + 0.1)
+
+
+func _on_crash(impact: float) -> void:
+	# el cinturón aguanta los toques; un choque fuerte lastima
+	if driving and impact > 11.0:
+		player.take_hit(Hit.make((impact - 11.0) * 3.0, Vector3.ZERO, 0.0, null))
+
+
+func _on_ran_over(t: Node3D) -> void:
+	if people:
+		people.alarm(t.global_position, 18.0)
+	if t.get("health") and t != player:
+		_target = t
+		_target_t = 4.0
+
+
 func _set_driving(on: bool) -> void:
 	driving = on
-	car.driven = on
+	car.set_driven(on)
 	if on:
+		if not car.crashed.is_connected(_on_crash):
+			car.crashed.connect(_on_crash)
+			car.ran_over.connect(_on_ran_over)
 		player.set_active(false)
 		rig.set_target(car, 7.5, 1.8)
 		rig.auto_follow = true
 	else:
-		var side := car.global_basis.x * -1.6
-		player.global_position = car.global_position + side + Vector3.UP * 0.2
+		player.global_position = _exit_spot()
 		player.velocity = Vector3.ZERO
 		player.set_active(true)
 		rig.set_target(player, 4.5, 1.6)
@@ -261,6 +392,14 @@ func _set_driving(on: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if autopilot:
 		_drive_autopilot(delta)
+	if people:
+		people.update_focus(_active_body().global_position, rig.camera, delta)
+	if traffic:
+		traffic.update_focus(_active_body().global_position, rig.camera, delta)
+	if _ko_t > 0.0:
+		_ko_t -= delta
+		if _ko_t <= 0.0:
+			player.respawn(_spawn_pos)
 
 
 func _drive_autopilot(delta: float) -> void:
@@ -308,15 +447,25 @@ func _process(delta: float) -> void:
 		if step < 20.0:
 			_distance_m += step
 	_last_pos = pos
+	_target_t -= delta
+	hud.set_health(player.health.ratio())
+	hud.set_car(car.health.ratio() if driving else -1.0)
+	hud.ko_label.visible = player.health.is_dead()
+	if _target_t > 0.0 and is_instance_valid(_target):
+		hud.set_target(_target.get("display_name"), (_target.get("health") as Health).ratio())
+	else:
+		hud.set_target("", 0.0)
 	if vis.on("hud_extra"):
 		hud.speed_label.visible = driving
 		hud.speed_label.text = "%d km/h" % roundi(car.kmh())
 		hud.distance_label.text = "Recorrido: %s" % (("%.0f m" % _distance_m) if _distance_m < 1000.0 else ("%.2f km" % (_distance_m / 1000.0)))
 	if driving:
-		hud.status_label.text = "En auto · %.0f km/h\nE: bajar · WASD: manejar · Espacio: freno de mano · Esc: mouse · F3: métricas" % car.kmh()
+		var state := " · Motor fundido: buscate otro" if car.is_wrecked() else ""
+		hud.status_label.text = "%s%s\nE: bajar · WASD: manejar · Espacio: freno de mano · Esc: mouse · F3: métricas" % [car.display_name, state]
 	else:
-		var near := " · E: subir al auto" if player.global_position.distance_to(car.global_position) < 4.0 else ""
-		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Esc: mouse · F3: métricas" % near
+		var nc := _near_car()
+		var near := " · E: subir (%s)" % nc.display_name if nc else ""
+		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Clic/F: pegar · Esc: mouse · F3: métricas" % near
 	if hud.stats_label.visible:
 		hud.stats_label.text = "FPS %d · %.1f ms\nDraw calls %d · Prim %d\nCeldas %d (+%d) · Mem %.0f MB · Video %.0f MB\nPos %.0f, %.0f" % [
 			Engine.get_frames_per_second(), delta * 1000.0,

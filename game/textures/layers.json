@@ -1,5 +1,5 @@
 {
- "size": 128,
+ "size": 256,
  "layers": {
   "plain": 0,
   "plaster": 1,
@@ -33,6 +33,9 @@
   "corrugated": 29,
   "slats": 30,
   "glass": 31,
-  "shutter": 32
+  "shutter": 32,
+  "leaf_clump": 33,
+  "blossom_clump": 34,
+  "grass_tuft": 35
  }
 }

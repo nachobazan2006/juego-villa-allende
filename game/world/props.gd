@@ -8,6 +8,9 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 		styles: CellBuilder.Styles, center: Vector2, m: Vector2) -> void:
 	var L := styles.L
 	var ty := str(p["type"])
+	if ty == "barrier":
+		_barrier(bld, boxes, p, center, m, L)
+		return
 	if ty == "steps":
 		_steps(bld, boxes, p, center, m, L)
 		return
@@ -673,19 +676,28 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 			bld.add_box(o + Vector3(0, 0.42, 0), Vector3(1.8, 0.12, 0.5), cc, bs * Basis(Vector3.UP, PI * 0.5), L["concrete"], 1.0)
 			for sx: float in [-0.7, 0.7]:
 				bld.add_box(o + bs * Vector3(0, 0.18, sx), Vector3(0.45, 0.36, 0.15), cc, bs, L["concrete"], 1.0)
-		"parked_car":
-			var cols := {"blanco": Color(0.95, 0.95, 0.95), "gris": Color(0.6, 0.62, 0.65), "rojo": Color(0.75, 0.12, 0.1),
-				"azul": Color(0.15, 0.25, 0.55), "negro": Color(0.12, 0.12, 0.14)}
-			var c: Color = cols.get(str(p.get("color", "gris")), Color.GRAY)
-			bld.add_box(o + bs * Vector3(0, 0.6, 0), Vector3(1.75, 0.65, 4.1), c, bs, L["plain"])
-			bld.add_box(o + bs * Vector3(0, 1.15, -0.2), Vector3(1.55, 0.5, 2.1), c * 0.9, bs, L["plain"])
-			bld.add_box(o + bs * Vector3(0, 1.15, -0.2), Vector3(1.57, 0.36, 1.7), Color(0.2, 0.25, 0.3), bs, L["plain"])
-			for wx: float in [-0.8, 0.8]:
-				for wz: float in [-1.3, 1.3]:
-					bld.add_box(o + bs * Vector3(wx, 0.3, wz), Vector3(0.24, 0.6, 0.6), Color(0.08, 0.08, 0.08), bs, L["plain"])
-			boxes.append([o + Vector3(0, 0.75, 0), Vector3(1.75, 1.5, 4.1), atan2(-fwd.y, fwd.x) + PI * 0.5])
 		_:
 			bld.add_box(o + Vector3(0, 0.5, 0), Vector3(1, 1, 1), Color.MAGENTA, bs, L["plain"])
+
+
+## Calle cortada en el borde del mapa: caballetes con tablones rojos y blancos.
+static func _barrier(bld: Meshes.Builder, boxes: Array, p: Dictionary, center: Vector2, m: Vector2, L: Dictionary) -> void:
+	var a := Vector2(float(p["a"][0]), float(p["a"][1])) * m
+	var b := Vector2(float(p["b"][0]), float(p["b"][1])) * m
+	var len := a.distance_to(b)
+	var u := (b - a) / len
+	var bs := CellBuilder.basis_to(Vector2(-u.y, u.x))
+	var n := maxi(1, roundi(len / 0.6))
+	for i in n:
+		var c := a + u * len * (i + 0.5) / n
+		var y := Terrain.height_at(c.x + center.x, c.y + center.y)
+		for h: float in [0.55, 0.95]:
+			var red := (i + (0 if h < 0.7 else 1)) % 2 == 0
+			bld.add_box(Vector3(c.x, y + h, c.y), Vector3(len / n, 0.24, 0.05), Color(0.72, 0.12, 0.1) if red else Color(0.92, 0.92, 0.9), bs, L["plain"])
+		if i % 3 == 0:
+			bld.add_box(Vector3(c.x, y + 0.55, c.y), Vector3(0.08, 1.1, 0.4), Color(0.75, 0.75, 0.74), bs, L["metal"], 1.0)
+	var mid := (a + b) * 0.5
+	boxes.append([Vector3(mid.x, Terrain.height_at(mid.x + center.x, mid.y + center.y) + 0.6, mid.y), Vector3(0.4, 1.2, len), atan2(u.x, u.y)])
 
 
 static func _wall(bld: Meshes.Builder, a: Vector2, b: Vector2, y: float, h: float, L: Dictionary, brick := false) -> void:

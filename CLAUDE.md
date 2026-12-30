@@ -1,28 +1,89 @@
-# Villa Allende 3D — reglas para el agente
+# Villa Allende 3D — guía para el agente
 
-- Godot **4.8 estable**, renderer **Compatibility** (`gl_compatibility`), **GDScript tipado**. Python sólo en `tools/` (mapa en `tools/osm/`, texturas en `tools/textures/`).
-- Godot está en `C:\Godot\` (modo autocontenido). Python: `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`.
-- PC objetivo con poca RAM (7,2 GB): nunca abrir editor y juego exportado a la vez durante una medición; cerrar lo que se abra.
-- Carpetas: `data/raw/` (OSM crudo, no tocar), `data/corrections/` (manual, ningún script escribe ahí),
-  `game/generated/` (salida regenerable de `build.py`). Regenerar nunca borra correcciones.
-- Nueva zona = `data/zones/<id>.json` + `fetch.py --zone <id>` + `build.py --zone <id>` + `"zone"` en `game/config/game.json`. Sin código.
+Juego 3D en tercera persona, "onda GTA" con estética PS2, sobre 1 × 1 km de Villa Allende (Córdoba) alrededor del Polideportivo Atilio Minoldo.
+Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y corto.
+
+## Estado (29/12/2026)
+
+- **MVP completo en sus 5 etapas** (piñas y vida, autos, peatones, mapa de 1 km, tráfico) más la pasada estética PS2 y los comercios relevados.
+- Rama `etapa1-pinas-vida`: ahí está commiteado todo el MVP. Commit o push sólo si el usuario lo pide.
+- Última corrida: pruebas de Python y los cuatro chequeos de `game/bench` sin fallas. **Rendimiento sin medir desde v11.**
+- `docs/estado.md` quedó en la v12 (anterior al MVP): si contradice a este archivo, vale este.
+
+### Funciona
+- **A pie:** caminar, correr, saltar, combo de tres piñas, vida con recuperación, K.O. y reaparición, sparring en el Poli.
+- **Autos:** cuatro modelos, estacionados y manejables (E sube/baja), choques con abolladura y motor fundido, atropellos.
+- **Peatones:** 16 vecinos por veredas y cruces; esquivan, escapan o pelean (35 %).
+- **Tráfico:** 14 autos (9 en calidad baja); frenan, ceden, rodean abandonados y se pueden robar. Sin semáforos ni bocinas.
+- **Misiones** A→B, HUD (F3 muestra métricas y posición) y borde del mapa cerrado.
+- **Fachadas relevadas:** Sáenz Peña, Lo de Pablo, Río de Janeiro (lado este), Santander, Chuii, Shell, plazoleta y Mercadito.
+
+### Pendiente
+1. **Punta norte del Poli y borde de Sáenz Peña: es lo próximo, sin empezar.** Murete curvo, pista, muros de mosaico, barandas, árboles. Plan, medidas y descripción de las fotos en `PROMPT-punta-norte.md`; las 4 capturas las tiene que adjuntar el usuario.
+2. Medir el rendimiento de la versión actual (sólo si el usuario lo pide).
+3. Consultas abiertas sobre lo que no está en la maqueta (torres de luz, tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
+
+## Reglas
+
+- Godot **4.8 estable**, renderer **Compatibility** (`gl_compatibility`), **GDScript tipado**. Python sólo en `tools/`.
+- Ahorrar tokens: sin auditorías, benchmarks ni documentos largos que no se pidan; 2 rondas de comparación visual como máximo. No tocar mapa ni mecánicas ajenas al pedido.
+- PC objetivo: Ryzen 5 7520U, gráficos integrados, 7,2 GB de RAM. Nunca editor y juego exportado a la vez durante una medición; cerrar lo que se abra.
+- `data/raw/` no se toca. `data/corrections/` es manual: ningún script del repo escribe ahí. `game/generated/` es salida de `build.py`: no editar a mano.
+- Dos materiales compartidos (`Meshes.shared_material()` opaco y `Meshes.cutout_material()` recortado); color de vértice = tinte.
+  No agregar materiales sin motivo (excepciones documentadas: autos (`CarBody`), personajes, sierras sin niebla y letras del cartel).
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
-- Edificios (`game/buildings/styles/*.tres`), autos (`game/vehicles/defs/*.tres`) y misiones (`game/missions/defs/*.tres`) son datos.
-- Dos materiales compartidos (`Meshes.shared_material()` opaco y `Meshes.cutout_material()` recortado) sobre un arreglo de
-  texturas 128×128 pintadas (`game/textures/layers.png`, regenerar con `python tools/textures/make_textures.py`); color de vértice = tinte.
-  No agregar materiales sin motivo (excepción documentada: sierras sin niebla y letras del cartel).
-- Capas visuales y calidad (baja/media): `game/config/visual.json` (o `-- --calidad=baja`).
-- Hitos a mano de la zona: `data/corrections/<zona>/landmarks.json` (posiciones relativas al predio, s/t).
-- Frentes de comercios relevados: `data/corrections/<zona>/comercios.json` (dibujo en `game/world/facades.gd`; plano: `python tools/osm/plano_comercios.py --zone <zona>`).
-- Maqueta 3D de un predio (prevalece sobre los hitos adentro): `data/corrections/<zona>/maqueta.json` + GLB (`tools/osm/maqueta.py`, dibujo `game/world/maqueta_mesh.gd`).
-- Crédito OSM visible siempre (`ui/hud.gd`). Todo recurso nuevo va a `LICENSES.md`. Decisiones a `docs/decisiones.md`.
-- Mediciones: `run_bench.ps1` sobre el `.exe` exportado; resultados en `benchmarks/`. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
-  Distinguir siempre medido / estimado / no probado.
+- Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
+- Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Carteles con texto simple, sin logos. No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 51).
+- Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
+- Varios archivos usan CRLF: conservar el final de línea de cada uno.
+
+## Arquitectura
+
+**Mapa:** OSM (`data/raw`) + correcciones (`data/corrections/<zona>`) → `tools/osm/build.py` → `game/generated/<zona>/` (`zone.json` + 16 celdas de 250 m) → `CellStreamer` carga por distancia → `CellBuilder` arma mallas agrupadas y colisión.
+
+- `build.py` llama, en orden, a calles, comercios, maqueta, edificios, árboles, limpieza, peatones y, al final, `rio_janeiro.json` y `alrededores.json` (`comercios.insertar`) para no mover el resto. Los tramos nuevos convienen ahí.
+- **Interior del Poli = maqueta GLB del usuario.** Los hitos de `landmarks.json` que caen dentro del predio se descartan.
+- **Marco del predio** (`landmarks.Frame.at(s, t)`): s 0 = norte, 1 = sur (404,11 m); t −1 = Sáenz Peña, +1 = Río de Janeiro (33,70 m por unidad). Juego: x este, z sur.
+- `zone.json` trae además la red de peatones (`walk`, de `walk.py`) y los carriles (`traffic`, de `traffic.py`).
+- Zona nueva = `data/zones/<id>.json` + `fetch.py --zone <id>` + `build.py --zone <id>` + `"zone"` en `game.json`. Sin código.
+
+**Juego:** `game/main.gd` crea todo y conecta jugador, autos, peatones, tráfico, misiones y HUD.
+
+- El daño pasa siempre por `take_hit(hit: Hit)` + `Health` (piñas y atropellos, jugador y peatones).
+- `Car` es uno solo: lo maneja el jugador (`driven`), un `TrafficDriver` (`ai`) o nadie. Los estacionados no procesan hasta que alguien los usa o choca.
+- `Traffic` mantiene la cantidad cerca del jugador y reparte turnos en cruces. Para sacar un auto usar `_drop()`: deshace sus excepciones de colisión.
+- Edificios, autos, golpes y misiones son datos (`.tres`).
+
+## Dónde está cada cosa
+
+| Tema | Archivos |
+|---|---|
+| Configuración | `game/config/game.json` (zona, radios, `traffic_cars`), `game/config/visual.json` (capas y calidad; o `-- --calidad=baja`) |
+| Jugador y cámara | `game/player/` (`player.gd`, `human.gd`, `camera_rig.gd`) |
+| Pelea | `game/combat/` (golpes en `defs/`) |
+| Autos y tráfico | `game/vehicles/` (`car.gd`, `car_body.gd`, `parked_cars.gd`, `traffic*.gd`; modelos en `defs/`) |
+| Peatones | `game/npc/` |
+| Dibujo del mapa | `game/world/`: `cell_builder.gd`, `props.gd`, `facades.gd`, `meshes.gd`, `maqueta_mesh.gd` |
+| Estilos de edificio, misiones | `game/buildings/styles/*.tres`, `game/missions/defs/*.tres` |
+| Texturas (arreglo 256×256) | `game/textures/layers.png` y `layers.json`; regenerar con `python tools/textures/make_textures.py` |
+| Personajes (Rocketbox, MIT) | `game/characters/`; regenerar con `tools/characters/build_characters.gd`; usar con `Human.model` |
+| Fachadas relevadas | `data/corrections/polideportivo/`: `comercios.json`, `rio_janeiro.json`, `alrededores.json` (`tools/osm/comercios.py`) |
+| Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); fuera del predio, `landmarks.json` |
+| Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico) |
 
 ## Comandos
+
+Python: `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`. Godot: `C:\Godot\` (modo autocontenido).
+
 ```
-python tools/osm/build.py --zone polideportivo        # regenera el mapa
-python -m pytest tools/osm/tests -q                    # pruebas del proceso
+C:\Godot\Godot_v4.8-stable_win64_console.exe --path game       # jugar
+python tools/osm/build.py --zone polideportivo                 # regenera el mapa
+python -m pytest tools/osm/tests -q                            # pruebas del mapa (test_build_real es la parte lenta)
+C:\Godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game --script res://bench/traffic_check.gd
 C:\Godot\Godot_v4.8-stable_win64_console.exe --headless --path game --export-release "Windows Desktop" ../export/VillaAllende.exe
-.\run_bench.ps1 -Label etapaN -Mode real|simulated|empty -Minutes 10
+.\run_bench.ps1 -Label etapaN -Mode real|simulated|empty -Minutes 10   # mide el .exe exportado; resultados en benchmarks/
 ```
+
+Chequeos en `game/bench/`: `traffic_check`, `car_check`, `combat_check` y `people_check`; todos deben terminar en `Fallas: 0`.
+Después de crear una clase nueva, correr una vez con `--headless --path game --import`.

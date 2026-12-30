@@ -13,7 +13,7 @@ import json
 import math
 from pathlib import Path
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
@@ -37,7 +37,9 @@ def resolve(spec: dict, features, paved=None) -> dict:
     fr = lmk.Frame(polygons_of(by_id[spec["frame_area"]].geom)[0])
     half_w = fr.width / 2
     line_m = float(spec.get("linea_m", 51.0))
-    blds, props, trees, polys = [], [], [], []
+    blds, props, trees, polys, log = [], [], [], [], []
+    pending = []
+    lots: list[set] = []
     pv = prep(paved.buffer(0.15)) if paved is not None and not paved.is_empty else None
 
     def at(s: float, back: float) -> tuple[float, float]:
@@ -58,15 +60,103 @@ def resolve(spec: dict, features, paved=None) -> dict:
             a, bb = at(float(b["s0"]), 0.0), at(float(b["s1"]), 0.0)
             west = (-fr.perp[0], -fr.perp[1])       # hacia adentro de la manzana
         if pv is not None:
+            a0, b0 = a, bb
             a, bb = _clear(a, bb, west, fondo, pv)
+            # si todavía pisa la calle, se achica el fondo; si ni así entra, el lote no existe en este lugar
+            while fondo > 4.0 and pv.intersects(_rect(a, bb, west, 0.0, fondo)):
+                fondo -= 0.5
+                a, bb = _clear(a0, b0, west, fondo, pv)
+            if math.dist(a, bb) < 2.5 or pv.intersects(_rect(a, bb, west, 0.0, fondo)):
+                pending.append((b, a0, b0, west))
+                continue
+            if fondo < float(b.get("fondo", 14.0)):
+                log.append(f"fachada/{b['id']}: fondo {b.get('fondo', 14.0)} -> {fondo:g} m para no pisar la calle")
+        _facade(b, a, bb, west, fondo, blds, props, trees, polys)
+        lots += [set(b.get("lotes", []))] * (len(polys) - len(lots))
+    # los que no entran se ubican al final, en el hueco libre más cercano entre los demás
+    for b, a0, b0, west in pending:
+        # los cuerpos de un mismo lote son un solo edificio: entre ellos sí se pueden tocar
+        others = [p for p, l in zip(polys, lots) if not l & set(b.get("lotes", [])) or not b["id"].startswith("estacion")]
+        full, spot = float(b.get("fondo", 14.0)), None
+        for fondo, k in ((full, 1.0), (8.0, 1.0), (8.0, 0.75), (5.0, 0.75)):
+            m = (1.0 - k) / 2
+            a1 = (a0[0] + (b0[0] - a0[0]) * m, a0[1] + (b0[1] - a0[1]) * m)
+            b1 = (b0[0] - (b0[0] - a0[0]) * m, b0[1] - (b0[1] - a0[1]) * m)
+            spot = _relocate(a1, b1, west, min(fondo, full), pv, others)
+            if spot is not None:
+                fondo = min(fondo, full)
+                break
+        if spot is None:
+            log.append(f"fachada/{b['id']}: sacada, no entra sin pisar la calle")
+            continue
+        a, bb, d = spot
+        log.append(f"fachada/{b['id']}: corrida {d:.0f} m (fondo {fondo:g} m) para no pisar la calle")
         _facade(b, a, bb, west, fondo, blds, props, trees, polys)
     zone = unary_union(polys)
-    return {"buildings": blds, "props": props, "trees": trees, "zone": zone, "replaces": set(spec.get("reemplaza_osm", []))}
+    return {"buildings": blds, "props": props, "trees": trees, "zone": zone, "log": log, "replaces": set(spec.get("reemplaza_osm", []))}
+
+
+def insertar(spec: dict, features, paved, blds: list, trees: list, fences: list, ground: dict, kinds, log: list, viejos: list) -> tuple:
+    """Suma un tramo relevado al final de la generación: saca sólo lo que ocupa su lugar y deja igual todo lo demás.
+
+    Además de "edificios": "despejar" y "suelo" son rectángulos [s0, s1, t0, t1] del predio, "arboles" y "mesas" puntos [s, t].
+    """
+    park = next(f.geom for f in features if f.osm_id == spec["frame_area"])
+    fr = lmk.Frame(polygons_of(park)[0])
+    half_w = fr.width / 2
+    quad = lambda s0, s1, t0, t1: Polygon([fr.at(s0, t0), fr.at(s1, t0), fr.at(s1, t1), fr.at(s0, t1)])
+    r = resolve(spec, features, paved)
+    log += r["log"]
+    # "frentes": aspecto nuevo de comercios ya ubicados en comercios.json (misma huella); "ajustes": claves sueltas de otro edificio
+    for b in blds:
+        nuevo = spec.get("frentes", {}).get(b["id"].removeprefix("fachada/")) if b["kind"] == "fachada" else None
+        if nuevo:
+            fa = {k: b["facade"][k] for k in ("a", "b", "n", "fondo")}
+            fa.update({k: v for k, v in nuevo.items() if k not in ("h", "fotos")})
+            fa["locales"] = [{"u0": u["u0"], "u1": u["u1"], "retiro": u["retiro"], "frente": "pared", "pared": nuevo["pared"]}
+                             for u in b["facade"]["locales"]]
+            b["facade"], b["h"] = fa, float(nuevo["h"])
+        b.update(spec.get("ajustes", {}).get(b["id"], {}))
+    area = unary_union([r["zone"]] + [quad(*q) for q in spec.get("despejar", [])])
+    gone = prep(area)
+    out = [b for b in blds if b["id"] not in r["replaces"] and not (b.get("invented") and gone.intersects(b["poly"]))]
+    solid = prep(unary_union([b["poly"].buffer(0.5) for b in r["buildings"]]))
+    keep = [t for t in trees if t[2] == "lamp" and not solid.contains(Point(t[0], t[1])) or not gone.contains(Point(t[0], t[1]))]
+    street = prep(paved)
+    for s, t, k in spec.get("arboles", []):
+        if street.contains(Point(fr.at(s, t))):
+            log.append(f"árbol en s={s} t={t}: cae sobre la calle o la vereda, no se pone")
+        else:
+            keep.append((*fr.at(s, t), k))
+    keep += r["trees"]
+    fences = [f for f in fences if not gone.intersects(LineString([f[:2], f[2:4]]))]
+    for k, *q in spec.get("suelo", []):
+        p = quad(*q).difference(unary_union([paved] + [ground[g] for g in kinds if g != k]))
+        ground[k] = ground[k].union(p)
+    yaw = math.atan2(fr.ax[1], fr.ax[0])
+    props = r["props"] + [{"type": "cafe_table", "pos": [_r(v) for v in fr.at(s, t)], "yaw": round(yaw, 4)} for s, t in spec.get("mesas", [])]
+    props += [{"type": "bench", "pos": [_r(v) for v in fr.at(s, t)], "yaw": round(yaw + math.radians(g), 4)} for s, t, g in spec.get("bancos", [])]
+    viejos[:] = [p for p in viejos if "pos" not in p or not gone.contains(Point(p["pos"]))]
+    return out + r["buildings"], keep, fences, props
 
 
 def _rect(a, bb, west, d0: float, d1: float) -> Polygon:
     return Polygon([(a[0] + west[0] * d0, a[1] + west[1] * d0), (bb[0] + west[0] * d0, bb[1] + west[1] * d0),
                     (bb[0] + west[0] * d1, bb[1] + west[1] * d1), (a[0] + west[0] * d1, a[1] + west[1] * d1)])
+
+
+def _relocate(a, bb, west, fondo: float, pv, polys: list):
+    """Lugar libre más cercano (hasta 20 m) para un frente que no entra donde figura en el relevamiento."""
+    ln = math.dist(a, bb)
+    u = ((bb[0] - a[0]) / ln, (bb[1] - a[1]) / ln)
+    cand = [(math.hypot(i, j), i, j) for i in range(-20, 21) for j in range(-4, 17)]
+    for d, i, j in sorted(cand):
+        dx, dz = u[0] * i + west[0] * j, u[1] * i + west[1] * j
+        a2, b2 = (a[0] + dx, a[1] + dz), (bb[0] + dx, bb[1] + dz)
+        r = _rect(a2, b2, west, 0.0, fondo)
+        if d <= 20 and not pv.intersects(r) and not any(q.buffer(-0.05).intersects(r) for q in polys):
+            return a2, b2, d
+    return None
 
 
 def _clear(a, bb, west, fondo: float, pv) -> tuple:

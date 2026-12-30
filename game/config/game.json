@@ -4,5 +4,7 @@
   "world_mode": "real",
   "sim_cells": [18, 17],
   "load_radius_m": 420,
-  "unload_radius_m": 560
+  "unload_radius_m": 560,
+  "traffic_cars": 14,
+  "sparring_pos": [-5, 4]
 }

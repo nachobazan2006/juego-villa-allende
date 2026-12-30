@@ -13,6 +13,8 @@ var graph_nodes: Dictionary = {}  # String -> Vector2
 var graph_edges: Array = []  # [[String, String], ...]
 var border_nodes: Dictionary = {}  # String -> true
 var source: Dictionary = {}
+var walk: WalkNet
+var traffic: TrafficNet
 
 
 static func load_zone(zone_id: String) -> ZoneData:
@@ -39,6 +41,8 @@ static func load_zone(zone_id: String) -> ZoneData:
 	for b: Variant in g.get("border", []):
 		z.border_nodes[str(b)] = true
 	z.source = d["source"]
+	z.walk = WalkNet.from_dict(d.get("walk", {}))
+	z.traffic = TrafficNet.from_dict(d.get("traffic", {}))
 	return z
 
 

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/attack_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = "gancho"
+hand = 0
+damage = 22.0
+reach = 1.0
+radius = 0.55
+windup = 0.16
+active = 0.1
+recovery = 0.38
+knockback = 6.0
+lunge = 2.6
+heavy = true
+combo_window = 0.0

@@ -1,0 +1,37 @@
+"""Nada sólido sobre calles, veredas ni senderos (lee el mapa generado que usa el juego)."""
+import json
+from pathlib import Path
+
+import pytest
+from shapely.affinity import rotate, translate
+from shapely.geometry import Point, Polygon, box
+from shapely.ops import unary_union
+from shapely.prepared import prep
+
+CELLS = sorted((Path(__file__).resolve().parents[3] / "game" / "generated" / "polideportivo").glob("cell_*.json"))
+
+
+def _area(t):
+    return unary_union([Polygon([(t[i], t[i + 1]), (t[i + 2], t[i + 3]), (t[i + 4], t[i + 5])]).buffer(0.01) for i in range(0, len(t) - 5, 6)])
+
+
+@pytest.mark.parametrize("path", CELLS, ids=lambda p: p.stem)
+def test_calles_libres(path):
+    d = json.loads(path.read_text(encoding="utf-8"))
+    road, walk, path_ = (_area(d["ground"].get(k, [])) for k in ("road", "sidewalk", "path"))
+    paved = unary_union([road, walk, path_])
+    for b in d["buildings"]:
+        p = Polygon(list(zip(b["ring"][::2], b["ring"][1::2]))).buffer(0)
+        assert p.intersection(paved).area < 0.5, b["id"]
+        if b["kind"] in ("fachada", "roof"):
+            continue        # tienen su propia colisión
+        for c in b.get("solids") or [b["box"][:4]]:
+            q = translate(rotate(box(-c[2] / 2, -c[3] / 2, c[2] / 2, c[3] / 2), b["box"][4], origin=(0, 0), use_radians=True), c[0], c[1])
+            assert q.intersection(paved).area < 3.0, ("pared invisible sobre la calle", b["id"])
+    soft = prep(unary_union([road, path_]))
+    side = prep(walk)
+    for ty, xy in d["trees"].items():
+        for x, z in zip(xy[::2], xy[1::2]):
+            assert not soft.contains(Point(x, z)), (ty, x, z)
+            if ty not in ("street", "lamp", "palm"):
+                assert not side.contains(Point(x, z)), (ty, x, z)

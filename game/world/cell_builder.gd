@@ -3,6 +3,7 @@ extends RefCounted
 ## Convierte el JSON de una celda en datos de malla (en un hilo) y luego en nodos (en el hilo principal).
 ## Las coordenadas del JSON son locales al centro de la celda; el espejado permite la ciudad simulada.
 
+static var _slanted: FontVariation        ## letra inclinada para carteles en cursiva
 const WORLD_LAYER := 1
 const LABEL_RANGE := 70.0  ## distancia máxima a la que se dibujan textos (carteles)
 
@@ -101,7 +102,14 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m)
 	for fv: Variant in d.get("fences", []):
 		_add_fence(bld, cut, fv as Array, styles, center, m)
+	var cars: Array = []
 	for pv: Variant in d.get("props", []):
+		if pv["type"] == "parked_car":     # no es malla de la celda: es un auto al que se puede subir (ParkedCars)
+			var cp := Vector2(float(pv["pos"][0]), float(pv["pos"][1])) * m
+			var cf := Vector2(cos(float(pv["yaw"])), sin(float(pv["yaw"]))) * m
+			cars.append({"pos": _v3(cp, center, 0.03) + Vector3(center.x, 0, center.y), "yaw": atan2(-cf.x, -cf.y),
+				"color": str(pv.get("color", "gris"))})
+			continue
 		Props.add(bld, cut, boxes, labels, pv as Dictionary, styles, center, m)
 	for sv: Variant in d.get("signs", []):
 		_add_corner_sign(bld, labels, sv as Dictionary, styles, center, m)
@@ -113,13 +121,106 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	if td is Dictionary:
 		for ty: String in td:
 			trees[ty] = _tree_xforms(td[ty], center, m, not ty in ["lamp", "flood"])
+	_scatter(trees, gd_scatter(d), boxes, center, m)
 	return {
 		"ground": ground.arrays(), "buildings": bld.arrays() if not bld.is_empty() else [],
 		"cutout": cut.arrays() if not cut.is_empty() else [],
-		"boxes": boxes, "trees": trees, "labels": labels,
+		"boxes": boxes, "cars": cars, "trees": trees, "labels": labels,
 		"tris": (ground.verts.size() + bld.verts.size() + cut.verts.size()) / 3,
 		"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
 	}
+
+
+## Suelos del JSON: [verdes, tapados (calle, vereda, senderos, canchas)] como listas de triángulos planos.
+static func gd_scatter(d: Dictionary) -> Array:
+	var g: Dictionary = d["ground"]
+	var covered: Array = []
+	for k: String in g:
+		if not k in ["green", "base", "forest", "marking"]:
+			covered.append(g[k])
+	if d.has("maqueta"):
+		for s: Dictionary in (d["maqueta"] as Dictionary).get("suelo", []):
+			if s["capa"] != "grass":
+				covered.append(s["t"])
+	return [g.get("green", []), covered]
+
+
+## Relleno decorativo sin colisión: matas de pasto por sectores (sólo se dibujan cerca), arbustos sobre lo verde
+## y un tacho cada tres faroles. No pisa calles, veredas, senderos ni construcciones. Siempre sale igual.
+static func _scatter(trees: Dictionary, src: Array, boxes: Array, center: Vector2, m: Vector2) -> void:
+	const G := 5.0
+	var cover := {}  # casillero de G m -> triángulos que lo tocan
+	for tl: Array in src[1]:
+		for k in range(0, tl.size() - 5, 6):
+			var tri := PackedVector2Array([Vector2(tl[k], tl[k + 1]) * m, Vector2(tl[k + 2], tl[k + 3]) * m, Vector2(tl[k + 4], tl[k + 5]) * m])
+			var lo := (tri[0].min(tri[1]).min(tri[2]) / G).floor()
+			var hi := (tri[0].max(tri[1]).max(tri[2]) / G).floor()
+			for x in range(int(lo.x), int(hi.x) + 1):
+				for y in range(int(lo.y), int(hi.y) + 1):
+					var key := Vector2i(x, y)
+					if not cover.has(key):
+						cover[key] = []
+					(cover[key] as Array).append(tri)
+	var solid := {}
+	for bv: Array in boxes:
+		var half: float = Vector2(bv[1].x, bv[1].z).length() * 0.5
+		var o := Vector2(bv[0].x, bv[0].z)
+		for x in range(floori((o.x - half) / G), floori((o.x + half) / G) + 1):
+			for y in range(floori((o.y - half) / G), floori((o.y + half) / G) + 1):
+				var key := Vector2i(x, y)
+				if not solid.has(key):
+					solid[key] = []
+				(solid[key] as Array).append(bv)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(center)
+	var bushes: Array[Transform3D] = []
+	var greens: Array = src[0]
+	for k in range(0, greens.size() - 5, 6):
+		var a := Vector2(greens[k], greens[k + 1]) * m
+		var u := Vector2(greens[k + 2], greens[k + 3]) * m - a
+		var v := Vector2(greens[k + 4], greens[k + 5]) * m - a
+		var want := absf(u.cross(v)) * 0.5 / 5.0  # una mata cada 5 m²
+		for n in int(want) + (1 if rng.randf() < fmod(want, 1.0) else 0):
+			var r1 := rng.randf()
+			var r2 := rng.randf()
+			if r1 + r2 > 1.0:
+				r1 = 1.0 - r1
+				r2 = 1.0 - r2
+			var p := a + u * r1 + v * r2
+			var size := rng.randf_range(0.6, 1.3)
+			var bush := rng.randf() < 0.012
+			if _blocked(p, cover, solid, G, 0.9 if bush else 0.3):
+				continue
+			var w := p + center
+			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, Terrain.height_at(w.x, w.y), p.y))
+			if bush:
+				bushes.append(xf)
+				continue
+			var chunk := "tuft@%d,%d" % [floori(p.x / 40.0), floori(p.y / 40.0)]
+			if not trees.has(chunk):
+				var fresh: Array[Transform3D] = []
+				trees[chunk] = fresh
+			(trees[chunk] as Array).append(xf)
+	if not bushes.is_empty():
+		trees["bush"] = bushes
+	var bins: Array[Transform3D] = []
+	var lamps: Array = trees.get("lamp", [])
+	for i in range(0, lamps.size(), 3):
+		bins.append((lamps[i] as Transform3D).translated(Vector3(0.45, 0, 0.35)))
+	if not bins.is_empty():
+		trees["bin"] = bins
+
+
+static func _blocked(p: Vector2, cover: Dictionary, solid: Dictionary, g: float, margin: float) -> bool:
+	var key := Vector2i((p / g).floor())
+	for tri: PackedVector2Array in cover.get(key, []):
+		if Geometry2D.point_is_inside_triangle(p, tri[0], tri[1], tri[2]):
+			return true
+	for bv: Array in solid.get(key, []):
+		var q := (p - Vector2(bv[0].x, bv[0].z)).rotated(float(bv[2]))
+		if absf(q.x) < bv[1].x * 0.5 + margin and absf(q.y) < bv[1].z * 0.5 + margin:
+			return true
+	return false
 
 
 static func _tree_xforms(tl: Array, center: Vector2, m: Vector2, vary: bool = true) -> Array[Transform3D]:
@@ -282,7 +383,12 @@ static func _add_building(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array
 			bld.add_box(tb + Vector3(0, 0.25, 0), Vector3(1.2, 0.5, 1.2), Color(0.5, 0.5, 0.5), Basis.IDENTITY, L["concrete"], 1.0)
 			bld.add_cylinder(tb + Vector3(0, 0.5, 0), 0.55, 1.15, 8, Color(0.2, 0.2, 0.22), L["plain"])
 	var yaw := atan2(-u.y, u.x)
-	boxes.append([Vector3(bc.x, base + h * 0.5, bc.y), Vector3(bw, h, bd), yaw])
+	if b.has("solids"):      # planta irregular: varias cajas, para no tapar patios ni calles
+		for sv: Array in b["solids"]:
+			var sc := Vector2(float(sv[0]), float(sv[1])) * m
+			boxes.append([Vector3(sc.x, base + h * 0.5, sc.y), Vector3(float(sv[2]), h, float(sv[3])), yaw])
+	else:
+		boxes.append([Vector3(bc.x, base + h * 0.5, bc.y), Vector3(bw, h, bd), yaw])
 	if front_n != Vector2.ZERO:
 		var fy := base + minf(h, 4.2)
 		if kind == "station":
@@ -325,7 +431,12 @@ static func _canopy(bld: Meshes.Builder, boxes: Array, labels: Array, b: Diction
 			continue
 		var n2 := Vector2(dir.y, -dir.x).normalized() * s
 		bld.add_quad(Vector3(p.x, top - th, p.y), Vector3(q.x, top - th, q.y), Vector3(q.x, top, q.y), Vector3(p.x, top, p.y),
-			Vector3(n2.x, 0, n2.y), Color(0.85, 0.12, 0.1), L["plain"])
+			Vector3(n2.x, 0, n2.y), Color(0.97, 0.97, 0.95) if bool(b.get("fuel", false)) else Color(0.85, 0.12, 0.1), L["plain"])
+		if bool(b.get("fuel", false)):      # franjas amarilla y roja sobre el borde blanco
+			var o3 := Vector3(n2.x, 0, n2.y) * 0.02
+			for fr2: Array in [[0.38, 0.12, Color(0.98, 0.72, 0.1)], [0.12, 0.04, Color(0.85, 0.12, 0.1)]]:
+				bld.add_quad(Vector3(p.x, top - float(fr2[0]), p.y) + o3, Vector3(q.x, top - float(fr2[0]), q.y) + o3, Vector3(q.x, top - float(fr2[1]), q.y) + o3,
+					Vector3(p.x, top - float(fr2[1]), p.y) + o3, Vector3(n2.x, 0, n2.y), fr2[2] as Color, L["plain"])
 		# columna un poco hacia adentro de cada vértice
 		var cp := p.lerp(cen, minf(1.5 / maxf(p.distance_to(cen), 0.01), 0.5))
 		bld.add_box(Vector3(cp.x, base + (top - th - base) * 0.5, cp.y), Vector3(0.4, top - th - base, 0.4), Color(0.92, 0.92, 0.92), Basis.IDENTITY, L["metal"], 1.0)
@@ -351,6 +462,8 @@ static func _canopy(bld: Meshes.Builder, boxes: Array, labels: Array, b: Diction
 			bld.add_box(Vector3(pp.x, base + 0.95, pp.y), Vector3(0.9, 1.7, 0.6), Color(0.95, 0.95, 0.95), bs, L["plain"])
 			bld.add_box(Vector3(pp.x, base + 1.4, pp.y) + Vector3(f.x, 0, f.y) * 0.31, Vector3(0.6, 0.35, 0.02), Color(0.15, 0.15, 0.18), bs, L["plain"])
 		boxes.append([Vector3(ip.x, base + 0.9, ip.y), Vector3(3.4, 1.8, 1.0), yaw])
+	if bool(b.get("sin_cartel", false)):
+		return                                  # el minimercado y el cartel van aparte (relevados)
 	var sw := maxf(ext * 1.2, 8.0)
 	var sp := cen - f * (depth + 5.0)
 	bld.add_box(Vector3(sp.x, base + 1.8, sp.y), Vector3(sw, 3.6, 8.0), Color(0.97, 0.97, 0.97), bs, L["plaster"], 3.0)
@@ -358,15 +471,15 @@ static func _canopy(bld: Meshes.Builder, boxes: Array, labels: Array, b: Diction
 	boxes.append([Vector3(sp.x, base + 1.8, sp.y), Vector3(8.0, 3.6, sw), yaw])
 	var py := cen + f * (depth + 2.0) + side * (ext + 1.0)
 	bld.add_box(Vector3(py.x, base + 3.5, py.y), Vector3(0.35, 7.0, 0.35), Color(0.8, 0.8, 0.8), bs, L["metal"], 1.0)
-	bld.add_box(Vector3(py.x, base + 6.3, py.y), Vector3(2.6, 2.2, 0.4), Color(0.85, 0.12, 0.1), bs, L["plain"])
+	bld.add_box(Vector3(py.x, base + 6.3, py.y), Vector3(2.6, 2.2, 0.4), Color(0.96, 0.96, 0.95), bs, L["plain"])
 	boxes.append([Vector3(py.x, base + 3.5, py.y), Vector3(0.4, 7.0, 0.4), 0.0])
 	var nm := str(b.get("name", "")).to_upper()
 	for sgn: float in [1.0, -1.0]:
 		var fb := basis_to(f * sgn)
 		labels.append({"pos": Vector3(py.x, base + 6.6, py.y) + Vector3(f.x, 0, f.y) * sgn * 0.22, "basis": fb, "text": nm,
-			"size": 64, "px": 0.012, "color": Color.WHITE})
+			"size": 64, "px": 0.012, "color": Color(0.85, 0.12, 0.1)})
 		labels.append({"pos": Vector3(py.x, base + 5.8, py.y) + Vector3(f.x, 0, f.y) * sgn * 0.22, "basis": fb, "text": "GNC · NAFTA",
-			"size": 40, "px": 0.008, "color": Color(1, 0.95, 0.6)})
+			"size": 40, "px": 0.008, "color": Color(0.9, 0.55, 0.05)})
 
 
 ## Toldo de local sin nombre conocido (no se inventan nombres).
@@ -545,16 +658,19 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 	var trees: Dictionary = result["trees"]
 	for ty: String in trees:
 		var xf: Array[Transform3D] = trees[ty]
-		if xf.is_empty() or not tree_meshes.has(ty):
+		if xf.is_empty() or not tree_meshes.has(ty.get_slice("@", 0)):
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = tree_meshes[ty]
+		mm.mesh = tree_meshes[ty.get_slice("@", 0)]
 		mm.instance_count = xf.size()
 		for i in xf.size():
 			mm.set_instance_transform(i, xf[i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		if ty.begins_with("tuft"):
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = 70.0
 		root.add_child(mmi)
 	for lv: Variant in result["labels"]:
 		var l: Dictionary = lv
@@ -581,6 +697,12 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 		lab.pixel_size = float(l["px"])
 		lab.modulate = l["color"]
 		lab.outline_size = 0
+		if bool(l.get("cursiva", false)):
+			if _slanted == null:
+				_slanted = FontVariation.new()
+				_slanted.base_font = ThemeDB.fallback_font
+				_slanted.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.28, 1.0), Vector2.ZERO)
+			lab.font = _slanted
 		lab.double_sided = false
 		lab.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		lab.visibility_range_end = LABEL_RANGE
@@ -597,7 +719,7 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 			shape.size = b[1]
 			var owner_id := body.create_shape_owner(body)
 			body.shape_owner_add_shape(owner_id, shape)
-			body.shape_owner_set_transform(owner_id, Transform3D(Basis(Vector3.UP, float(b[2])), b[0]))
+			body.shape_owner_set_transform(owner_id, Transform3D(Basis(Vector3.UP, float(b[2])) * Basis(Vector3.RIGHT, float(b[3]) if b.size() > 3 else 0.0), b[0]))
 		root.add_child(body)
 	parent.add_child(root)
 	return root

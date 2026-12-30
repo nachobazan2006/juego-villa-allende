@@ -59,3 +59,29 @@ Un local puede llevar además:
 - `retiro` (metros);
 - `terraza` (`{"mesas": n}`);
 - `letras` propias (`{t, c}`).
+
+### `detalles`: piezas sueltas de un frente
+
+Lista opcional en cualquier edificio de `comercios.json`, para copiar un frente con precisión. Medidas en metros: `u` a lo largo del frente (0 = extremo `s0`; crece hacia `s1`), `y` altura, `d` hacia la calle. `c` = color, `tex` = capa de textura.
+
+- `caja`: `u`, `y`, `d` como [desde, hasta]; `choca` agrega colisión.
+- `panel`: paño plano (vidrio, puerta); `u`, `y` como [desde, hasta]; `rep` repite la textura.
+- `toldo`: `u` [desde, hasta], `y` del enganche, `sale`, `cae`, `faldon`, `c2` (faldón), `barra`.
+- `maceta`: `u` [centro], `d`, `y` base, `r`, `h`, `redonda`, `planta` (alto), `copa`.
+- `texto`: `u` [centro], `y`, `t`, `ancho`, `giro` (grados).
+
+Con `detalles` completos, el local va con `"frente": "pared"` y el color del frente en su `pared`. Los frentes de Sáenz Peña están a la sombra: usar colores más claros que en la foto. Ejemplo: `lodepablo`.
+
+## `rio_janeiro.json` (Av. Río de Janeiro, lado este)
+
+Mismo formato que `comercios.json`, pero se aplica **al final** de la generación (`comercios.insertar`): saca sólo lo que ocupa su lugar y no
+mueve ninguna otra casa. Campos propios, en s/t del predio: `despejar` y `suelo` (rectángulos `[s0, s1, t0, t1]`; `suelo` lleva antes el tipo),
+`arboles` y `mesas` (puntos). Un árbol que cae sobre la calle o la vereda se descarta y queda anotado en el reporte.
+
+Piezas nuevas de `detalles`: `escalera` (sube de `y[0]` en `d[0]` a `y[1]` en `d[1]`, se camina), `techo` (`eje` u/d, `cuatro` = cuatro aguas,
+`pared` = color del triángulo), `disco` (`r`, `oval`), `reja` y, en `texto`, `lado` para escribir sobre la pared lateral norte.
+
+## `alrededores.json` (Sáenz Peña, Santander, Chuii, Shell y plazoleta)
+
+Mismo formato que `rio_janeiro.json`; se aplica después. Suma: `frentes` (`id` de un local de `comercios.json` → aspecto nuevo, misma huella),
+`bancos` (`[s, t, giro en grados]`), `ajustes` (claves sueltas para otro edificio, p. ej. `sin_cartel` en la estación: saca el minimercado y el cartel automáticos) y, en `texto`, `cursiva`.

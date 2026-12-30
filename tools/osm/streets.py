@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import random
 
 from shapely.geometry import LineString, Point
 from shapely.prepared import prep
@@ -34,10 +35,10 @@ def corner_signs(features, road_geom, half: float) -> list[dict]:
         if not (-half < p[0] < half and -half < p[1] < half):
             continue
         maxw = max(v[2] for v in names.values())
-        r = maxw / 2 + 1.4
         best = None
-        for k in range(16):
-            a = k * math.pi / 8 + math.pi / 16
+        for k in range(64):
+            r = maxw / 2 + 1.4 + (k // 16)
+            a = (k % 16) * math.pi / 8 + math.pi / 16
             q = Point(p[0] + math.cos(a) * r, p[1] + math.sin(a) * r)
             if not proad.contains(q):
                 best = q
@@ -61,7 +62,7 @@ def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
             continue
         if not isinstance(f.geom, LineString) or f.tags.get("junction") == "roundabout":
             continue
-        off = (road_width(f.tags) or 7.0) / 2 + SIDEWALK_W - 0.7
+        off = (road_width(f.tags) or 7.0) / 2 + 0.6   # contra el cordón: deja libre el paso de peatones
         for side in (off, -off):
             try:
                 line = f.geom.offset_curve(side)
@@ -103,3 +104,33 @@ def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
                     pts.append((q.x, q.y, "lamp"))
                 d += spacing
     return pts
+
+
+def parked_cars(features, avoid, half: float, seed: int, spacing: float = 26.0) -> list:
+    """Autos estacionados contra el cordón derecho de las calles de barrio, mirando en el sentido de circulación."""
+    rng = random.Random(seed)
+    pav = prep(avoid)
+    out = []
+    for f in features:
+        if f.tags.get("highway") != "residential" or is_skipped(f.tags) or not isinstance(f.geom, LineString):
+            continue
+        w = road_width(f.tags) or 7.0
+        if w < 6.5 or f.tags.get("junction") == "roundabout":
+            continue
+        d = rng.uniform(4.0, spacing)
+        while d < f.geom.length - 4.0:
+            p, q = f.geom.interpolate(d - 0.5), f.geom.interpolate(d + 0.5)
+            ux, uz = q.x - p.x, q.y - p.y
+            n = math.hypot(ux, uz) or 1.0
+            ux, uz = ux / n, uz / n
+            # en doble mano se estaciona de los dos lados, cada uno en su sentido
+            s = -1.0 if f.tags.get("oneway") != "yes" and rng.random() < 0.5 else 1.0
+            ux, uz = ux * s, uz * s
+            off = w / 2 - 1.15
+            c = Point((p.x + q.x) / 2 - uz * off, (p.y + q.y) / 2 + ux * off)
+            body = LineString([(c.x - ux * 2.0, c.y - uz * 2.0), (c.x + ux * 2.0, c.y + uz * 2.0)]).buffer(0.9, cap_style=2)
+            if abs(c.x) < half - 3 and abs(c.y) < half - 3 and not pav.intersects(body):
+                out.append({"type": "parked_car", "pos": [round(c.x, 2), round(c.y, 2)], "yaw": round(math.atan2(uz, ux), 4),
+                            "color": rng.choice(["blanco", "gris", "rojo", "azul", "negro"])})
+            d += spacing * rng.uniform(0.6, 1.6)
+    return out

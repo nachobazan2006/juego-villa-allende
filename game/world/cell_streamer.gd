@@ -7,6 +7,9 @@ extends Node3D
 ## Modo "simulated": grilla grande que repite la zona espejándola por baldosas (los bordes coinciden).
 ## En simulado NO se reutilizan resultados: cada celda se lee y arma de cero, como si fuera única.
 
+signal cell_attached(cell: Vector2i, cars: Array)
+signal cell_removed(cell: Vector2i)
+
 var zone: ZoneData
 var simulated := false
 var grid := Vector2i.ONE
@@ -86,6 +89,7 @@ func update_focus(focus: Vector3) -> void:
 		if cell_center(c).distance_to(f) > unload_radius:
 			(_loaded[c] as Node3D).queue_free()
 			_loaded.erase(c)
+			cell_removed.emit(c)
 	var want: Array = []
 	var r := int(ceil(load_radius / zone.cell_m)) + 1
 	var base := Vector2i(floori((f.x + zone.size_m * 0.5) / zone.cell_m), floori((f.y + zone.size_m * 0.5) / zone.cell_m)) + offset_cells
@@ -170,6 +174,7 @@ func _attach(budget: int) -> void:
 		var res: Dictionary = q[1]
 		var t0 := Time.get_ticks_usec()
 		_loaded[c] = CellBuilder.attach(res, self, cell_center(c), _tree_meshes)
+		cell_attached.emit(c, res["cars"])
 		var t1 := Time.get_ticks_usec()
 		load_log.append({"cell": [c.x, c.y], "total_ms": (t1 - int(q[2])) / 1000.0,
 			"build_ms": float(res["build_ms"]), "attach_ms": (t1 - t0) / 1000.0, "tris": int(res["tris"])})

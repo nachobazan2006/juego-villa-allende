@@ -26,5 +26,43 @@ No se usan tiles, APIs pagas ni datos de Google.
 - Nombres de comercios: texto liso tal como se lee en la vía pública, sin logos ni tipografías de marca.
 - Texturas nuevas (`corrugated`, `slats`, `glass`, `shutter`): pintadas por código en `tools/textures/make_textures.py`; son de producción propia.
 
+## Frentes de Av. Río de Janeiro
+- Capturas de Street View enviadas por el usuario: sólo referencia visual para modelar a mano. No se guardan en el repositorio ni se usan como textura. Textos lisos, sin logos.
+- Ubicación contrastada con huellas de Overture Maps (tema buildings, ODbL; © OpenStreetMap contributors, Overture Maps Foundation). No se copiaron polígonos: se usaron para situar los frentes de `rio_janeiro.json`.
+
+## Alrededores del Polideportivo (`alrededores.json`)
+- 43 capturas de Street View enviadas por el usuario: sólo referencia visual, no se guardan ni se usan como textura. Textos lisos, sin logos.
+- Ubicaciones: OpenStreetMap (ODbL) y contraste con huellas de Overture Maps, sin copiar polígonos.
+
 ## Maqueta del Polideportivo (v12)
 - `data/corrections/polideportivo/maqueta/Minoldo-V4.glb`: maqueta hecha y corregida por el usuario ("Minoldo V4"). El contorno del parque viene de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL, way 157802440), así que el archivo lleva esa atribución. Se usa como geometría del juego. El visor HTML que la acompaña no se guarda en el repositorio.
+
+## Personajes y animaciones: Microsoft Rocketbox (MIT)
+
+`game/characters/*` deriva de Male_Adult_02, 04, 09, 10 y 14, Female_Adult_01, 03 y 05, y las animaciones idle_neutral_01, walk_neutral y run_neutral (m_ y f_) de
+https://github.com/microsoft/Microsoft-Rocketbox (texturas reducidas a 256 px, animaciones remuestreadas).
+El juego distribuido tiene que incluir este aviso:
+
+```
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

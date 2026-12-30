@@ -1,72 +1,137 @@
 class_name Car
 extends CharacterBody3D
-## Auto arcade cinemático: sin física de ruedas, fácil de manejar y barato.
+## Auto arcade cinemático: sin física de ruedas, fácil de manejar y barato. Estacionado no procesa nada y se dibuja
+## como una sola malla; "despierta" al subirse o al recibir un choque.
+
+signal crashed(impact: float)      ## m/s perdidos de golpe
+signal ran_over(target: Node3D)
 
 const CAR_LAYER := 4
+const BODY_MASK := 8 | 2           ## peatones (Melee.NPC_LAYER) y jugador a pie (Player.PLAYER_LAYER)
+const CRASH_MIN := 4.0             ## m/s de golpe que ya abollan
+const CRASH_DAMAGE := 3.2          ## daño por cada m/s por encima
+const RUN_OVER_MIN := 2.5
+const PARKED_RANGE := 170.0
 
 @export var def: CarDef
+var paint := Color(0, 0, 0, 0)     ## color propio; transparente = el del modelo
 var speed := 0.0  ## m/s, positivo hacia adelante
 var driven := false
 var autopilot := false
+var ai: TrafficDriver             ## conductor de la calle (null = nadie o el jugador)
 var gravity := 20.0
+var health: Health
+var display_name := "Auto"
+var parked := false                ## arranca estacionado (sin procesar)
+var touched := false               ## alguna vez se usó o lo chocaron: no se borra al alejarse
+var spin_wheels := true
+var _meshes: Dictionary
+var _still: MeshInstance3D
+var _body: MeshInstance3D
+var _lights: MeshInstance3D
 var _wheels: Array[Node3D] = []  ## pivotes (giran para doblar)
 var _wheel_meshes: Array[MeshInstance3D] = []  ## ruedas (rotan con la velocidad)
 var _spin := 0.0
 var _steer_vis := 0.0
 var _tail_mat: StandardMaterial3D
-var spin_wheels := true
+var _smoke: CPUParticles3D
+var _hit_t: Dictionary = {}        ## cuerpo -> segundos hasta poder atropellarlo de nuevo
+var _crash_t := 0.0
+var _bumper_shape: BoxShape3D
 
 
 func _ready() -> void:
 	if def == null:
 		def = CarDef.new()
+	display_name = def.display_name
+	add_to_group("cars")
 	collision_layer = CAR_LAYER
-	collision_mask = CellBuilder.WORLD_LAYER
+	collision_mask = CellBuilder.WORLD_LAYER | CAR_LAYER
 	var col := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(def.size.x, def.size.y * 0.7, def.size.z)
 	col.shape = bs
-	col.position.y = def.size.y * 0.45
+	col.position.y = def.size.y * 0.35 + 0.01   # apoya en el piso: si queda más alto, el auto se hunde
 	add_child(col)
-	var s := def.size
-	var b := Meshes.Builder.new()
-	_build_body(b, s)
-	var body := MeshInstance3D.new()
-	body.mesh = b.to_mesh()
-	add_child(body)
+	_bumper_shape = BoxShape3D.new()
+	_bumper_shape.size = Vector3(def.size.x, 1.2, def.size.z + 0.3)
+	health = Health.new()
+	health.max_hp = def.toughness
+	health.regen_delay = 0.0
+	add_child(health)
+	floor_snap_length = 0.4
+	_meshes = CarBody.get_meshes(def, paint if paint.a > 0.0 else def.body_color)
+	if parked:
+		_still = MeshInstance3D.new()
+		_still.mesh = _meshes["parked"]
+		_still.visibility_range_end = PARKED_RANGE
+		add_child(_still)
+		_sleep()
+	else:
+		_build_moving()
+
+
+func _build_moving() -> void:
+	_body = MeshInstance3D.new()
+	_body.mesh = _meshes["body"]
+	add_child(_body)
 	# Luces: superficies emisivas aparte (con glow encendido brillan suave).
-	var heads := Meshes.Builder.new()
-	heads.add_box(Vector3(-s.x * 0.32, s.y * 0.45, -s.z * 0.5), Vector3(0.3, 0.15, 0.05), Color.WHITE)
-	heads.add_box(Vector3(s.x * 0.32, s.y * 0.45, -s.z * 0.5), Vector3(0.3, 0.15, 0.05), Color.WHITE)
-	var tails := Meshes.Builder.new()
-	tails.add_box(Vector3(-s.x * 0.32, s.y * 0.45, s.z * 0.5), Vector3(0.3, 0.12, 0.05), Color.WHITE)
-	tails.add_box(Vector3(s.x * 0.32, s.y * 0.45, s.z * 0.5), Vector3(0.3, 0.12, 0.05), Color.WHITE)
 	var lm := ArrayMesh.new()
-	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, heads.arrays())
-	lm.surface_set_material(0, Meshes.emissive_material(Color(1.0, 0.95, 0.8), 2.5))
-	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tails.arrays())
-	_tail_mat = Meshes.emissive_material(Color(0.9, 0.05, 0.03), 1.2)
+	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _meshes["heads"])
+	lm.surface_set_material(0, Meshes.emissive_material(Color(1.0, 0.95, 0.8), 1.3))
+	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _meshes["tails"])
+	_tail_mat = Meshes.emissive_material(Color(0.8, 0.05, 0.03), 0.8).duplicate() as StandardMaterial3D
 	lm.surface_set_material(1, _tail_mat)
-	var lights := MeshInstance3D.new()
-	lights.mesh = lm
-	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(lights)
-	# Ruedas: cilindro de 10 lados con llanta clara; pivote para doblar + malla que rota.
-	var wb := Meshes.Builder.new()
-	wb.add_cylinder(Vector3(0, -0.13, 0), 0.31, 0.26, 10, Color(0.12, 0.12, 0.12), Meshes.layer("metal"), Color(0.7, 0.7, 0.72))
-	wb.add_tri(Vector3(0, -0.13, 0), Vector3(0.31, -0.13, 0), Vector3(0, -0.13, 0.31), Vector3.DOWN, Color(0.7, 0.7, 0.72))
-	var wmesh := wb.to_mesh()
-	for p: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
+	_lights = MeshInstance3D.new()
+	_lights.mesh = lm
+	_lights.visibility_range_end = 110.0
+	_lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_lights)
+	for p in CarBody.wheel_spots(def):
 		var pivot := Node3D.new()
-		pivot.position = Vector3(p.x * (s.x * 0.5 - 0.05), 0.31, p.z * s.z * 0.32)
+		pivot.position = p
 		add_child(pivot)
 		var w := MeshInstance3D.new()
-		w.mesh = wmesh
-		w.basis = Basis(Vector3.FORWARD, PI * 0.5 * p.x)
+		w.mesh = _meshes["wheel"]
+		w.visibility_range_end = 110.0
+		w.basis = CarBody.wheel_basis(signf(p.x))
 		pivot.add_child(w)
 		_wheels.append(pivot)
 		_wheel_meshes.append(w)
-	floor_snap_length = 0.4
+
+
+func _sleep() -> void:
+	velocity = Vector3.ZERO
+	speed = 0.0
+	set_physics_process(false)
+	set_process(false)
+
+
+## Pasa de adorno estacionado a auto de verdad.
+func wake() -> void:
+	touched = true
+	if _still:
+		_still.queue_free()
+		_still = null
+		_build_moving()
+	set_physics_process(true)
+	set_process(true)
+
+
+func set_driven(on: bool) -> void:
+	driven = on
+	if on:
+		wake()
+
+
+func is_wrecked() -> bool:
+	return health.is_dead()
+
+
+## Distancia en el plano desde un punto hasta la carrocería (0 = pegado).
+func gap_to(p: Vector3) -> float:
+	var q := to_local(p)
+	return Vector2(maxf(absf(q.x) - def.size.x * 0.5, 0.0), maxf(absf(q.z) - def.size.z * 0.5, 0.0)).length()
 
 
 func _physics_process(delta: float) -> void:
@@ -79,14 +144,22 @@ func _physics_process(delta: float) -> void:
 		throttle = Input.get_axis("move_back", "move_forward")
 		steer = Input.get_axis("move_right", "move_left")
 		handbrake = Input.is_action_pressed("jump")
+	elif ai:
+		ai.tick(delta)
+		throttle = ai.throttle
+		steer = ai.steer
+	if is_wrecked():
+		throttle = minf(throttle, 0.0) if speed > 0.5 else 0.0   # fundido: sólo frena
+	var tired := 1.0 if health.ratio() > 0.35 else 0.7
 	if throttle > 0.0:
-		speed += (def.acceleration if speed >= 0.0 else def.brake) * throttle * delta
+		speed += (def.acceleration * tired if speed >= 0.0 else def.brake) * throttle * delta
 	elif throttle < 0.0:
 		speed += (def.brake if speed > 0.0 else def.acceleration * 0.7) * throttle * delta
-	speed = move_toward(speed, 0.0, def.drag * delta + (def.brake * 0.8 * delta if handbrake else 0.0))
-	speed = clampf(speed, -def.reverse_speed, def.max_speed)
+	var hold := 0.0 if driven or ai else 4.0
+	speed = move_toward(speed, 0.0, (def.drag + hold) * delta + (def.brake * 0.8 * delta if handbrake else 0.0))
+	speed = clampf(speed, -def.reverse_speed, def.max_speed * tired)
 	# Giro: más fuerte a baja velocidad, nunca parado.
-	var sf := clampf(absf(speed) / 6.0, 0.0, 1.0) * (1.0 - 0.45 * absf(speed) / def.max_speed)
+	var sf := clampf(absf(speed) / (3.0 if ai else 6.0), 0.0, 1.0) * (1.0 - 0.45 * absf(speed) / def.max_speed)
 	rotation.y += steer * def.steer_rate * sf * signf(speed) * delta
 	_steer_vis = steer
 	var fwd := -global_basis.z
@@ -96,100 +169,171 @@ func _physics_process(delta: float) -> void:
 	velocity.x = horiz.x
 	velocity.z = horiz.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - gravity * delta
+	_run_over(delta, horiz)
 	move_and_slide()
-	if get_slide_collision_count() > 0:
-		for i in get_slide_collision_count():
-			var n := get_slide_collision(i).get_normal()
-			if absf(n.y) < 0.5 and fwd.dot(n) * signf(speed) < -0.3:
-				speed *= 0.4  # choque frontal: pierde velocidad
-				break
+	_crash_t -= delta
+	_check_crash(horiz)
 	# Si una pared frena al auto, la velocidad interna se ajusta a la real.
 	var actual := get_real_velocity().dot(fwd)
 	if absf(actual) < absf(speed) - 4.0:
 		speed = actual
+	if not driven and ai == null and absf(speed) < 0.1 and horiz.length() < 0.1 and is_on_floor():
+		_sleep()
+
+
+func _check_crash(before: Vector3) -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) > 0.5:
+			continue
+		var impact := maxf(0.0, -before.dot(n))
+		var other := c.get_collider() as Car
+		if other and impact > 0.5:
+			other.shove(-n * impact * 0.6, c.get_position(), impact)
+		if impact > 1.0:
+			speed *= 0.65 if other else 0.4
+		if impact > CRASH_MIN:
+			crash(impact, c.get_position())
+		return
+
+
+## Lo empuja otro auto.
+func shove(push: Vector3, at: Vector3, impact: float) -> void:
+	wake()
+	velocity += Vector3(push.x, 0.0, push.z)
+	if impact > CRASH_MIN:
+		crash(impact * 0.8, at)
+
+
+func crash(impact: float, at: Vector3) -> void:
+	if _crash_t > 0.0:
+		return
+	_crash_t = 0.35
+	health.apply(Hit.make((impact - CRASH_MIN) * CRASH_DAMAGE, Vector3.ZERO, 0.0, null))
+	_dent(at, clampf(impact * 0.018, 0.06, 0.3))
+	_update_smoke()
+	crashed.emit(impact)
+
+
+## Golpea a las personas que toca. Cuanto más rápido, más daño y más lejos salen.
+func _run_over(delta: float, v: Vector3) -> void:
+	for k: Variant in _hit_t.keys():
+		_hit_t[k] -= delta
+		if _hit_t[k] <= 0.0:
+			_hit_t.erase(k)
+	var sp := v.length()
+	if sp < RUN_OVER_MIN:
+		return
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _bumper_shape
+	q.transform = Transform3D(global_basis, global_position + Vector3.UP * 0.9 + v * delta)
+	q.collision_mask = BODY_MASK
+	for r in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var b := r["collider"] as Node3D
+		if b == null or not b.has_method("take_hit") or _hit_t.has(b.get_instance_id()):
+			continue
+		var to := b.global_position - global_position
+		to.y = 0.0
+		if to.dot(v) < 0.0:
+			continue     # quedó atrás: no lo toca la trompa
+		_hit_t[b.get_instance_id()] = 1.0
+		var side := (to - v / sp * to.dot(v / sp)).normalized() * 0.35
+		b.call("take_hit", Hit.make((sp - 1.0) * 6.0, v / sp + side, sp * 0.75, self, sp > 4.0))
+		speed *= 0.88
+		ran_over.emit(b)
+
+
+## Hunde los vértices de la chapa cercanos al golpe (sobre una copia propia de la malla).
+func _dent(at: Vector3, depth: float) -> void:
+	if _body == null:
+		return
+	var p := to_local(at)
+	p.y = def.belt_h * 0.65
+	for mi: MeshInstance3D in [_body, _lights]:
+		mi.mesh = _dented(mi.mesh as ArrayMesh, p, depth)
+
+
+static func _dented(src: ArrayMesh, p: Vector3, depth: float) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var a := src.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		for i in v.size():
+			var w := 1.0 - v[i].distance_to(p) / 0.95
+			if w <= 0.0:
+				continue
+			var inward := Vector3(-v[i].x, -0.15, -v[i].z).normalized()
+			# irregular pero igual para vértices que coinciden: no abre la chapa
+			var wob := 0.6 + 0.4 * sin(v[i].x * 17.0 + v[i].z * 23.0 + v[i].y * 11.0)
+			v[i] += inward * depth * w * wob
+			c[i] = c[i].lerp(Color(0.2, 0.19, 0.18), 0.35 * w * wob)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_COLOR] = c
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, src.surface_get_material(s))
+	return out
+
+
+func _update_smoke() -> void:
+	if health.ratio() > 0.45:
+		return
+	if _smoke == null:
+		_smoke = CPUParticles3D.new()
+		_smoke.position = Vector3(0, def.hood_h, def.axle_front * def.size.z)
+		_smoke.amount = 18
+		_smoke.lifetime = 1.8
+		_smoke.local_coords = false
+		_smoke.direction = Vector3.UP
+		_smoke.spread = 15.0
+		_smoke.gravity = Vector3(0.4, 1.2, 0)
+		_smoke.initial_velocity_min = 0.6
+		_smoke.initial_velocity_max = 1.3
+		_smoke.scale_amount_min = 0.7
+		_smoke.scale_amount_max = 1.5
+		var ramp := Gradient.new()
+		ramp.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
+		_smoke.color_ramp = ramp
+		var dot := GradientTexture2D.new()
+		var gr := Gradient.new()
+		gr.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		dot.gradient = gr
+		dot.fill = GradientTexture2D.FILL_RADIAL
+		dot.fill_from = Vector2(0.5, 0.5)
+		dot.fill_to = Vector2(0.5, 0.0)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = dot
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		var qm := QuadMesh.new()
+		qm.material = m
+		_smoke.mesh = qm
+		add_child(_smoke)
+	_smoke.color = Color(0.12, 0.12, 0.12) if is_wrecked() else Color(0.7, 0.7, 0.7)
 
 
 func _process(delta: float) -> void:
 	# Ruedas: giran con la velocidad (también con piloto automático) y las delanteras doblan.
 	var v := get_real_velocity().dot(-global_basis.z) if not autopilot else speed
-	_spin = wrapf(_spin - v / 0.31 * delta, 0.0, TAU)
+	_spin = wrapf(_spin - v / def.wheel_r * delta, 0.0, TAU)
 	for i in 4:
 		var side := -1.0 if i % 2 == 0 else 1.0
-		_wheel_meshes[i].basis = Basis(Vector3.RIGHT, _spin if spin_wheels else 0.0) * Basis(Vector3.FORWARD, PI * 0.5 * side)
+		_wheel_meshes[i].basis = Basis(Vector3.RIGHT, _spin if spin_wheels else 0.0) * CarBody.wheel_basis(side)
 		if i < 2:
 			_wheels[i].rotation.y = lerpf(_wheels[i].rotation.y, _steer_vis * 0.45, clampf(delta * 12.0, 0.0, 1.0))
 	var braking := driven and Input.get_axis("move_back", "move_forward") < 0.0 and speed > 0.5
-	_tail_mat.emission_energy_multiplier = 3.0 if braking else 1.2
+	if ai:
+		braking = ai.throttle < -0.1 or ai.limit < 0.3
+	_tail_mat.emission_energy_multiplier = 3.0 if braking else 0.8
+
+
+## Velocidad real en el plano, incluso si va sin conductor.
+func moving() -> float:
+	return Vector2(velocity.x, velocity.z).length()
 
 
 func kmh() -> float:
 	return absf(speed) * 3.6
-
-
-## Carrocería de hatchback por perfil lateral extruido: capot, parabrisas inclinado, techo, portón;
-## la parte alta se angosta (caída de los vidrios) y las aristas tienen normales suaves (sin cajas).
-func _build_body(b: Meshes.Builder, s: Vector3) -> void:
-	var kz := s.z / 4.0
-	var ky := s.y / 1.45
-	# (z, y) de adelante (-Z) hacia atrás, recorriendo el contorno por arriba
-	var prof: Array[Vector2] = [Vector2(-2.0, 0.28), Vector2(-2.03, 0.56), Vector2(-1.92, 0.74), Vector2(-0.9, 0.88),
-		Vector2(-0.22, 1.36), Vector2(0.95, 1.4), Vector2(1.78, 1.02), Vector2(2.0, 0.6), Vector2(1.98, 0.28)]
-	var belt := 0.9 * ky
-	var pts: Array[Vector3] = []
-	for p in prof:
-		var y := p.y * ky
-		var hw := s.x * 0.5 * (1.0 - 0.17 * clampf((y - belt) / (0.45 * ky), 0.0, 1.0))
-		pts.append(Vector3(hw, y, p.x * kz))
-	var n := pts.size()
-	var glass := def.cabin_color
-	var paint := def.body_color
-	# franja alrededor (de un costado al otro), con normal por vértice promediada entre tramos vecinos
-	var nrm: Array[Vector3] = []
-	for i in n:
-		var a := pts[maxi(i - 1, 0)]
-		var c := pts[mini(i + 1, n - 1)]
-		var t := Vector2(c.z - a.z, c.y - a.y).normalized()
-		nrm.append(Vector3(0, t.x, -t.y).normalized() if i > 0 and i < n - 1 else Vector3(0, 0, -1 if i == 0 else 1))
-	for i in n - 1:
-		var p0 := pts[i]
-		var p1 := pts[i + 1]
-		var col := glass if (i == 3 or i == 5) else paint     # parabrisas y luneta
-		var l0 := Vector3(-p0.x, p0.y, p0.z)
-		var l1 := Vector3(-p1.x, p1.y, p1.z)
-		var n0 := nrm[i]
-		var n1 := nrm[i + 1]
-		var u := Vector2(0, 0)
-		b.add_tri_smooth(l0, p0, p1, n0, n0, n1, col, 0, u, u, u)
-		b.add_tri_smooth(l0, p1, l1, n0, n1, n1, col, 0, u, u, u)
-	# costados: chapa hasta la línea de cintura y vidrios arriba, con parante central de chapa
-	for sx: float in [-1.0, 1.0]:
-		var side := Vector3(sx, 0, 0)
-		# chapa: contorno inferior (en orden) cerrado por la línea de cintura
-		var lower: Array[Vector3] = [pts[0], pts[1], pts[2], Vector3(pts[3].x, belt, pts[3].z), Vector3(pts[6].x, belt, pts[6].z), pts[7], pts[8]]
-		var cen := Vector3.ZERO
-		for q in lower:
-			cen += q
-		cen /= lower.size()
-		for i in lower.size():
-			var a := lower[i]
-			var c := lower[(i + 1) % lower.size()]
-			b.add_tri(Vector3(cen.x * sx, cen.y, cen.z), Vector3(a.x * sx, a.y, a.z), Vector3(c.x * sx, c.y, c.z), side, paint, 0)
-		# vidrios laterales (trapecio) y parante B
-		var g: Array[Vector3] = [Vector3(pts[3].x, belt, pts[3].z), pts[4], pts[5], Vector3(pts[6].x, belt, pts[6].z)]
-		var inset := 0.04
-		for i in 4:
-			g[i] = Vector3((g[i].x - inset * 0.3) * sx, g[i].y, g[i].z)
-		b.add_quad(g[0], g[3], g[2], g[1], side, glass, 0)
-		var bz := lerpf(pts[4].z, pts[5].z, 0.45)
-		var bw := 0.09
-		var bt := lerpf(pts[4].x, pts[5].x, 0.45) * sx + side.x * 0.005
-		b.add_quad(Vector3(bt, belt, bz - bw), Vector3(bt, belt, bz + bw), Vector3(bt, pts[5].y - 0.03, bz + bw),
-			Vector3(bt, pts[4].y - 0.03, bz - bw), side, paint, 0)
-	# paragolpes y molduras oscuras, arcos de rueda
-	var trim := Color(0.13, 0.13, 0.14)
-	b.add_box(Vector3(0, 0.34 * ky, -s.z * 0.5 - 0.03), Vector3(s.x * 0.98, 0.16 * ky, 0.1), trim)
-	b.add_box(Vector3(0, 0.34 * ky, s.z * 0.5 + 0.02), Vector3(s.x * 0.98, 0.16 * ky, 0.1), trim)
-	for sx: float in [-1.0, 1.0]:
-		b.add_box(Vector3(sx * s.x * 0.501, 0.34 * ky, 0), Vector3(0.02, 0.07, s.z * 0.5), trim)
-		b.add_box(Vector3(sx * (s.x * 0.5 + 0.02), 0.98 * ky, -0.55 * kz), Vector3(0.1, 0.07, 0.16), paint)  # espejo
-

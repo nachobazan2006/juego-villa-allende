@@ -89,3 +89,49 @@ Formato: decisión — motivo — alternativa descartada.
       - La lona del patio de 398 es Rancho Tucumano: lo indicó el usuario; va en texto liso, sin logo.
       - "Área Deportes" no va en ese local, según el usuario; queda sin nombre hasta saber dónde va.
     - **Descartado:** rehacer la maqueta a mano con primitivas del juego (se perdería fidelidad) y mezclar los hitos viejos con la maqueta (duplicados y posiciones en conflicto).
+
+41. **Pelea y vida (MVP "onda GTA", etapa 1)** — el usuario amplió el alcance: peatones, pelea a piñas, manejar cualquier auto y tráfico pasan a estar dentro (antes figuraban fuera de alcance). Violencia arcade, sin sangre.
+    - **Vida.** Nodo reutilizable `game/combat/health.gd`. Quien puede recibir golpes tiene `take_hit(hit: Hit)`; los peatones van a usar lo mismo.
+    - **Golpes como datos** (`game/combat/defs/*.tres`): jab, directo y gancho encadenados. El gancho tumba. Zona de golpe esférica con control de paredes (`melee.gd`) y puntería que se corrige hacia el blanco cercano.
+    - **Animación** por código sobre el mismo esqueleto de nodos de `human.gd` — descartado: animaciones importadas (ver 38).
+    - **Sparring** de práctica (`sparring_pos` en `game.json`; no aparece en las mediciones, para que sigan siendo comparables). No devuelve golpes.
+    - **Jugador:** 100 de vida, se recupera a los 6 s sin recibir daño, se lastima al caer de más de unos 3 m, y al quedar K.O. reaparece en el inicio a los 4 s.
+    - **Prueba automática:** `game/bench/combat_check.gd`.
+
+42. **Pasada estética PS2** — pedida por el usuario antes de sumar autos y peatones, para que lo nuevo ya nazca con este estilo. Reemplaza de la 38 el descarte de modelos descargados y las texturas de 128 px.
+    - **Personajes** con esqueleto: Microsoft Rocketbox (MIT), convertidos con `tools/characters/build_characters.gd`. Caminar, correr y quieto son animaciones; pelea y salto se suman por código (`human.gd`) — descartado: Quaternius (CC0), más caricaturesco.
+    - **Materiales:** cada avatar trae los suyos (cuerpo, cabeza, pelo), excepción a los dos compartidos.
+    - **Texturas** de 256 px con manchas, grano y grietas pintados; el shader compartido suma mugre al pie de las paredes y rompe la repetición a lo lejos.
+    - **Árboles** de planos de hojas recortadas con normales de copa redonda.
+    - **Relleno** sin colisión: matas de pasto (visibles hasta 70 m), arbustos y tachos (`CellBuilder._scatter`).
+    - **Luz:** menos saturación, sombras más suaves y bruma desde cerca — descartado: PBR, reflejos planares y luz volumétrica (esta última no existe en Compatibility).
+    - Rendimiento **no medido** (el usuario pidió no medir en esta pasada).
+
+43. **Nada sólido sobre calles ni senderos** (`tools/osm/clean.py`, última pasada de `build.py`) — árboles y postes se corren hasta 6 m o se sacan; frentes de comercios se achican o corren; huellas de OSM se recortan; gradas y carteles de esquina se acomodan. Lo que cambió queda listado en `reports/<zona>_calidad.md`. Dentro del predio valen los senderos de la maqueta, no los de OSM (se dibujaban superpuestos).
+    - El relevamiento de comercios queda intacto en `comercios.json`; "esquina_vende" no se dibuja porque la calzada ocupa su lugar, y "resto_318" y el ala Azcuénaga de la estación quedan corridos 20 y 11 m.
+44. **Autos** (etapa 2) — cuatro modelos sin marca (hatchback, sedán, camioneta, utilitario) dibujados por código desde `CarDef` (`car_body.gd`). Se puede subir a cualquiera.
+    - Tres materiales compartidos nuevos (chapa, plásticos, vidrio) para tener reflejo de cielo: excepción a los dos del mapa.
+    - Estacionados: una sola malla y sin procesar hasta que alguien se sube o los choca (`ParkedCars`, por celda). Los de la calle los ubica `streets.parked_cars`; son inventados.
+    - Choques: daño según los m/s perdidos, abolladura en la malla, humo y motor fundido — descartado: explosiones y físicas de ruedas.
+    - Atropellos: usan el mismo `take_hit` de las piñas, así sirven para los peatones de la etapa 3.
+    - Rendimiento **no medido**.
+
+45. **Peatones** (etapa 3) — 16 vecinos alrededor del jugador, siete personajes adultos de Rocketbox. Aparecen fuera de la vista y se van a más de 105 m (`Pedestrians`).
+    - **Red propia** (`tools/osm/walk.py` → `walk` en `zone.json`): línea a mitad de vereda, cruces en las esquinas y pisos del predio — descartado: NavigationServer (hornear toda la zona para seguir veredas).
+    - **Conducta** (`Pedestrian`, hereda del sparring): pasean, esperan antes de cruzar si viene un auto, lo esquivan, escapan de peleas y atropellos; 35 % devuelve las piñas. El K.O. no es muerte: se levantan y se van.
+    - De lejos se animan cada 2 o 4 cuadros. Rendimiento **no medido**.
+46. **Sin árboles en las veredas de enfrente del Poli** (pedido del usuario) — `clean.far_side_trees`; los faroles quedan.
+
+47. **Mapa de 1 km de lado** (etapa 4; antes 500 m) — mismo centro, `size_m: 1000`, 16 celdas de 250 m y descarga OSM nueva (las anteriores se conservan en `data/raw`). Calles, plazas y 98 edificios salen de OSM y del relevamiento; 1.564 casas son inventadas (`fill_blocks`).
+    - Las celdas se cargan y descargan al moverse, con el mismo radio de antes (420 m); el arranque carga sólo las cercanas.
+    - Borde: vallas de calle cortada (`clean.road_ends`) y pared invisible (`main._setup_edges`) — descartado: seguir con campo abierto, el jugador salía del mapa.
+    - Las huellas de OSM también se recortan sobre veredas y senderos.
+    - Edificios de planta irregular: la colisión son varias cajas que siguen la huella (`cells.solids`); una sola tapaba calles.
+
+48. **Piloto de fachada fiel: Lo de Pablo** — piezas sueltas en metros (`detalles` en `comercios.json`, dibujadas por `Facades._detail`) con los materiales de siempre. Escala por el ancho del lote (12,1 m); alturas estimadas sobre una captura de ene-2026. Rendimiento no medido.
+49. **Av. Río de Janeiro, lado este** — 21 frentes a mano en `rio_janeiro.json`, aplicados al final de la generación para no mover el resto. Ubicación: OSM hasta la casa amarilla (~X 117 m); de ahí al sur, contrastada con huellas de Overture. Alturas, desniveles y divisiones: estimados sobre 18 capturas de ene-2026. Rendimiento sin medir.
+50. **Alrededores del Poli** (Av. Sáenz Peña de sur a norte, Santander, Chuii, Shell) — `alrededores.json`, aplicado al final como el de Río. Los locales ya ubicados conservan su huella (`frentes`); sólo se rehacen los que estaban mal situados. Santander, Chuii y Shell: coordenadas de OSM. Alturas y divisiones estimadas sobre 43 capturas de ene-2026. Rendimiento sin medir.
+51. **Tráfico** (etapa 5) — 14 autos alrededor del jugador (`traffic_cars` en `game.json`; 0 = sin tráfico), con la misma física que maneja el jugador, así chocan, atropellan y se pueden robar.
+    - **Carriles** (`tools/osm/traffic.py` → `traffic` en `zone.json`): mano derecha, manos únicas y anchos de OSM, corridos donde hay estacionados. Sólo tramos desde los que siempre se puede seguir.
+    - **Conducta** (`TrafficDriver`): frena por autos y personas, dobla despacio, cruza de a uno por orden de llegada, cede en pasos angostos, rodea autos abandonados. Al robarle el auto el conductor escapa o pelea. No hay semáforos ni bocinas.
+    - Prueba: `res://bench/traffic_check.gd`. Rendimiento **no medido**.

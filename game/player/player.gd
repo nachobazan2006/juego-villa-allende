@@ -1,8 +1,18 @@
 class_name Player
 extends CharacterBody3D
-## Personaje a pie: caminar, correr, saltar. Movimiento relativo a la cámara.
+## Personaje a pie: caminar, correr, saltar y pegar (combinación de piñas). Movimiento relativo a la cámara.
+
+signal hit_landed(target: Node3D)
 
 const PLAYER_LAYER := 2
+const COMBO := [
+	preload("res://combat/defs/1_jab.tres"),
+	preload("res://combat/defs/2_directo.tres"),
+	preload("res://combat/defs/3_gancho.tres"),
+]
+const GUARD_S := 2.5          ## segundos en guardia después de pegar o recibir
+const SAFE_FALL_SPEED := 11.0 ## m/s al caer sin lastimarse (unos 3 m de altura)
+const FALL_DAMAGE := 9.0      ## vida perdida por cada m/s de más
 
 @export var walk_speed := 4.5
 @export var run_speed := 8.5
@@ -10,14 +20,24 @@ const PLAYER_LAYER := 2
 @export var gravity := 20.0
 var rig: CameraRig
 var controls_enabled := true
+var health: Health
+var invulnerable := false  ## recorrido automático de medición
 var _visual: Human
+var _attack: AttackDef
+var _attack_t := 0.0
+var _combo_i := 0
+var _combo_left := 0.0     ## tiempo que queda para encadenar el golpe siguiente
+var _queued := false
+var _already: Array[Node3D] = []
+var _attack_dir := Vector3.FORWARD
+var _guard_t := 0.0
 ## Sólo para capturas de control: --pose=<m/s> anima el cuerpo a esa velocidad sin moverlo.
 var _pose_speed := -1.0
 
 
 func _ready() -> void:
 	collision_layer = PLAYER_LAYER
-	collision_mask = CellBuilder.WORLD_LAYER | Car.CAR_LAYER
+	collision_mask = _walk_mask()
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -28,37 +48,123 @@ func _ready() -> void:
 	_visual = Human.new()
 	_visual.name = "Cuerpo"
 	add_child(_visual)
+	health = Health.new()
+	health.name = "Vida"
+	add_child(health)
 	floor_snap_length = 0.3
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pose="):
 			_pose_speed = a.get_slice("=", 1).to_float()
 
 
+func _walk_mask() -> int:
+	return CellBuilder.WORLD_LAYER | Car.CAR_LAYER | Melee.NPC_LAYER
+
+
+func can_act() -> bool:
+	return controls_enabled and not health.is_dead()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("attack") or not can_act():
+		return
+	# El clic que vuelve a capturar el mouse no pega.
+	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	_queued = true
+
+
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	var fall_speed := -velocity.y
+	var was_airborne := not is_on_floor()
+	if was_airborne:
 		velocity.y -= gravity * delta
+	_update_attack(delta)
 	var input := Vector2.ZERO
-	if controls_enabled:
+	if can_act():
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		if Input.is_action_just_pressed("jump") and is_on_floor():
+		if Input.is_action_just_pressed("jump") and is_on_floor() and _attack == null:
 			velocity.y = jump_velocity
 	var speed := run_speed if Input.is_action_pressed("run") else walk_speed
 	var dir := rig.flat_basis() * Vector3(input.x, 0, input.y) if rig else Vector3.ZERO
 	var target_v := dir * speed
+	if _attack:
+		target_v = _attack_dir * (_attack.lunge if _attack_t < _attack.windup + _attack.active else 0.0)
 	var accel := 14.0 if is_on_floor() else 4.0
 	velocity.x = move_toward(velocity.x, target_v.x, accel * speed * delta)
 	velocity.z = move_toward(velocity.z, target_v.z, accel * speed * delta)
-	if dir.length_squared() > 0.01:
-		var want := atan2(-dir.x, -dir.z)
-		rotation.y = lerp_angle(rotation.y, want, clampf(delta * 12.0, 0.0, 1.0))
+	var look := _attack_dir if _attack else dir
+	if look.length_squared() > 0.01:
+		var want := atan2(-look.x, -look.z)
+		rotation.y = lerp_angle(rotation.y, want, clampf(delta * (24.0 if _attack else 12.0), 0.0, 1.0))
 	move_and_slide()
+	if was_airborne and is_on_floor() and fall_speed > SAFE_FALL_SPEED:
+		take_hit(Hit.make((fall_speed - SAFE_FALL_SPEED) * FALL_DAMAGE, Vector3.ZERO, 0.0, null))
+	_guard_t = maxf(0.0, _guard_t - delta)
+	_visual.guard = _guard_t > 0.0
 	var hs := Vector2(velocity.x, velocity.z).length() if _pose_speed < 0.0 else _pose_speed
 	_visual.animate(delta, hs, is_on_floor())
+
+
+func _update_attack(delta: float) -> void:
+	if _attack == null:
+		_combo_left -= delta
+		if _queued and is_on_floor() and can_act():
+			_start_attack(_combo_i if _combo_left > 0.0 else 0)
+		_queued = false
+		return
+	_attack_t += delta
+	if _attack_t >= _attack.windup and _attack_t < _attack.windup + _attack.active + delta:
+		for t in Melee.targets(self, _attack_dir, _attack, Melee.NPC_LAYER, _already):
+			_already.append(t)
+			t.call("take_hit", Hit.make(_attack.damage, _attack_dir, _attack.knockback, self, _attack.heavy))
+			hit_landed.emit(t)
+	if _attack_t >= _attack.total():
+		_combo_left = _attack.combo_window
+		_combo_i = (_combo_i + 1) % COMBO.size()
+		_attack = null
+
+
+func _start_attack(i: int) -> void:
+	_combo_i = i
+	_attack = COMBO[i]
+	_attack_t = 0.0
+	_already.clear()
+	_guard_t = GUARD_S
+	var facing := -global_basis.z
+	# Pega hacia donde mira la cámara, corrigiendo hacia un blanco cercano.
+	var fallback := rig.flat_basis() * Vector3.FORWARD if rig else facing
+	_attack_dir = Melee.aim(self, fallback, Melee.NPC_LAYER)
+	_visual.punch(_attack)
+
+
+func take_hit(hit: Hit) -> void:
+	if invulnerable or health.is_dead():
+		return
+	velocity += hit.dir * hit.knockback
+	_guard_t = GUARD_S
+	if health.apply(hit):
+		_attack = null
+		_queued = false
+		_visual.down = true
+	else:
+		_visual.flinch()
+
+
+## Vuelve a la vida en `pos` (después de un K.O.).
+func respawn(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	_guard_t = 0.0
+	_visual.down = false
+	health.revive()
 
 
 func set_active(on: bool) -> void:
 	visible = on
 	controls_enabled = on
+	_attack = null
+	_queued = false
 	set_physics_process(on)
 	collision_layer = PLAYER_LAYER if on else 0
-	collision_mask = (CellBuilder.WORLD_LAYER | Car.CAR_LAYER) if on else 0
+	collision_mask = _walk_mask() if on else 0

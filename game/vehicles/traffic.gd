@@ -1,0 +1,299 @@
+class_name Traffic
+extends Node3D
+## Mantiene una cantidad fija de autos circulando alrededor del jugador: aparecen fuera de la vista y se van al
+## quedar lejos. También reparte los turnos en los cruces.
+
+const NEAR := 65.0           ## más cerca que esto sólo aparecen al arrancar
+const FAR := 150.0
+const HIDDEN := 135.0        ## desde acá la bruma tapa la aparición aunque esté en cámara
+const GONE := 180.0
+const WRECK_GONE := 120.0
+const SEE := 34.0            ## m a la redonda que mira cada conductor
+
+
+## Algo que puede estar en el camino de un auto.
+class Obstacle:
+	var body: Node3D
+	var is_car := false
+	var velocity := Vector2.ZERO
+	var pos := Vector2.ZERO
+	var axis := Vector2.RIGHT       ## hacia adelante (autos)
+	var half := Vector2(0.35, 0.35) ## medio ancho y medio largo
+
+	## Distancia desde un punto hasta el borde.
+	func gap(p: Vector2) -> float:
+		var q := p - pos
+		if not is_car:
+			return maxf(q.length() - half.x, 0.0)
+		return Vector2(maxf(absf(q.cross(axis)) - half.x, 0.0), maxf(absf(q.dot(axis)) - half.y, 0.0)).length()
+
+
+var count := 10
+var enabled := true
+var net: TrafficNet
+var people: Pedestrians
+var walker: Player
+var others: Array[Node3D] = []   ## más gente a tener en cuenta
+var keep: Car                    ## el último que usó el jugador: no se borra
+var _focus := Vector3.ZERO
+var _cam: Camera3D
+var _next_t := 0.0
+var _scan_t := 0.0
+var _around: Array[Obstacle] = []
+var _turns: Dictionary = {}      # cruce -> TrafficDriver
+var _through: Array = []         # [auto, auto, segundos]
+
+
+func setup(n: TrafficNet, focus: Vector3, neighbours: Pedestrians, player: Player) -> void:
+	net = n
+	people = neighbours
+	walker = player
+	_focus = focus
+	for i in count:
+		_spawn(22.0)
+
+
+## Llamar cada cuadro físico con la posición del jugador o de su auto.
+func update_focus(pos: Vector3, cam: Camera3D, delta: float) -> void:
+	_focus = pos
+	_cam = cam
+	_scan_t -= delta
+	if _scan_t <= 0.0:
+		_scan_t = 0.05
+		_scan()
+	for k in range(_through.size() - 1, -1, -1):
+		var t: Array = _through[k]
+		t[2] -= delta
+		if t[2] <= 0.0 or not is_instance_valid(t[0]) or not is_instance_valid(t[1]):
+			_end_pass(k)
+	if not enabled:
+		return
+	_next_t -= delta
+	if _next_t > 0.0:
+		return
+	_next_t = 0.3
+	var going := 0
+	for c: Car in get_children():
+		if c.is_queued_for_deletion() or c.driven:
+			continue
+		var d := c.global_position.distance_to(_focus)
+		var seen := _seen(c.global_position, d)
+		if c.ai == null:
+			if c != keep and not seen and d > (WRECK_GONE if c.is_wrecked() else GONE):
+				_drop(c)
+			continue
+		if d > GONE or (d > 95.0 and not seen and going >= count) or (c.ai.still_t > 14.0 and not seen and d > 25.0):
+			c.ai.release()
+			_drop(c)
+			continue
+		going += 1
+	if going < count:
+		_spawn(NEAR)
+
+
+func _seen(p: Vector3, d: float) -> bool:
+	return _cam != null and d < HIDDEN and (_cam.is_position_in_frustum(p + Vector3.UP) or d < 12.0)
+
+
+func clear() -> void:
+	enabled = false
+	for c: Car in get_children():
+		if c != keep:
+			_drop(c)
+	_turns.clear()
+
+
+## Autos y personas cerca, en datos simples: se arma pocas veces por segundo y lo usan todos los conductores.
+func _scan() -> void:
+	_around.clear()
+	for n in get_tree().get_nodes_in_group("cars"):
+		var c := n as Car
+		# los estacionados sin tocar ya están contemplados en el dibujo de los carriles
+		if (c.parked and not c.touched) or c.is_queued_for_deletion():
+			continue
+		var o := Obstacle.new()
+		o.body = c
+		o.is_car = true
+		o.pos = Vector2(c.global_position.x, c.global_position.z)
+		o.velocity = Vector2(c.velocity.x, c.velocity.z)
+		var f := -c.global_basis.z
+		o.axis = Vector2(f.x, f.z).normalized()
+		o.half = Vector2(c.def.size.x, c.def.size.z) * 0.5
+		_around.append(o)
+	var folk: Array[Node] = []
+	if people:
+		folk.append_array(people.get_children())
+	if walker and walker.visible:
+		folk.append(walker)
+	folk.append_array(others)
+	for n in folk:
+		var b := n as CharacterBody3D
+		var o := Obstacle.new()
+		o.body = b
+		o.pos = Vector2(b.global_position.x, b.global_position.z)
+		o.velocity = Vector2(b.velocity.x, b.velocity.z)
+		_around.append(o)
+
+
+func obstacles(me: Car, pos: Vector2) -> Array[Obstacle]:
+	var out: Array[Obstacle] = []
+	for o in _around:
+		if o.body != me and o.pos.distance_squared_to(pos) < SEE * SEE and is_instance_valid(o.body):
+			if o.is_car and _passing(me, o.body):
+				continue
+			out.append(o)
+	return out
+
+
+## Pide el turno en un cruce. Con `force` (esperó demasiado) pasa igual, mirando lo que tenga adelante.
+func take(node: int, who: TrafficDriver, force: bool) -> bool:
+	var has: TrafficDriver = _turns.get(node)
+	if has != null and has != who and not force and is_instance_valid(has.car) and has.car.ai == has:
+		return false
+	_turns[node] = who
+	return true
+
+
+func leave(node: int, who: TrafficDriver) -> void:
+	if _turns.get(node) == who:
+		_turns.erase(node)
+
+
+## ¿Viene alguien de frente que ya está en el paso angosto o llega con prioridad?
+func oncoming(me: TrafficDriver, pos: Vector2, dir: Vector2) -> bool:
+	for o in _around:
+		if not o.is_car or o.body == me.car or not is_instance_valid(o.body) or o.axis.dot(dir) > -0.7:
+			continue
+		var to := o.pos - pos
+		var ahead := to.dot(dir)
+		if ahead < 1.0 or ahead > 42.0 or absf(to.cross(dir)) > 4.5:
+			continue
+		var c := o.body as Car
+		if c.ai == null:
+			if c.moving() > 1.0:
+				return true
+		elif c.ai.in_narrow() or c.ai.get_instance_id() < me.get_instance_id():
+			return true
+	return false
+
+
+## ¿Hay pared, árbol o estacionado sobre ese desvío?
+func blocked(pts: PackedVector2Array, from: int, to: int, me: Car) -> bool:
+	var box := BoxShape3D.new()
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.collision_mask = CellBuilder.WORLD_LAYER | Car.CAR_LAYER
+	q.exclude = [me.get_rid()]
+	for k in range(from, to - 1):
+		var seg := pts[k + 1] - pts[k]
+		var mid := (pts[k] + pts[k + 1]) * 0.5
+		box.size = Vector3(me.def.size.x + 0.1, 0.8, seg.length())
+		q.transform = Transform3D(Basis(Vector3.UP, atan2(-seg.x, -seg.y)), Vector3(mid.x, 0.9, mid.y))
+		if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			return true
+	return false
+
+
+## ¿Hay lugar para retroceder unos metros?
+func clear_behind(me: Car, pos: Vector2) -> bool:
+	var b := me.global_basis.z
+	var back := Vector2(b.x, b.z).normalized()
+	var way := PackedVector2Array([pos + back * (me.def.size.z * 0.5 + 0.4), pos + back * (me.def.size.z * 0.5 + 3.2), pos])
+	for o in obstacles(me, pos):
+		if o.gap(way[0]) < 1.1 or o.gap(way[1]) < 1.5:
+			return false
+	return not blocked(way, 0, 2, me)
+
+
+func pass_through(a: Car, b: Car) -> void:
+	a.add_collision_exception_with(b)
+	b.add_collision_exception_with(a)
+	_through.append([a, b, 6.0])
+
+
+func _passing(a: Node3D, b: Node3D) -> bool:
+	for t: Array in _through:
+		if (t[0] == a and t[1] == b) or (t[0] == b and t[1] == a):
+			return true
+	return false
+
+
+func _end_pass(k: int) -> void:
+	var t: Array = _through[k]
+	_through.remove_at(k)
+	if is_instance_valid(t[0]) and is_instance_valid(t[1]):
+		(t[0] as Car).remove_collision_exception_with(t[1])
+		(t[1] as Car).remove_collision_exception_with(t[0])
+
+
+## Saca un auto. Antes deshace los pasos pendientes: si no, el otro queda apuntando a un cuerpo que ya no existe.
+func _drop(c: Car) -> void:
+	for k in range(_through.size() - 1, -1, -1):
+		if _through[k][0] == c or _through[k][1] == c:
+			_end_pass(k)
+	c.queue_free()
+
+
+func _spawn(min_d: float) -> void:
+	if net == null or net.points.is_empty():
+		return
+	var f := Vector2(_focus.x, _focus.z)
+	for attempt in 250:
+		var l := randi() % net.points.size()
+		var p := net.points[l]
+		# más movimiento en las avenidas que en las calles de barrio
+		if p.size() < 5 or (net.speed[l] < 9.0 and randf() < 0.7):
+			continue
+		var i := randi_range(1, p.size() - 3)
+		var d := p[i].distance_to(f)
+		if d < min_d or d > FAR or net.narrow[l][i] == 1 or net.narrow[l][i + 1] == 1:
+			continue
+		if _cam and _seen(Vector3(p[i].x, 0, p[i].y), d):
+			continue
+		var crowded := false
+		for n in get_tree().get_nodes_in_group("cars"):
+			var c := n as Car
+			if (not c.parked or c.touched) and Vector2(c.global_position.x, c.global_position.z).distance_to(p[i]) < 16.0:
+				crowded = true
+				break
+		if crowded:
+			continue
+		spawn_at(l, i)
+		return
+
+
+func spawn_at(lane: int, i: int) -> Car:
+	var p := net.points[lane]
+	var dir := (p[i + 1] - p[i]).normalized()
+	var c := Car.new()
+	c.def = ParkedCars.DEFS[randi() % ParkedCars.DEFS.size()]
+	c.paint = ParkedCars.PAINTS.values()[randi() % ParkedCars.PAINTS.size()]
+	c.position = Vector3(p[i].x, Terrain.height_at(p[i].x, p[i].y) + 0.03, p[i].y)
+	c.rotation.y = atan2(-dir.x, -dir.y)
+	var who := TrafficDriver.new()
+	c.ai = who
+	add_child(c)
+	who.start(c, self, lane, i)
+	c.speed = 4.0
+	c.crashed.connect(_on_crashed.bind(c))
+	return c
+
+
+func _on_crashed(impact: float, c: Car) -> void:
+	if c.ai == null:
+		return
+	if c.is_wrecked():
+		evict(c, null)
+	else:
+		c.ai.shock_t = clampf(impact * 0.25, 1.5, 4.0)
+
+
+## El conductor se baja (le roban el auto o quedó fundido): escapa o, si es bravo, encara al ladrón.
+func evict(c: Car, thief: Player) -> void:
+	if c.ai == null:
+		return
+	c.ai.release()
+	c.ai = null
+	c.touched = true
+	if people:
+		people.step_out(c.global_position - c.global_basis.x * (c.def.size.x * 0.5 + 0.55), c.global_position, thief)

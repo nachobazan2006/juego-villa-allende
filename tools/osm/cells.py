@@ -61,6 +61,36 @@ def obb(poly, cx: float, cz: float) -> list[float]:
             round(math.atan2(e1[1], e1[0]), 4)]
 
 
+def solids(poly, cx: float, cz: float) -> list[list[float]]:
+    """Edificios en L, U o irregulares: varias cajas que siguen la huella, en vez de una que tape patios y calles.
+
+    Corta la huella en franjas según el eje de su rectángulo mínimo. Lista vacía = alcanza con la caja única.
+    """
+    import math
+    from shapely.affinity import rotate, translate
+    box0 = obb(poly, 0.0, 0.0)
+    if poly.area > 0.88 * box0[2] * box0[3]:
+        return []
+    ang = box0[4]
+    q = rotate(translate(poly, -box0[0], -box0[1]), -ang, origin=(0, 0), use_radians=True)
+    ys = [q.bounds[1]]
+    for y in sorted({round(p[1], 2) for g in polygons_of(q) for p in g.exterior.coords}) + [q.bounds[3]]:
+        n = max(1, math.ceil((y - ys[-1]) / 4.0)) if y - ys[-1] >= 0.6 else 0
+        ys += [ys[-1] + (y - ys[-1]) * k / n for k in range(1, n + 1)]
+    out = []
+    for y0, y1 in zip(ys, ys[1:]):
+        for part in polygons_of(q.intersection(box(q.bounds[0], y0, q.bounds[2], y1))):
+            if part.area < 0.3:
+                continue
+            x0, _, x1, _ = part.bounds
+            w = part.area / (y1 - y0)            # ancho medio: en bordes oblicuos no se pasa de la pared
+            mx, my = part.centroid.x if w < 0.9 * (x1 - x0) else (x0 + x1) / 2, (y0 + y1) / 2
+            c = math.cos(ang), math.sin(ang)
+            out.append([round(box0[0] + mx * c[0] - my * c[1] - cx, 2), round(box0[1] + mx * c[1] + my * c[0] - cz, 2),
+                        round(w, 2), round(y1 - y0, 2)])
+    return out
+
+
 def _in(cb, x: float, z: float, half: float | None = None) -> bool:
     """Intervalo semiabierto; el borde exterior de la zona (x o z == half) pertenece a la última celda."""
     b = cb.bounds
@@ -88,7 +118,10 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             e = {"id": b["id"], "kind": b["kind"], "h": b["h"], "invented": b["invented"],
                  "ring": ring_local(b["poly"], cx, cz), "roof": triangulate(b["poly"], cx, cz),
                  "box": obb(b["poly"], cx, cz)}
-            for k in ("front", "tank", "name", "fuel"):
+            sol = solids(b["poly"], cx, cz)
+            if sol:
+                e["solids"] = sol
+            for k in ("front", "tank", "name", "fuel", "sin_cartel"):
                 if b.get(k) not in (None, False):
                     e[k] = b[k]
             if "facade" in b:

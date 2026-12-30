@@ -240,8 +240,125 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 		var t2 := str(ln.get("t", ""))
 		labels.append({"pos": lp + n3 * 0.03, "basis": bs, "text": t2, "size": 48,
 			"px": clampf(length * 0.8 / (0.56 * 48.0 * t2.length()), 0.004, 0.014), "color": _c(ln.get("fg", "#ffffff"))})
+	for dv: Variant in fa.get("detalles", []):
+		_detail(bld, cut, boxes, labels, P, dv, base, bs, n3, yaw, L)
 	if bool(fa.get("puente", false)):
 		_bridge(bld, P, locs, base, L)
+
+
+## Pieza suelta de un frente, en metros: u = a lo largo (desde 'a'), y = altura, d = hacia la calle desde la pared.
+## Formato en docs/correcciones.md ("detalles"). Sirve para cualquier comercio relevado.
+static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: Array, P: Fr, e: Dictionary,
+		base: float, bs: Basis, n3: Vector3, yaw: float, L: Dictionary) -> void:
+	var col := _c(e.get("c"))
+	var tex := str(e.get("tex", "plain"))
+	var lay: int = L[tex] if L.has(tex) else Meshes.layer(tex)
+	var uu: Array = e["u"]
+	var u0 := float(uu[0])
+	var u1 := float(uu[1]) if uu.size() > 1 else u0
+	match str(e["k"]):
+		"caja":
+			var y: Array = e["y"]
+			var d: Array = e["d"]
+			var c := P.p((u0 + u1) * 0.5, -(float(d[0]) + float(d[1])) * 0.5, base + (float(y[0]) + float(y[1])) * 0.5)
+			var size := Vector3(u1 - u0, float(y[1]) - float(y[0]), float(d[1]) - float(d[0]))
+			bld.add_box(c, size, col, bs, lay, 1.0)
+			if bool(e.get("choca", false)):
+				boxes.append([c, size, yaw])
+		"panel":
+			var y: Array = e["y"]
+			_panel(bld, P, u0, u1, -float(e.get("d", 0.0)), base + float(y[0]), base + float(y[1]), col, lay, n3, float(e.get("rep", 1.0)))
+		"toldo":
+			var y := base + float(e["y"])
+			var out := float(e["sale"])
+			var drop := float(e["cae"])
+			var w := u1 - u0
+			var um := (u0 + u1) * 0.5
+			bld.add_box(P.p(um, -out * 0.5, y - drop * 0.5), Vector3(w, 0.05, Vector2(out, drop).length()), col,
+				bs * Basis(Vector3.RIGHT, atan2(drop, out)), lay)
+			bld.add_box(P.p(um, -out, y - drop), Vector3(w, 0.07, 0.07), _c(e.get("barra"), Color(0.85, 0.85, 0.83)), bs, L["plain"])
+			var fal := float(e.get("faldon", 0.3))
+			bld.add_box(P.p(um, -out, y - drop - fal * 0.5), Vector3(w, fal, 0.03), _c(e.get("c2"), col), bs, lay)
+		"escalera":      # de y[0] en d[0] (calle) a y[1] en d[1]; se sube caminando (rampa de colisión)
+			var y: Array = e["y"]
+			var d: Array = e["d"]
+			var rise := float(y[1]) - float(y[0])
+			var run := float(d[0]) - float(d[1])
+			var n := maxi(2, roundi(rise / 0.18))
+			for i in n:
+				var top := base + float(y[0]) + rise * (i + 1) / n
+				var dc := float(d[0]) - run * (i + 0.5) / n
+				bld.add_box(P.p((u0 + u1) * 0.5, -dc, (base + top) * 0.5), Vector3(u1 - u0, top - base, run / n), col, bs, lay, 1.0)
+			var zl := Basis(Vector3.UP, yaw) * Vector3.BACK
+			var pitch := atan2(rise, run) * signf(zl.dot(n3))
+			var c := P.p((u0 + u1) * 0.5, -(float(d[0]) + float(d[1])) * 0.5, base + (float(y[0]) + float(y[1])) * 0.5 - 0.1)
+			boxes.append([c, Vector3(u1 - u0, 0.2, Vector2(run, rise).length()), yaw, pitch])
+		"techo":         # cumbrera a lo largo del frente (eje u) o hacia adentro (eje d, triángulo a la calle)
+			var d: Array = e["d"]
+			var y := base + float(e["y"])
+			var yt := y + float(e["alto"])
+			var b0 := -float(d[0])
+			var b1 := -float(d[1])
+			var along := str(e.get("eje", "u")) == "u"
+			var hip := bool(e.get("cuatro", false))
+			var k: Array = [P.p(u0, b1, y), P.p(u1, b1, y), P.p(u1, b0, y), P.p(u0, b0, y)]
+			if not along:
+				k = [k[1], k[2], k[3], k[0]]
+			var a: Vector3 = k[0]
+			var b: Vector3 = k[1]
+			var c: Vector3 = k[2]
+			var g: Vector3 = k[3]
+			var off := minf(a.distance_to(g) * 0.5 / a.distance_to(b), 0.5) if hip else 0.0
+			var r0 := (a + g) * 0.5 + (b - a) * off + Vector3.UP * (yt - y)
+			var r1 := (b + c) * 0.5 - (b - a) * off + Vector3.UP * (yt - y)
+			var side := (a - g).normalized() * (yt - y)
+			var half := Vector3.UP * a.distance_to(g) * 0.5
+			bld.add_quad(a, b, r1, r0, (side + half).normalized(), col, lay, 2.0)
+			bld.add_quad(c, g, r0, r1, (half - side).normalized(), col, lay, 2.0)
+			var gc := _c(e.get("pared"), col)
+			var gl: int = lay if hip else int(L["plaster"])
+			var ax := (a - b).normalized()
+			var up := Vector3.UP * (0.7 if hip else 0.0)
+			bld.add_tri(g, a, r0, (ax + up).normalized(), gc, gl)
+			bld.add_tri(b, c, r1, (up - ax).normalized(), gc, gl)
+		"disco":         # círculo plano mirando a la calle
+			var r := float(e["r"])
+			var c := P.p(u0, -float(e.get("d", 0.05)), base + float(e["y"]))
+			var ux := bs * Vector3.RIGHT * float(e.get("oval", 1.0))
+			for i in 16:
+				var a0 := TAU * i / 16.0
+				var a1 := TAU * (i + 1) / 16.0
+				bld.add_tri(c, c + (ux * cos(a0) + Vector3.UP * sin(a0)) * r, c + (ux * cos(a1) + Vector3.UP * sin(a1)) * r, n3, col, lay)
+		"reja":
+			var y: Array = e["y"]
+			var back := -float(e.get("d", 0.05))
+			cut.add_quad_uv(P.p(u0, back, base + float(y[0])), P.p(u1, back, base + float(y[0])), P.p(u1, back, base + float(y[1])),
+				P.p(u0, back, base + float(y[1])), n3, col, L["reja"], 0.0, u1 - u0, 0.0, 1.0)
+			if bool(e.get("choca", false)):
+				boxes.append([P.p((u0 + u1) * 0.5, back, base + (float(y[0]) + float(y[1])) * 0.5), Vector3(u1 - u0, float(y[1]) - float(y[0]), 0.1), yaw])
+		"maceta":
+			var d := float(e["d"])
+			var y := base + float(e.get("y", 0.0))
+			var r := float(e["r"])
+			var h := float(e["h"])
+			if bool(e.get("redonda", false)):
+				bld.add_cylinder(P.p(u0, -d, y), r, h, 8, col, lay)
+			else:
+				bld.add_box(P.p(u0, -d, y + h * 0.5), Vector3(r * 2.0, h, r * 2.0), col, bs, lay)
+			var ph := float(e.get("planta", 0.0))
+			var pw := float(e.get("copa", r * 1.5))
+			for ang: float in ([0.4, 1.97] if ph > 0.0 else []):
+				var ax := bs * Vector3(cos(ang), 0, sin(ang)) * pw
+				var c := P.p(u0, -d, y + h - 0.05)
+				cut.add_quad_uv(c - ax, c + ax, c + ax + Vector3.UP * ph, c - ax + Vector3.UP * ph, n3,
+					Color(0.62, 0.8, 0.5), Meshes.layer("leaf_clump"), 0.0, 1.0, 0.0, 1.0)
+		"texto":
+			var t := str(e["t"])
+			var fs := 96
+			labels.append({"text": t, "size": fs, "color": col, "cursiva": bool(e.get("cursiva", false)),
+				"pos": P.p(u0, -0.06 - float(e.get("d", 0.0)), base + float(e["y"])),
+				"basis": (CellBuilder.basis_to(-P.u) if bool(e.get("lado", false)) else bs) * Basis(Vector3.BACK, deg_to_rad(float(e.get("giro", 0.0)))),
+				"px": float(e["ancho"]) / (0.56 * fs * t.length())})
 
 
 static func _wall_layer(mat: String, L: Dictionary) -> int:

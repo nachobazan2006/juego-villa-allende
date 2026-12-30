@@ -285,6 +285,14 @@ def resolve(spec: dict, zone: dict, park, paved) -> dict:
     return {"flat": flat_out, "tris": tris_in, "boxes": boxes, "trees": trees, "area": park, "removed": removed}
 
 
+HARD = {"pavers", "concrete", "plain", "rubber", "asphalt"}
+
+
+def hard_floor(res: dict) -> list:
+    """Pisos de la maqueta por donde se camina o se juega: ahí no va ningún árbol."""
+    return [g for g, _y, lay, _c in res["flat"] if lay in HARD]
+
+
 def _grow_union(polys: list, d: float):
     """Une triángulos que se tocan: los agranda d (esquinas en inglete, vectorizado), une y vuelve a achicar."""
     arr = shapely.buffer(np.array(polys, dtype=object), d, quad_segs=1, join_style="mitre")

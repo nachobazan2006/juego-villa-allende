@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CarDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/car_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sedán"
+max_speed = 28.0
+acceleration = 9.0
+brake = 21.0
+steer_rate = 2.1
+grip = 5.0
+toughness = 110.0
+size = Vector3(1.76, 1.42, 4.4)
+body_color = Color(0.6, 0.62, 0.65, 1)
+cowl = -0.2
+roof_front = -0.07
+roof_rear = 0.17
+rear_base = 0.32
+deck_h = 0.95
+dark_bumpers = false
