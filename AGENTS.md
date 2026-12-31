@@ -39,6 +39,7 @@ El mapa ya viene generado: para jugar no hace falta Python. La radio del auto ne
 | Centro: Goycoechea de Yrigoyen a Balbín y Rivadavia hasta Alsina | `zona` de `obras_centro.py` | nachobazan2006 | `main` | hecho, con correcciones pendientes |
 | La Veleta (GLB del usuario) | lote de `_veleta` en `obras_centro_norte.py` | nachobazan2006 | `sector/la-veleta` | en curso |
 | Iglesia del Carmen, plaza Belgrano, Rivadavia y casa del personaje | `zona` de `obras_carmen.py` | nachobazan2006 | `vida-semaforos-sonidos-mapa` | hecho, sin integrar a `main` |
+| Av. Goycoechea Sur: rotonda Bodereau (1267) a Barceló / Amazonas (2160) | `zona` de `obras_goycoechea_sur.py` | colaborador | `sector/goycoechea-sur` | hecho, integrado en `misiones` |
 
 ## Archivos generados: no van en el pull request
 
@@ -89,7 +90,7 @@ Copiá la forma de `tools/osm/obras_centro.py`:
 4. Carteles propios en `tools/textures/carteles_<sector>.py`, con un prefijo único en los nombres (`cen_`, por ejemplo). Los ids de los edificios también llevan prefijo.
 5. Si un edificio de OSM ocupa el lugar, su id va en `quitar_edificios`. `data/raw/` no se edita.
 
-**Ampliar el mapa (`ruta`) es distinto de rellenar un sector.** Las casas, árboles y autos de relleno salen de un sorteo: agregar celdas o zonas los cambia en lugares ya terminados. La clave `antes` de `recorrido.json` lo evita, pero guarda **una sola** etapa previa. Por eso, por ahora, una ampliación a la vez: coordinala antes de tocar `ruta` o `antes`.
+**Ampliar el mapa (`ruta`) es distinto de rellenar un sector.** Las casas, árboles y autos de relleno salen de un sorteo: agregar celdas o zonas los cambia en lugares ya terminados. La clave `antes` de `recorrido.json` lo evita, y admite etapas encadenadas (un `antes` adentro de otro). Al ampliar, todo lo que había (`raw`, `ruta`, `sectores`, `anchos` y su `antes`) pasa a ser el nuevo `antes`. Igual, avisá antes de tocar `ruta`.
 
 ## Estilo gráfico
 

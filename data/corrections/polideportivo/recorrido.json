@@ -1,8 +1,8 @@
 {
  "_doc": "Recorrido Poli - costanera - Goycoechea - rotonda - VAS (versión simple, a detallar con fotos). Metros de la zona: x este, z sur. Ver docs/correcciones.md.",
- "raw": "recorrido",
+ "raw": "recorrido_sur",
  "sectores": [
-  "obra:rio_rotondas", "obra:goycochea", "obra:centro",
+  "obra:rio_rotondas", "obra:goycochea", "obra:centro", "obra:goycoechea_sur",
   "obra:vas",
   "obra:vidon",
   "obra:yrigoyen",
@@ -95,11 +95,17 @@
    ]
   ],
   [[-545, 596], [-513, 608], [-250, 705], [60, 815]],
-  [[-419, 643], [-382, 539]]
+  [[-419, 643], [-382, 539]],
+  [[515, 1185], [880, 1543], [1240, 2120]]
  ],
- "antes": {"sectores": ["rotondas.json", "obra:goycochea", "obra:centro", "obra:vas", "obra:vidon", "obra:yrigoyen", "obra:lubricentro", "obra:salon", "obra:restaurante", "obra:muro_gris", "obra:costanera", "obra:costanera_comercios", "obra:costanera_casas", "obra:costanera_orilla", "obra:maluf"],
-  "antes": {"ruta": [[[160, 358], [300, 640], [478, 1010], [545, 1085], [640, 1150], [800, 1195], [980, 1210], [1400, 1235], [1700, 1250]], [[101, 470], [171, 551], [225, 650], [270, 740], [212, 851]], [[60, 815], [212, 887], [500, 1170]]], "sectores": ["rotondas.json", "obra:goycochea", "obra:vas", "obra:vidon", "obra:yrigoyen", "obra:lubricentro", "obra:salon", "obra:restaurante", "obra:muro_gris", "centro_antes.json", "obra:costanera", "obra:costanera_comercios", "obra:costanera_casas", "obra:costanera_orilla", "obra:maluf"]}},
- "anchos": {"way/1443134926": 7, "way/1458971088": 7, "way/160733052": 11, "way/1288766105": 11, "way/1185635734": 11, "way/1443134930": 11, "way/1443134929": 11, "way/1458971094": 11, "way/1288766104": 11, "way/1156483461": 11},
+ "_sin_trafico": "Rotonda Bodereau: 576937215 es un derivador corto de 1,8 m y 90175883 una rama con un tramo de 2,6 m; los dos parten el anillo por debajo del largo mínimo de traffic.py. Van por etapa: puestos en corrections.json cambiarían el sorteo de lo ya terminado.",
+ "sin_trafico": ["way/576937215", "way/90175883"],
+ "antes": {"raw": "recorrido", "sin_trafico": [], "ruta": [[[160, 358], [300, 640], [478, 1010], [545, 1085], [640, 1150], [800, 1195], [980, 1210], [1400, 1235], [1700, 1250]], [[101, 470], [171, 551], [225, 650], [270, 740], [212, 851]], [[60, 815], [212, 887], [500, 1170]], [[-545, 596], [-513, 608], [-250, 705], [60, 815]], [[-419, 643], [-382, 539]]],
+  "sectores": ["obra:rio_rotondas", "obra:goycochea", "obra:centro", "obra:vas", "obra:vidon", "obra:yrigoyen", "obra:lubricentro", "obra:salon", "obra:restaurante", "obra:muro_gris", "obra:costanera", "obra:costanera_comercios", "obra:costanera_casas", "obra:costanera_orilla", "obra:maluf", "obra:rio_poli", "obra:rio_corredor", "obra:rio_consultorios", "obra:rio_isla", "obra:carmen_iglesia", "obra:carmen_iglesia_o", "obra:carmen_plaza", "obra:carmen_plaza_s", "obra:carmen_rivadavia", "obra:carmen_saavedra"],
+  "anchos": {"way/1443134926": 7, "way/1458971088": 7, "way/160733052": 11, "way/1288766105": 11, "way/1185635734": 11, "way/1443134930": 11, "way/1443134929": 11, "way/1458971094": 11, "way/1288766104": 11, "way/1156483461": 11},
+  "antes": {"sectores": ["rotondas.json", "obra:goycochea", "obra:centro", "obra:vas", "obra:vidon", "obra:yrigoyen", "obra:lubricentro", "obra:salon", "obra:restaurante", "obra:muro_gris", "obra:costanera", "obra:costanera_comercios", "obra:costanera_casas", "obra:costanera_orilla", "obra:maluf"],
+  "antes": {"ruta": [[[160, 358], [300, 640], [478, 1010], [545, 1085], [640, 1150], [800, 1195], [980, 1210], [1400, 1235], [1700, 1250]], [[101, 470], [171, 551], [225, 650], [270, 740], [212, 851]], [[60, 815], [212, 887], [500, 1170]]], "sectores": ["rotondas.json", "obra:goycochea", "obra:vas", "obra:vidon", "obra:yrigoyen", "obra:lubricentro", "obra:salon", "obra:restaurante", "obra:muro_gris", "centro_antes.json", "obra:costanera", "obra:costanera_comercios", "obra:costanera_casas", "obra:costanera_orilla", "obra:maluf"]}}},
+ "anchos": {"way/1443134926": 7, "way/1458971088": 7, "way/160733052": 11, "way/1288766105": 11, "way/1185635734": 11, "way/1443134930": 11, "way/1443134929": 11, "way/1458971094": 11, "way/1288766104": 11, "way/1156483461": 11, "way/1458971129": 7, "way/1463602531": 7, "way/1548724866": 7, "way/1548724858": 7, "way/428122276": 7, "way/428122277": 7, "way/1463602535": 7, "way/124809925": 7, "way/428122278": 7},
  "quitar": [
   "way/1216317596"
  ],

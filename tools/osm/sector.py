@@ -19,13 +19,14 @@ import obras_carmen
 import obras_centro
 import obras_costanera
 import obras_goycochea
+import obras_goycoechea_sur
 import obras_rio_corredor
 import obras_yrigoyen
 import osm
 import roads
 
 KERB_YELLOW = "#edcf66"
-OBRAS = {**obras.TODAS, **obras_yrigoyen.TODAS, **obras_costanera.TODAS, **obras_goycochea.TODAS, **obras_centro.TODAS, **obras_rio_corredor.TODAS, **obras_carmen.TODAS}
+OBRAS = {**obras.TODAS, **obras_yrigoyen.TODAS, **obras_costanera.TODAS, **obras_goycochea.TODAS, **obras_centro.TODAS, **obras_rio_corredor.TODAS, **obras_carmen.TODAS, **obras_goycoechea_sur.TODAS}
 
 
 def load(folder: Path, names: list) -> list[dict]:

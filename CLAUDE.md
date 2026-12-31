@@ -28,7 +28,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 1. Punta norte del Poli: hecha hasta X 80 m sobre Sáenz Peña (decisión 52). El resto de la cuadra espera fotos.
 2. Propuestas sin respuesta del usuario: que el personaje empiece y reaparezca en su casa ("Mi casa", Rivadavia 254; hoy usa `zone.spawn`) y suavizar las matas de pasto, que aparecen de golpe a 70 m.
 3. Ideas anotadas, sin empezar: interior de la casa, una misión de 5 minutos, esquivar y cubrirse en la pelea.
-4. Integrar esta rama en `main` (ya incluye `sector/la-veleta`). Al juntarlas con la del amigo, hacer que `antes` de `recorrido.json` admita varias etapas (ver `AGENTS.md`).
+4. Integrar esta rama en `main` (ya incluye `sector/la-veleta`). Al juntarlas con la del amigo, hacer que `antes` de `recorrido.json` admita varias etapas (hecho: se encadenan).
 5. Consultas abiertas sobre lo que no está en la maqueta (tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
 
 ## Reglas
@@ -42,7 +42,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM: en el menú, unos segundos al empezar a jugar y en el mapa grande (`ui/hud.gd`, decisión 86); no sacarlo de ahí. Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 87).
+- Crédito OSM: en el menú, unos segundos al empezar a jugar y en el mapa grande (`ui/hud.gd`, decisión 86); no sacarlo de ahí. Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 88).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
@@ -101,6 +101,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`, `obras_centro_paseo.py` (Oviedo, galería, Municipalidad, Paseo La Villa; decisión 74); carteles en `carteles_centro.py` (decisión 71). La Veleta sale de `maqueta/La-Veleta.glb` con `tools/osm/modelo.py`, que sirve para otros locales en GLB (decisión 72) |
 | Iglesia del Carmen, plaza Belgrano, Rivadavia y Tablada | `tools/osm/obras_iglesia.py`, `obras_carmen.py`; silueta de lejos: `game/world/landmark.gd` (decisión 81) |
 | Casa del personaje (Rivadavia 254) | `tools/osm/obras_casa.py` (decisión 82) |
+| Avenida Goycoechea Sur (rotonda Bodereau a Barceló / Amazonas) | `tools/osm/obras_goycoechea_sur.py`, `obras_goycoechea_sur_este.py`, `obras_goycoechea_sur_oeste.py`; carteles en `carteles_goycoechea_sur.py` (decisión 88) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

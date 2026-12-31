@@ -43,6 +43,8 @@ def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: lis
     merged = feats + [f for f in cor.apply_to_features(extra, corr) if f.osm_id not in known and f.osm_id not in skip]
     wide = spec.get("anchos", {})       # anchos estimados en fotos, donde OSM no los trae
     merged = [dataclasses.replace(f, tags={**f.tags, "width": str(wide[f.osm_id])}) if f.osm_id in wide else f for f in merged]
+    quiet = set(spec.get("sin_trafico", []))
+    merged = [dataclasses.replace(f, tags={**f.tags, "access": "private"}) if f.osm_id in quiet else f for f in merged]
     n = int(round(zone["size_m"] / zone["cell_m"]))
     way = unary_union([LineString(r) for r in spec["ruta"]]).buffer(spec["margen_m"])
     x0, z0, x1, z1 = way.bounds

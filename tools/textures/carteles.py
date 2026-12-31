@@ -277,6 +277,7 @@ def main(out: Path = OUT):
     import carteles_carmen  # noqa: F401
     import carteles_centro  # noqa: F401
     import carteles_goycochea  # noqa: F401
+    import carteles_goycoechea_sur  # noqa: F401
     import carteles_rio  # noqa: F401
     import carteles_saenz  # noqa: F401
     from carteles_base import SIGNS
