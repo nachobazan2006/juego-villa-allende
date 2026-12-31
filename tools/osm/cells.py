@@ -128,7 +128,7 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
             sol = solids(b["poly"], cx, cz, b.get("caja_unica", 0.88))
             if sol:
                 e["solids"] = sol
-            for k in ("front", "tank", "name", "fuel", "sin_cartel"):
+            for k in ("front", "tank", "name", "fuel", "sin_cartel", "cochera", "alero"):
                 if b.get(k) not in (None, False):
                     e[k] = b[k]
             if "facade" in b:

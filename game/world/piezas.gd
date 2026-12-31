@@ -12,16 +12,21 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 	var yaw := float(p.get("yaw", 0.0))
 	var bs := CellBuilder.basis_to(Vector2(cos(yaw), sin(yaw)) * m)
 	var turn := atan2(-bs.x.z, bs.x.x)
+	var auto: Array = [] if p.has("hito") else boxes      # un hito trae sus choques propios: sus molduras no frenan a nadie
 	for v: Array in p["p"]:
 		match str(v[0]):
 			"caja":       # centro, tamaño, color, capa, giro en grados alrededor de z y de x
 				var r := Basis(Vector3.BACK, deg_to_rad(float(v[5]) if v.size() > 5 else 0.0)) * Basis(Vector3.RIGHT, deg_to_rad(float(v[6]) if v.size() > 6 else 0.0))
-				bld.add_box(o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r, Meshes.layer(str(v[4])), float({"brick": 2.6, "piedra": 2.2}.get(str(v[4]), 1.0)))
+				bld.add_box(o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r, Meshes.layer(str(v[4])), float({"brick": 2.6, "piedra": 2.2, "ladrillo_viejo": 2.0}.get(str(v[4]), 1.0)))
 				if r.y.y > 0.95:
-					CellBuilder.maybe_solid(boxes, o + bs * _v(v[1]), _v(v[2]), turn, o.y)
+					CellBuilder.maybe_solid(auto, o + bs * _v(v[1]), _v(v[2]), turn, o.y)
+			"cono":       # centro de la base, radio de abajo y de arriba, alto, lados, giro, color, capa
+				_cone(bld, o + bs * _v(v[1]), bs, float(v[2]), float(v[3]), float(v[4]), int(v[5]), deg_to_rad(float(v[6])), Color.html(str(v[7])), Meshes.layer(str(v[8])))
+			"agua":       # boquilla, alto: surtidor de seis hilos que se abren y caen
+				_jet(bld, o + bs * _v(v[1]), float(v[2]))
 			"cil":        # base, radio, alto, color, capa
 				bld.add_cylinder(o + bs * _v(v[1]), float(v[2]), float(v[3]), 8, Color.html(str(v[4])), Meshes.layer(str(v[5])))
-				CellBuilder.maybe_solid(boxes, o + bs * (_v(v[1]) + Vector3.UP * float(v[3]) * 0.5), Vector3(float(v[2]) * 1.8, float(v[3]), float(v[2]) * 1.8), turn, o.y)
+				CellBuilder.maybe_solid(auto, o + bs * (_v(v[1]) + Vector3.UP * float(v[3]) * 0.5), Vector3(float(v[2]) * 1.8, float(v[3]), float(v[2]) * 1.8), turn, o.y)
 			"luz":        # centro, radio, color, fuerza, halo (de noche; el resplandor en el suelo lo pinta tools/osm/luces.py)
 				if float(v[5]) > 0.0:
 					labels.append({"kind": "halo", "pos": o + bs * _v(v[1]), "color": Color.html(str(v[3])), "size": float(v[5])})
@@ -40,7 +45,7 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 				var side: Array[Vector3] = []
 				for q2 in _pts(v[1]):
 					side.append(o + bs * Vector3(q2.x, q2.y, (float(v[2]) + float(v[3])) * 0.5))
-				CellBuilder.maybe_solid_face(boxes, side, absf(float(v[3]) - float(v[2])), o.y)
+				CellBuilder.maybe_solid_face(auto, side, absf(float(v[3]) - float(v[2])), o.y)
 			"techo":      # contorno [x, z], y desde y hasta, color del borde, color de abajo, cuánto se achica abajo
 				_roof(bld, o, bs, _pts(v[1]), float(v[2]), float(v[3]), Color.html(str(v[4])), Color.html(str(v[5])), float(v[6]))
 			"texto":      # posición, texto, ancho, color, lado (1 adelante, -1 atrás), grados que se acuesta hacia atrás
@@ -55,7 +60,7 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 					c3.append(o + bs * _v(q3))
 				var nn := (c3[1] - c3[0]).cross(c3[2] - c3[0]).normalized()
 				if absf(nn.y) < 0.35:
-					CellBuilder.maybe_solid_face(boxes, c3, 0.12, o.y)
+					CellBuilder.maybe_solid_face(auto, c3, 0.12, o.y)
 				for k in range(1, c3.size() - 1):
 					for sg: float in [1.0, -1.0]:
 						bld.add_tri(c3[0], c3[k], c3[k + 1], nn * sg, Color.html(str(v[2])), Meshes.layer(str(v[3])), float(v[4]))
@@ -73,6 +78,39 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 			"choca":      # centro, tamaño, grados de inclinación (rampas) y de giro
 				boxes.append([o + bs * _v(v[1]), _v(v[2]), turn + deg_to_rad(float(v[4]) if v.size() > 4 else 0.0), deg_to_rad(float(v[3]) if v.size() > 3 else 0.0)])
 				CellBuilder.fill_ramp(boxes, boxes[-1], o.y, 2.2)      # más arriba se pasa por debajo
+
+
+## Pirámide o cono trunco de caras planas; arriba se tapa si no termina en punta.
+static func _cone(bld: Meshes.Builder, c: Vector3, bs: Basis, r0: float, r1: float, h: float, n: int, giro: float, col: Color, lay: int) -> void:
+	var up := Vector3.UP * h
+	for k in n:
+		var a := giro + TAU * k / n
+		var b := giro + TAU * (k + 1) / n
+		var da := bs * Vector3(cos(a), 0, sin(a))
+		var db := bs * Vector3(cos(b), 0, sin(b))
+		var nn := ((da + db).normalized() * h + Vector3.UP * (r0 - r1)).normalized()
+		if r1 < 0.06:
+			bld.add_tri(c + da * r0, c + db * r0, c + up, nn, col, lay)
+			continue
+		bld.add_quad(c + da * r0, c + db * r0, c + db * r1 + up, c + da * r1 + up, nn, col, lay)
+		bld.add_tri(c + up, c + da * r1 + up, c + db * r1 + up, Vector3.UP, col, lay)
+
+
+static func _jet(bld: Meshes.Builder, c: Vector3, h: float) -> void:
+	var lay := Meshes.layer("plain")
+	for k in 6:
+		var out := Vector3(cos(TAU * k / 6.0), 0, sin(TAU * k / 6.0))
+		var side := Vector3(-out.z, 0, out.x)
+		var last := c
+		var w0 := 0.02
+		for i in range(1, 7):
+			var t := i / 6.0
+			var p := c + out * 0.42 * t + Vector3.UP * h * 4.0 * t * (1.0 - t)
+			var w1 := 0.02 + 0.035 * t
+			for s: float in [1.0, -1.0]:
+				bld.add_quad(last - side * w0, last + side * w0, p + side * w1, p - side * w1, out * s, Color(0.9, 0.96, 0.98), lay)
+			last = p
+			w0 = w1
 
 
 static func _mesh(bld: Meshes.Builder, o: Vector3, bs: Basis, col: Color, lay: int, raw: PackedByteArray) -> void:

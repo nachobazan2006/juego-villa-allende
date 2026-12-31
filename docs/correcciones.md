@@ -119,3 +119,5 @@ Las obras de Yrigoyen y la costanera están en `tools/osm/obras_yrigoyen.py`. Cl
 Un renglón por comercio. `"cartel": true` enciende el nombre en la vidriera (todos vienen en `false`); después hay que correr `build.py`. `x`, `y` son metros del plano (este, norte): mover un comercio es cambiar esos números. Los de `sin_posicion` o con `x` nulo no se dibujan.
 
 Pieza `malla` (la escribe `tools/osm/modelo.py` desde un GLB): color, capa y triángulos en base64, int16 en milímetros.
+
+Primitivas de la decisión 81: `cono` (base, radio de abajo y de arriba, alto, lados, giro, color, capa) y `agua` (boquilla, alto). Un objeto con `"hito": 1` va a la malla propia de la celda y sólo choca con sus piezas `choca`; `hito` en un sector es su silueta de lejos.

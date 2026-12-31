@@ -298,3 +298,20 @@ Opción `fluid` (en `Player`, `Sparring` y `Human`), **encendida para el jugador
 - Tirado no choca con nadie (`Sparring._solid`): antes el cuerpo seguía chocando con el jugador y se corría. Ahora se le pasa por encima.
 - Si al levantarse quedaron encimados, se separan despacio (`_part`) en vez de saltar.
 - `Hit.ground` marca esas patadas; los demás golpes siguen sin efecto sobre un caído.
+
+## 80. Dirección artística: juego de 2005 en Villa Allende (30/12/2026)
+
+- **Cielo:** azul de verano, nubes alargadas en el sombreador y atardeceres más cálidos (`FineLook`, claves de `DayNight`).
+- **Sierras reales:** `tools/osm/sierras.py` lee el relieve SRTM y arma `world/sierras.dat` (sin choque). Hacia el oeste se acercan 1,5 veces a lo ancho y a lo alto, para compensar el lente del juego: conservan proporciones, no el tamaño aparente exacto.
+- **Barrio por reglas** (`tools/osm/calle.py`): especie por calle, vereda de cemento, baldosa vieja o tierra, cuneta, postes con cables, cestos, pilares de luz, bocas, tapas, parches, lomos y entradas de auto. Es inventado y con semilla fija; lo relevado (`hechos` en `build.py`) no se toca.
+- **Dibujo:** `Street`, `Houses` (sólo casas `invented`), `Shops` (sólo `local` inventado, sin choque y a 0,75 m de la pared) y `Detalle`, que reparte lo chico en baldosas que no se dibujan de lejos.
+- **Árboles con dos mallas:** entre 62 y 92 m cada uno se funde solo de una a otra en el sombreador (`FineLook.LOD` y `LOD_END`, marca en UV2.y). La simple sale del mismo armado con menos planos: antes era otra forma, cambiaba de golpe y se notaba al manejar. Las especies son datos (`SPECIES`).
+- **Suelo:** la capa `manchas` mete pasto seco, tierra y asfalto gastado sin repetición.
+- **Autos:** siete siluetas más, sólo datos (`CarDef`), y pinturas viejas sin brillo. **Sonido:** benteveo, torcaza, chicharras, perro, moto, colectivo, cortadora, campana y silbato, hechos por código; tres voces como máximo.
+
+## 81. Iglesia del Carmen, plaza Belgrano y Rivadavia (30/12/2026)
+
+- **Hito:** la iglesia (`tools/osm/obras_iglesia.py`) es una sola malla con sombra y con sus choques propios; se dibuja completa hasta 235 m (`Detalle.hito`). Más lejos queda una silueta de unos 900 triángulos, `Landmark`, siempre cargada desde `hitos` en `zone.json` y con la bruma limitada para que la torre se vea desde lejos.
+- **Medido:** planta de la iglesia y trazado de la plaza (senderos, canteros, fuente, surtidores, árboles), de OSM. **De prensa:** torre de 28 m. **Estimado por foto:** el resto de las alturas, muros, casas y especies. Sin interior: no hay referencias. El proyecto del concurso de 2022 no se usó.
+- **Sectores partidos:** la zona cruza el borde del cuadrado original; `partir()` en `obras_carmen.py` reparte cada cosa de un solo lado.
+- **Nuevo:** piezas `cono` y `agua`, capa `ladrillo_viejo`, árboles `cipres`, `lapacho`, `canaria` y `washingtonia`, y el cartel `car_supermax`.

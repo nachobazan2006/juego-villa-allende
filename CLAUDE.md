@@ -14,7 +14,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 
 ### Funciona
 - **A pie:** caminar, correr, saltar, combo de tres piñas, vida con recuperación, K.O. y reaparición, sparring en el Poli.
-- **Autos:** siete modelos y nueve colores en estacionados y tráfico, manejables (E sube/baja), choques con abolladura y motor fundido, atropellos. Se les puede pegar y al conductor se lo saca con animación.
+- **Autos:** catorce modelos y quince colores en estacionados y tráfico, manejables (E sube/baja), choques con abolladura y motor fundido, atropellos. Se les puede pegar y al conductor se lo saca con animación.
 - **Motos:** 110 y 250, en el tránsito y estacionadas, con el conductor a la vista (decisión 75).
 - **Peatones:** 16 vecinos (18 modelos propios, decisión 63) por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
 - **Tráfico:** 14 autos (9 en calidad baja); frenan, ceden, rodean abandonados y se pueden robar. Respetan los semáforos de la Goycoechea (decisión 73).
@@ -39,7 +39,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 79).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 81).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
@@ -68,6 +68,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Jugador y cámara | `game/player/` (`player.gd`, `human.gd`, `human_fall.gd`, `camera_rig.gd`) |
 | Día/noche | `game/world/day_night.gd`; luces: `tools/osm/luces.py`, `luces.json`, `Obra.luz()` |
 | Logos y murales | `python tools/textures/carteles.py` genera `carteles.png`; dibujos en `carteles_base.py`, `carteles_saenz.py` y `carteles_barrio.py`; se pegan con `Obra.calco()` o `"k": "calco"` (decisión 67) |
+| Ambientación de barrio (especies, veredas, postes, cables, casas y locales inventados) | `tools/osm/calle.py`; `game/world/street.gd`, `houses.gd`, `shops.gd`, `detalle.gd`; sierras: `tools/osm/sierras.py` (decisión 80) |
 | Pelea | `game/combat/` (golpes en `defs/`) |
 | Autos y tráfico | `game/vehicles/` (`car.gd`, `car_body.gd`, `moto_body.gd`, `carjack.gd`, `parked_cars.gd`, `traffic*.gd`; modelos en `defs/`) |
 | Semáforos | `game/vehicles/traffic_lights.gd`; cruces y tiempos en `obras_centro.py` y ese archivo |
@@ -84,6 +85,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Estación Villa Anita y Betos | `tools/osm/obras_estacion.py` (decisión 69) |
 | Avenida Goycoechea y LTO por dentro | `tools/osm/obras_goycochea.py`, carteles en `carteles_goycochea.py` (decisión 70) |
 | Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`, `obras_centro_paseo.py` (Oviedo, galería, Municipalidad, Paseo La Villa; decisión 74); carteles en `carteles_centro.py` (decisión 71). La Veleta sale de `maqueta/La-Veleta.glb` con `tools/osm/modelo.py`, que sirve para otros locales en GLB (decisión 72) |
+| Iglesia del Carmen, plaza Belgrano, Rivadavia y Tablada | `tools/osm/obras_iglesia.py`, `obras_carmen.py`; silueta de lejos: `game/world/landmark.gd` (decisión 81) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

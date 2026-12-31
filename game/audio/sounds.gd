@@ -4,7 +4,17 @@ extends Node3D
 ## Pocas voces a la vez: los motores suenan sólo en los autos más cercanos.
 
 const LOOPS: Array[String] = ["motor", "derrape", "bocina", "bocina_grave", "dia", "noche"]
-const SHOTS: Array[String] = ["choque", "golpe", "aire", "paso1", "paso2", "paso3", "puerta", "mision", "mision_ok", "mision_mal"]
+const SHOTS: Array[String] = ["choque", "golpe", "aire", "paso1", "paso2", "paso3", "puerta", "mision", "mision_ok", "mision_mal",
+	"benteveo", "paloma", "chicharras", "perro", "motito", "colectivo", "cortadora", "campana", "silbato"]
+## Vida del barrio: [sonido, hora desde, hasta, peso, volumen, distancia mínima y máxima, altura].
+const LIFE := [
+	["benteveo", 6.0, 20.0, 5, -7.0, 14.0, 45.0, 6.0], ["paloma", 6.5, 19.0, 3, -10.0, 14.0, 40.0, 6.0],
+	["chicharras", 11.0, 20.0, 5, -14.0, 15.0, 45.0, 5.0], ["perro", 0.0, 24.0, 3, -6.0, 40.0, 85.0, 0.6],
+	["motito", 7.0, 24.0, 2, -6.0, 60.0, 100.0, 0.6], ["colectivo", 6.0, 23.0, 1, -4.0, 70.0, 110.0, 1.0],
+	["cortadora", 9.0, 19.0, 1, -9.0, 60.0, 100.0, 0.4],
+]
+const LIFE_VOICES := 3
+const CHURCH := Vector3(-467, 18, 422)      ## Parroquia Nuestra Señora del Carmen (OSM): campanas a las 12 y a las 19
 const VOICES := 10
 const ENGINES := 5
 const HEAR := 55.0                  ## m a los que deja de oírse un motor ajeno
@@ -28,6 +38,11 @@ var _ui: AudioStreamPlayer
 var _day_p: AudioStreamPlayer
 var _night_p: AudioStreamPlayer
 var _pick_t := 0.0
+var _life: Array[AudioStreamPlayer3D] = []
+var _bell: AudioStreamPlayer3D
+var _life_t := 3.0
+var _hour := -1.0
+var pitches: Array[Vector3] = [Vector3.ZERO, Vector3(-377, 0, -123), Vector3(-193, 0, 968)]     ## Poli y canchas de OSM: silbato de las prácticas
 var _rev := 0.0
 var _stride := 0.0
 var _foot := 0
@@ -50,6 +65,10 @@ func _ready() -> void:
 		e.stream = _s["motor"]
 		_engines.append(e)
 		_of.append(null)
+	for i in LIFE_VOICES:
+		_life.append(_make3d(12.0, 130.0))
+	_bell = _make3d(70.0, 650.0)
+	_bell.stream = _s["campana"]
 	_own = _make("motor")
 	_skid = _make("derrape")
 	_horn = _make("bocina")
@@ -150,6 +169,7 @@ func set_car(c: Car) -> void:
 
 func _physics_process(delta: float) -> void:
 	_ambience()
+	_neighborhood(delta)
 	_driving(delta)
 	_steps(delta)
 	_pick_t -= delta
@@ -173,6 +193,52 @@ func _ambience() -> void:
 	var base := -17.0 if car == null else -27.0
 	_blend(_day_p, base, 1.0 - day.night)
 	_blend(_night_p, base, day.night)
+
+
+## Cada tanto, algo del barrio según la hora; nunca más de LIFE_VOICES a la vez.
+func _neighborhood(delta: float) -> void:
+	var h := day.hour
+	if _hour >= 0.0:
+		for at: float in [12.0, 19.0]:
+			if _hour < at and h >= at:
+				_bell.global_position = CHURCH
+				_bell.play()
+	_hour = h
+	_life_t -= delta
+	if _life_t > 0.0:
+		return
+	_life_t = randf_range(4.0, 11.0)
+	var free := _life.filter(func(p: AudioStreamPlayer3D) -> bool: return not p.playing)
+	if free.is_empty():
+		return
+	var from := car.global_position if car else player.global_position
+	var v := free[0] as AudioStreamPlayer3D
+	if h > 9.0 and h < 21.0 and randf() < 0.3:
+		for p in pitches:
+			if p.distance_to(from) < 90.0:
+				_emit(v, "silbato", p + Vector3.UP, -8.0)
+				return
+	var total := 0
+	var can: Array = []
+	for e: Array in LIFE:
+		if h >= float(e[1]) and h < float(e[2]) and not _life.any(func(p: AudioStreamPlayer3D) -> bool: return p.playing and p.stream == _s[e[0]]):
+			can.append(e)
+			total += int(e[3])
+	var k := randi() % maxi(total, 1)
+	for e: Array in can:
+		k -= int(e[3])
+		if k < 0:
+			var a := randf() * TAU
+			_emit(v, e[0], from + Vector3(cos(a), 0, sin(a)) * randf_range(e[5], e[6]) + Vector3.UP * float(e[7]), e[4])
+			return
+
+
+func _emit(v: AudioStreamPlayer3D, n: String, at: Vector3, db: float) -> void:
+	v.stream = _s[n]
+	v.global_position = at
+	v.volume_db = db - (8.0 if car else 0.0)
+	v.pitch_scale = randf_range(0.93, 1.07)
+	v.play()
 
 
 func _blend(p: AudioStreamPlayer, db: float, k: float) -> void:

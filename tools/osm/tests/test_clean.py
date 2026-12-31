@@ -19,6 +19,8 @@ def _area(t):
 def test_calles_libres(path):
     d = json.loads(path.read_text(encoding="utf-8"))
     road, walk, path_ = (_area(d["ground"].get(k, [])) for k in ("road", "sidewalk", "path"))
+    walk = unary_union([walk] + [_area(d["ground"].get(k, [])) for k in ("vereda_cemento", "vereda_vieja", "vereda_tierra")])
+    road = unary_union([road, _area(d["ground"].get("cuneta", []))])
     paved = unary_union([road, walk, path_])
     for b in d["buildings"]:
         p = Polygon(list(zip(b["ring"][::2], b["ring"][1::2]))).buffer(0)
@@ -34,5 +36,6 @@ def test_calles_libres(path):
     for ty, xy in d["trees"].items():
         for x, z in zip(xy[::2], xy[1::2]):
             assert not soft.contains(Point(x, z)), (ty, x, z)
-            if ty not in ("street", "lamp", "palm", "jacaranda", "crespon", "tipa", "ramificado"):    # arbolado de vereda del centro, a mano por fotos
+            if ty not in ("street", "lamp", "palm", "jacaranda", "crespon", "tipa", "ramificado",
+                          "farol", "paraiso", "ligustro", "aguaribay", "pindo"):    # arbolado y postes de vereda
                 assert not side.contains(Point(x, z)), (ty, x, z)

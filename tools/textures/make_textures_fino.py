@@ -167,6 +167,23 @@ def brick():
     return rgb(a * (1 - j) + tone((176, 168, 156), 1 + grain(52, 0.05)) * j)
 
 
+def ladrillo_viejo():
+    """Ladrillo antiguo de la iglesia: 16 hiladas finas trabadas, marrón rosado, desparejo y con partes quemadas."""
+    r = np.random.default_rng(77)
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    row = (yy // 32).astype(int)
+    x2 = (xx + (row % 2) * 32) % N
+    ix = (x2 // 64).astype(int)
+    fx, fy = x2 - ix * 64, yy - row * 32
+    edge = np.minimum(np.minimum(fx, 63 - fx), np.minimum(fy, 31 - fy))
+    k = 1 + 0.2 * r.uniform(-1, 1, (16, 8))[row, ix] + 0.12 * cloud(77, ((5, 0.6), (23, 0.4))) + grain(77, 0.06)
+    k += np.where((edge > 2.5) & (edge < 5), np.where(fy < 16, 0.07, -0.13), 0)
+    rosa = r.uniform(0, 1, (16, 8))[row, ix][..., None]
+    a = tone((158, 112, 94), k) * (1 - rosa) + tone((146, 118, 104), k) * rosa
+    j = np.clip((2.4 - edge) / 1.6 + 0.4, 0, 1)[..., None]
+    return rgb(a * (1 - j) + tone((150, 138, 124), 1 + grain(78, 0.06)) * j)
+
+
 def bark():
     """Corteza con grietas verticales."""
     yy, xx = np.mgrid[0:N, 0:N].astype(float)
@@ -306,7 +323,150 @@ def lajas():
     return _flags(62, 30, (178, 168, 156), (120, 112, 98), 2.6, 0.11)
 
 
-LAYERS = [grass, pasto_gastado, asphalt, pavers, concrete, tierra_clara, brick, bark, leaf_clump, grass_tuft, tronco_palmera, hoja_palmera, piedra, lajas]
+def manchas():
+    """No se ve: tres ruidos suaves (R brillo, G pasto seco o asfalto gastado, B tierra) que el sombreador estira sobre el mundo."""
+    def ch(seed, sc):
+        a = cloud(seed, sc)
+        return (np.argsort(np.argsort(a.ravel())).reshape(N, N) / (N * N - 1)) * 255      # parejo de 0 a 255
+    return rgb(np.dstack([ch(201, ((3, 0.5), (7, 0.3), (17, 0.2))), ch(202, ((4, 0.45), (9, 0.3), (23, 0.25))), ch(203, ((5, 0.4), (13, 0.35), (37, 0.25)))]))
+
+
+def _como(a: np.ndarray, media) -> np.ndarray:
+    """Lleva el promedio al de la textura que reemplaza: los colores ya elegidos en el mapa no cambian."""
+    return a * (np.array(media, dtype=float) / a.reshape(-1, 3).mean(axis=0))[None, None, :]
+
+
+def plaster():
+    """Revoque a la cal: llana, chorreaduras finas y alguna fisura."""
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    run = cloud(211, ((23, 0.6), (61, 0.4)))[7][None, :] * (0.5 + 0.5 * cloud(212))
+    k = 1 + 0.045 * cloud(213) + 0.035 * cloud(214, ((31, 0.5), (67, 0.5))) + 0.03 * run + grain(215, 0.018)
+    return rgb(_como(_cracks(tone((226, 221, 209), k), 216, 1, 0.16), MEDIAS["plaster"]))
+
+
+def roof_tiles():
+    """Teja colonial: canaletas verticales con sombra y solape de hiladas."""
+    r = np.random.default_rng(221)
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    cols, rows = 8, 6
+    u, v = xx * cols / N, yy * rows / N
+    ix, iy = u.astype(int), v.astype(int)
+    fx, fy = u - ix, v - iy
+    k = 0.52 + 0.62 * np.sin(np.pi * np.clip(fx * 1.25, 0, 1)) ** 0.8
+    k *= 1 - 0.42 * np.exp(-fy * 9) + 0.1 * np.exp(-(1 - fy) * 14)
+    k *= 1 + 0.17 * r.uniform(-1, 1, (rows, cols))[iy, ix] + 0.09 * cloud(222) + grain(223, 0.04)
+    moss = np.clip(cloud(224, ((5, 0.5), (19, 0.5))) - 0.35, 0, 1)[..., None]
+    a = tone((196, 104, 72), k)
+    return rgb(_como(a * (1 - 0.6 * moss) + tone((112, 104, 78), k) * 0.6 * moss, MEDIAS["roof_tiles"]))
+
+
+def roof_flat():
+    """Membrana de techo: paños solapados, charcos secos y polvo."""
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    seam = np.minimum(xx % 170, 170 - xx % 170)
+    k = 1 + 0.12 * cloud(231) + 0.05 * cloud(232, ((29, 0.5), (71, 0.5))) + grain(233, 0.025) - 0.16 * np.exp(-seam / 2.0)
+    ring = np.abs(cloud(234, ((3, 0.6), (6, 0.4))) - 0.2)
+    k -= 0.1 * np.exp(-ring * 26)
+    return rgb(_como(tone((186, 182, 172), k), MEDIAS["roof_flat"]))
+
+
+def corrugated():
+    """Chapa ondulada con óxido en los solapes y los clavos."""
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    wave = 0.84 + 0.2 * np.sin(xx * math.tau * 16 / N)
+    k = wave * (1 + 0.05 * cloud(241) + grain(242, 0.02))
+    a = tone((205, 208, 210), k)
+    rust = np.clip(cloud(243, ((7, 0.5), (27, 0.5))) - 0.32 + 0.5 * np.exp(-np.minimum(yy, N - yy) / 14), 0, 1)[..., None]
+    a = a * (1 - 0.55 * rust) + tone((150, 98, 66), k) * 0.55 * rust
+    a[(yy % 128 > 60) & (yy % 128 < 65) & (np.abs(xx % 96 - 24) < 3)] = (96, 84, 76)
+    return rgb(_como(a, MEDIAS["corrugated"]))
+
+
+def rama_colgante():
+    """Ramas finas que cuelgan (sauce, aguaribay): el borde de arriba es donde nacen."""
+    M = N * 2
+    im = Image.new("RGBA", (M, M), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(251)
+    pal = [(116, 140, 66), (102, 126, 58), (132, 150, 78), (90, 114, 54)]
+    for i in range(30):
+        x, ln = r.uniform(M * 0.1, M * 0.9), M * r.uniform(0.5, 0.97)
+        sway, k = r.uniform(-40, 40), 0.55 + 0.5 * i / 30
+        for q in range(int(ln / 13)):
+            y = q * 13 + 6
+            px = x + sway * (y / ln) ** 1.6
+            for s in (-1, 1):
+                a = math.radians(52 + r.uniform(-14, 14))
+                l2 = r.uniform(26, 46) * (1 - 0.45 * y / ln)
+                ex, ey = px + s * math.cos(a) * l2, y + math.sin(a) * l2
+                if 6 < ex < M - 6 and ey < M - 6:
+                    c = tuple(int(min(255, v * k * r.uniform(0.86, 1.14))) for v in r.choice(pal))
+                    d.polygon([(px, y - 3), ((px + ex) / 2 - 5 * s, (y + ey) / 2 + 7), (ex, ey), ((px + ex) / 2 + 5 * s, (y + ey) / 2 - 7)], fill=(*c, 255))
+    return _cut(im, (104, 128, 60))
+
+
+def hoja_fina():
+    """Follaje ralo de ramitas y agujas: espinillo y casuarina."""
+    M = N * 2
+    im = Image.new("RGBA", (M, M), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(261)
+    pal = [(112, 124, 70), (98, 112, 62), (128, 136, 82), (86, 100, 56)]
+    for i in range(120):
+        a, q = r.uniform(0, math.tau), math.sqrt(r.random()) * M * 0.3
+        x, y = M / 2 + math.cos(a) * q, M / 2 + math.sin(a) * q
+        b = a + r.uniform(-1.2, 1.2)
+        ln, k = r.uniform(90, 190), 0.55 + 0.5 * i / 120
+        for s in range(int(ln / 8)):
+            px, py = x + math.cos(b) * s * 8, y + math.sin(b) * s * 8
+            for t in (-1, 1):
+                w = r.uniform(18, 34) * (1 - 0.5 * s * 8 / ln)
+                e = b + t * r.uniform(0.7, 1.1)
+                ex, ey = px + math.cos(e) * w, py + math.sin(e) * w
+                if 8 < ex < M - 8 and 8 < ey < M - 8:
+                    d.line([(px, py), (ex, ey)], fill=(*(int(min(255, v * k)) for v in r.choice(pal)), 255), width=6)
+    return _cut(im, (104, 116, 66))
+
+
+def cortadera():
+    """Cortadera: mata de hojas finas arqueadas y plumeros claros."""
+    M = N * 2
+    im = Image.new("RGBA", (M, M), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(271)
+    for i in range(230):
+        a = r.uniform(-1, 1)
+        h, w = M * r.uniform(0.3, 0.62), M * 0.46 * a
+        k = 0.5 + 0.5 * i / 230
+        c = tuple(int(v * k) for v in r.choice(GREEN[:3] + STRAW))
+        pts = [(M / 2 + a * 60 + w * t ** 1.5, M - h * (1.7 * t - 0.85 * t * t)) for t in (q / 8 for q in range(9))]
+        d.line([(min(M - 8, max(8, x)), y) for x, y in pts], fill=(*c, 255), width=5)
+    for i in range(9):
+        a = (i - 4) / 4 * 0.8 + r.uniform(-0.1, 0.1)
+        top = M * r.uniform(0.04, 0.22)
+        x0, x1 = M / 2 + a * 60, M / 2 + a * M * 0.36
+        d.line([(x0, M * 0.8), ((x0 + x1) / 2, M * 0.5), (x1, top + 150)], fill=(176, 164, 116, 255), width=6)
+        for q in range(150):
+            t = q / 149
+            w = 44 * math.sin(math.pi * min(1, 0.12 + t * 0.88)) ** 0.7
+            y = top + t * 260
+            k = r.uniform(0.8, 1.06)
+            x = x1 + (x0 - x1) * 0.1 * t
+            d.line([(x, y), (x + r.uniform(-w, w), y - r.uniform(4, 30))], fill=(*(int(min(255, v * k)) for v in (232, 220, 190)), 255), width=5)
+    return _cut(im, (170, 160, 110))
+
+
+def _medias() -> dict:
+    """Color promedio de las capas de make_textures.py."""
+    meta = json.loads((OUT / "layers.json").read_text("utf-8"))
+    im = Image.open(OUT / "layers.png").convert("RGB")
+    s = meta["size"]
+    return {n: np.asarray(im.crop((0, i * s, s, (i + 1) * s)), dtype=float).reshape(-1, 3).mean(axis=0) for n, i in meta["layers"].items()}
+
+
+MEDIAS = _medias()
+LAYERS = [grass, pasto_gastado, asphalt, pavers, concrete, tierra_clara, brick, bark, leaf_clump, grass_tuft, tronco_palmera, hoja_palmera, piedra, lajas, manchas, plaster, roof_tiles, roof_flat, corrugated,
+          rama_colgante, hoja_fina, cortadera, ladrillo_viejo]
 
 
 def main() -> None:

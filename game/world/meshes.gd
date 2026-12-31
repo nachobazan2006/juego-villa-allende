@@ -125,6 +125,7 @@ static var _corona: ShaderMaterial
 static var night := 0.0            ## 0 de día, 1 con las luces prendidas (lo pone DayNight)
 static var _lamps: Array = []      ## [material emisivo, brillo de día, brillo de noche]
 static var _light_map: Texture2D
+static var _focus := Vector3.INF
 static var _light_box := Vector4(0, 0, 1, 1)
 
 
@@ -153,8 +154,8 @@ static func init_textures() -> void:
 static func layer(name: String) -> int:
 	if name == "luz":            # color liso que de noche brilla solo
 		return 100 + layer("plain")
-	if not _layers.has(name) and name in ["piedra", "lajas"]:     # sólo están en la calidad experimental
-		return int(_layers["concrete" if name == "piedra" else "pavers"])
+	if not _layers.has(name) and name in ["piedra", "lajas", "ladrillo_viejo"]:     # sólo están en la calidad experimental
+		return int(_layers[{"piedra": "concrete", "lajas": "pavers", "ladrillo_viejo": "brick"}[name]])
 	return int(_layers.get(name, 0))
 
 
@@ -163,6 +164,8 @@ static func _make(code: String) -> ShaderMaterial:
 	var sh := Shader.new()
 	var panes := NIGHT_LIGHT.replace("GLASS_W", "%d.0" % layer("window")).replace("GLASS_S", "%d.0" % layer("shopfront")).replace("GLASS_G", "%d.0" % layer("glass"))
 	sh.code = code.replace("//NOCHE_DATOS", NIGHT_DATA).replace("//NOCHE_LUZ", panes)
+	if fine:
+		sh.code = FineLook.with_layers(sh.code)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("layers", _array)
@@ -193,6 +196,7 @@ static func corona_material() -> ShaderMaterial:
 	return _corona
 
 
+static var twins: Array = []                ## copias del opaco con otra niebla (Landmark): reciben la misma luz de noche
 static var _decal: ShaderMaterial
 static var _decal_rects: Dictionary = {}    # nombre -> recorte en la lámina, de 0 a 1
 
@@ -236,14 +240,22 @@ static func set_light_map(path: String, box: Dictionary) -> void:
 		return
 	_light_map = ImageTexture.create_from_image(img)
 	_light_box = Vector4(float(box["x"]), float(box["z"]), 1.0 / float(box["w"]), 1.0 / float(box["h"]))
-	for m: ShaderMaterial in [shared_material(), cutout_material(), decal_material()]:
+	for m: ShaderMaterial in [shared_material(), cutout_material(), decal_material()] + twins:
 		m.set_shader_parameter("luz_mapa", _light_map)
 		m.set_shader_parameter("luz_caja", _light_box)
 
 
+## Desde dónde se mide el cambio entre árbol completo y simple.
+static func set_focus(p: Vector3) -> void:
+	if fine and _focus.distance_squared_to(p) > 1.0:
+		_focus = p
+		shared_material().set_shader_parameter("foco", p)
+		cutout_material().set_shader_parameter("foco", p)
+
+
 static func set_night(on: float, homes: float, shops: float) -> void:
 	night = on
-	for m: ShaderMaterial in [shared_material(), cutout_material(), corona_material(), decal_material()]:
+	for m: ShaderMaterial in [shared_material(), cutout_material(), corona_material(), decal_material()] + twins:
 		m.set_shader_parameter("noche", Vector3(on, homes, shops))
 	for l: Array in _lamps:
 		(l[0] as StandardMaterial3D).emission_energy_multiplier = lerpf(l[1], l[2], on)
@@ -600,6 +612,10 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		cut.add_quad_uv(top - side, top + side, tip + side, tip - side, n, Color.WHITE, leaf, 0.0, 1.0, 0.0, 1.0)
 	out["palm"] = b.to_mesh(cut)
 	out["pindo"] = out["palm"]
+	out["canaria"] = out["palm"]
+	out["washingtonia"] = out["palm"]
+	out["cipres"] = out["tall"]
+	out["lapacho"] = out["jacaranda"]
 	if lamps:
 		# Farol: poste y brazo doble con la textura compartida + cabezal emisivo (segunda superficie).
 		b = Builder.new()

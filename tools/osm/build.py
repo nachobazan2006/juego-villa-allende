@@ -18,9 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from shapely.geometry import LineString, Point, Polygon, box  # noqa: E402
 from shapely.ops import polygonize, unary_union  # noqa: E402
+from shapely.prepared import prep  # noqa: E402
 
 import areas  # noqa: E402
 import buildings as bmod  # noqa: E402
+import calle  # noqa: E402
 import cells as cmod  # noqa: E402
 import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
@@ -280,6 +282,28 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     for k in areas.GROUND_KINDS:
         layers[k] = ground[k]
 
+    # barrio: especies, veredas, postes con cables y detalles de calle; los sectores relevados quedan como están
+    hechos = [Polygon(s["zona"]) for s in rec["sectores"] if s.get("zona")] if rec else []
+    hechos += [cm["zone"]] + ([mq_park.buffer(26.0)] if mq_park is not None else [])
+    skip = unary_union([q.buffer(0) for q in hechos])
+    ways = calle.calles(net_feats)
+    layers = calle.pisos(layers, ways, skip)
+    if ext:
+        ext["layers"] = calle.pisos(ext["layers"], ways, skip)
+    in_rec = prep(rec["region"]) if rec else None
+    ext_t, ext_f = (ext["trees"], ext["fences"]) if ext else ([], [])
+    marca = {id(t) for t in ext_t}
+    casas = invented + [b for b in (ext["buildings"] if ext else []) if b.get("invented")]
+    calzada = prep(unary_union([q[k] for q in ([layers, ext["layers"]] if ext else [layers]) for k in ("road", "cuneta", "path") if k in q]).buffer(0.1))
+    plantas = [t for t in trees + ext_t if not (t[2] == "lamp" and isinstance(t[2], calle.Auto) and calzada.contains(Point(t[0], t[1])))]
+    urbano, vestidos, tapias = calle.vestir(casas, plantas, fences + ext_f, ways, w_road, w_side, skip, junctions, fixes)
+    if ext:                                                  # cada lista vuelve a su lado: zona original o franja
+        ext["trees"] = calle.especies([t for t in vestidos if id(t) in marca or in_rec.contains(Point(t[0], t[1])) and not zone_box.contains(Point(t[0], t[1]))])
+        trees = calle.especies([t for t in vestidos if id(t) not in marca and zone_box.contains(Point(t[0], t[1]))])
+        ext["fences"] = fences = tapias
+    else:
+        trees, fences = calle.especies(vestidos), tapias
+
     out_dir = (out_root or (root / "game" / "generated")) / zone_id
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -299,6 +323,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     for job in todo:
         i, j, cbox = job[:3]
         c = cmod.build_cell(*job, hole=ext["channel"] if ext else None, relief=rcr.relief(rec, ext["channel"], cbox) if ext else None)
+        calle.a_celda(c, cbox, cbox.centroid.x, cbox.centroid.y, urbano)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
@@ -317,6 +342,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
         "calles": mapa.calles(net_feats, net_area),
         "lugares": mapa.lugares(root / "data" / "corrections" / zone_id / "mapa.json"),
         "semaforos": [q for s in (rec["sectores"] if rec else []) for q in s.get("semaforos", [])],
+        "hitos": sector.hitos(rec["sectores"]) if rec else [],
         "spawn": spawn, "graph": graph, "walk": walk_net, "seats": seats,
         "traffic": traffic.build(net_feats, [p for p in base_props + (ext["parked"] if ext else []) if p["type"] == "parked_car"], net_area),
         "source": {"file": meta["file"], "downloaded_utc": meta["downloaded_utc"],

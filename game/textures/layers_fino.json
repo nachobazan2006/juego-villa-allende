@@ -14,6 +14,15 @@
   "tronco_palmera": 10,
   "hoja_palmera": 11,
   "piedra": 12,
-  "lajas": 13
+  "lajas": 13,
+  "manchas": 14,
+  "plaster": 15,
+  "roof_tiles": 16,
+  "roof_flat": 17,
+  "corrugated": 18,
+  "rama_colgante": 19,
+  "hoja_fina": 20,
+  "cortadera": 21,
+  "ladrillo_viejo": 22
  }
 }

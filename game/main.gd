@@ -70,6 +70,8 @@ func _ready() -> void:
 	if cfg.world_mode != "empty":
 		zone = ZoneData.load_zone(cfg.zone)
 		spawn = zone.spawn
+		for h: Array in zone.landmarks:
+			add_child(Landmark.create(h))
 		var styles: Array[BuildingStyle] = []
 		for f in DirAccess.get_files_at("res://buildings/styles"):
 			var st := load("res://buildings/styles/" + f.trim_suffix(".remap")) as BuildingStyle

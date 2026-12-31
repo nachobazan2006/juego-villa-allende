@@ -22,12 +22,12 @@ const KEYS := [
 	[0.0, "#0a1024", "#101a36", "#262b45", "#0d0f14", "#2a3048", "#11162a", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#151a2b", "#3a4668", 0.92],
 	[4.8, "#0a1024", "#121c3a", "#2c2f4a", "#0d0f14", "#2c3250", "#12172c", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#171c2e", "#3d496c", 0.92],
 	[6.3, "#2b3f70", "#8b7c92", "#f0a06a", "#4a4038", "#f0a88c", "#6b5a72", "#ffb27a", 0.35, "#c0aeb8", 0.6, 0.5, "#9a8684", "#8c8494", 0.8],
-	[7.6, "#3264b0", "#86aad6", "#f2d5b0", "#665f4c", "#ffe2c0", "#a8a4b4", "#ffd09a", 1.0, "#dcd2c6", 0.7, 0.65, "#c0bdb8", "#d8d6d8", 0.76],
-	[9.5, "#336bc7", "#80b0e6", "#dbdeda", "#6b6b57", "#fff5e6", "#b3bacc", "#ffeeda", 1.2, "#dbd6cc", 0.72, 0.65, "#c2cfd9", "#ffffff", 0.74],
-	[13.0, "#336bc7", "#80b0e6", "#dbdeda", "#6b6b57", "#fff5e6", "#b3bacc", "#fff4e4", 1.15, "#dbd6cc", 0.72, 0.65, "#c2cfd9", "#ffffff", 0.74],
-	[16.84, "#336bc7", "#80b0e6", "#dbdeda", "#6b6b57", "#fff5e6", "#b3bacc", "#ffe3b8", 1.4, "#dbd6cc", 0.72, 0.65, "#c2cfd9", "#ffffff", 0.74],
-	[17.6, "#3368c0", "#86aedb", "#e6dac4", "#6b6650", "#fff0d8", "#b3b4c4", "#ffdca8", 1.4, "#dbd4c8", 0.72, 0.65, "#c8cbc8", "#fbf6f2", 0.74],
-	[18.8, "#31568f", "#b59f9c", "#ffb566", "#665844", "#ffcf96", "#9c8a96", "#ffb265", 1.25, "#d8c4b4", 0.68, 0.62, "#cfae90", "#d8bdb0", 0.75],
+	[7.6, "#2a60b4", "#7fabdc", "#f2d5b0", "#665f4c", "#ffe2c0", "#a8a4b4", "#ffd09a", 1.0, "#dcd2c6", 0.7, 0.65, "#c0bdb8", "#d8d6d8", 0.76],
+	[9.5, "#1f5cc4", "#5f9fe6", "#cfdde4", "#7a7356", "#fffaf0", "#b9c3d6", "#ffefd8", 1.3, "#dbd8d2", 0.72, 0.62, "#bfd0dd", "#ffffff", 0.74],
+	[13.0, "#1a57c2", "#559ae6", "#cadbe6", "#7a7356", "#ffffff", "#bcc6d8", "#fff3dc", 1.35, "#dbd8d2", 0.72, 0.6, "#bcd0e0", "#ffffff", 0.74],
+	[16.84, "#1f5ac0", "#64a2e4", "#dcdfd8", "#7a7050", "#fff6e2", "#b6bccd", "#ffe0ae", 1.5, "#dbd6cc", 0.71, 0.62, "#c6d0d6", "#fffaf0", 0.74],
+	[17.8, "#2659b4", "#7fa9d8", "#f0d9b0", "#78694a", "#ffecc8", "#b4aebc", "#ffd08c", 1.5, "#dccfbe", 0.7, 0.62, "#d2c9b8", "#fbeedd", 0.74],
+	[18.9, "#2a559c", "#b8a496", "#ffb252", "#6c5840", "#ffca84", "#a48890", "#ffa852", 1.4, "#d8c4b4", 0.68, 0.62, "#cfae90", "#d8bdb0", 0.75],
 	[19.7, "#26345f", "#95607a", "#ff7e3c", "#4a3b34", "#ff8e62", "#5e4662", "#ff8a48", 0.8, "#b89ca8", 0.6, 0.5, "#9a6c64", "#9a7884", 0.8],
 	[20.5, "#141c3e", "#45365e", "#a8566a", "#241f24", "#a0607a", "#2f2744", "#9db4ff", 0.0, "#8e86b4", 0.55, 0.35, "#4a3a4e", "#5f5674", 0.87],
 	[21.6, "#0a1024", "#121b38", "#30304c", "#0d0f14", "#2e3350", "#12172c", "#9db4ff", 0.3, "#7f93d6", 0.5, 0.25, "#181d30", "#3d486c", 0.92],
@@ -140,6 +140,7 @@ func apply(full: bool = false) -> void:
 		env.ambient_light_sky_contribution = float(v[11])
 		env.tonemap_exposure = float(v[14])
 	env.fog_light_color = v[12]
+	Landmark.set_haze(v[12])
 	if hills:
 		hills.albedo_color = v[13]
 	night = ramp(hour, 19.6, 20.2) if hour > 12.0 else 1.0 - ramp(hour, 6.2, 6.8)
@@ -154,6 +155,7 @@ func apply(full: bool = false) -> void:
 		sm.set_shader_parameter("sun_color", v[7])
 		sm.set_shader_parameter("sun_dir", to_sun)
 		sm.set_shader_parameter("moon_dir", to_moon)
+		sm.set_shader_parameter("drift", Vector2(hour * 0.012, hour * 0.004))
 		sm.set_shader_parameter("dark", 1.0 - smoothstep(-0.28, 0.02, to_sun.y) if day or hour > 12.0 else 1.0 - ramp(hour, 5.0, 6.4))
 	elif sky is ProceduralSkyMaterial:
 		var pm := sky as ProceduralSkyMaterial

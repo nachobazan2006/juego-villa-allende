@@ -91,6 +91,7 @@ func pending_count() -> int:
 
 func update_focus(focus: Vector3) -> void:
 	var f := Vector2(focus.x, focus.z)
+	Meshes.set_focus(focus)
 	for c: Vector2i in _loaded.keys():
 		if cell_center(c).distance_to(f) > unload_radius:
 			(_loaded[c] as Node3D).queue_free()
@@ -137,6 +138,13 @@ func _is_queued(c: Vector2i) -> bool:
 		if q[0] == c:
 			return true
 	return false
+
+
+## Al cerrar, espera a las celdas en curso: el hilo no puede quedarse sin streamer.
+func _exit_tree() -> void:
+	for c: Vector2i in _tasks:
+		WorkerThreadPool.wait_for_task_completion(int((_tasks[c] as Array)[0]))
+	_tasks.clear()
 
 
 func _request(c: Vector2i) -> void:

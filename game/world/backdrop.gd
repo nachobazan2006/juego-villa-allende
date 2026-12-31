@@ -2,33 +2,59 @@ class_name Backdrop
 extends MeshInstance3D
 ## Silueta de las Sierras Chicas al oeste (decorado lejano, no relieve jugable).
 ## Sigue a la cámara en horizontal, como un cielo; material propio sin niebla (si no, la niebla la borra).
-## Forma aproximada y generada por código: no es topografía real.
+## En la calidad predeterminada es el relieve real (SRTM, tools/osm/sierras.py) con sus ángulos verdaderos;
+## en las otras, una silueta aproximada generada por código.
 
 const DIST := 650.0  ## dentro del "far" de la cámara (700 m)
+const REAL := "res://world/sierras.dat"
 
 
 var material: StandardMaterial3D      ## DayNight lo oscurece de noche
 
 
+var _real := false
+
+
 func _ready() -> void:
-	var b := Meshes.Builder.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	if Meshes.fine:
-		FineLook.hills(b, DIST)
+	_real = Meshes.fine and FileAccess.file_exists(REAL)
+	if _real:
+		mesh = _load_real()
 	else:
+		var b := Meshes.Builder.new()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
 		_layers(b, rng)
-	mesh = b.to_mesh()
+		mesh = b.to_mesh()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.disable_fog = true
 	mat.disable_receive_shadows = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.surface_set_material(0, mat)
 	material = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 4000.0
+
+
+## sierras.dat: cantidad de vértices e índices, posiciones (3 float), colores (4 bytes) e índices (enteros).
+func _load_real() -> ArrayMesh:
+	var raw := FileAccess.get_file_as_bytes(REAL)
+	var n := raw.decode_u32(0)
+	var a := 8 + n * 12
+	var cols := PackedColorArray()
+	cols.resize(n)
+	for i in n:
+		cols[i] = Color8(raw[a + i * 4], raw[a + i * 4 + 1], raw[a + i * 4 + 2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = raw.slice(8, a).to_vector3_array()
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = raw.slice(a + n * 4).to_int32_array()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 func _layers(b: Meshes.Builder, rng: RandomNumberGenerator) -> void:
@@ -60,4 +86,4 @@ func _layer(b: Meshes.Builder, rng: RandomNumberGenerator, r: float, hmin: float
 
 
 func follow(cam_pos: Vector3) -> void:
-	global_position = Vector3(cam_pos.x, 0.0, cam_pos.z)
+	global_position = Vector3(cam_pos.x, cam_pos.y if _real else 0.0, cam_pos.z)      # lejos de verdad: el ángulo no cambia al subir

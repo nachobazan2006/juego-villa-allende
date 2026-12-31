@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import math
 import random
+import zlib
 
 from shapely.geometry import LineString, Point
 from shapely.prepared import prep
 
 from zone import area_of
 
+from calle import Auto
 from roads import ROAD_WIDTH, SIDEWALK_W, is_skipped, road_width, short_name
 
 
@@ -78,13 +80,13 @@ def street_trees(features, avoid, half: float, spacing: float = 10.0) -> list:
             while d < line.length:
                 q = line.interpolate(d)
                 if area.contains(q) and not pav.contains(q):
-                    pts.append((q.x, q.y, "palm" if "Derqui" in f.tags.get("name", "") else "street"))
+                    pts.append((q.x, q.y, "palm" if "Derqui" in f.tags.get("name", "") else Auto("street", f.tags.get("name") or f.osm_id)))
                 d += spacing
     return pts
 
 
 def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
-    """Faroles en el borde de vereda de avenidas y calles, alternando lados."""
+    """Faroles en el borde de vereda: en avenidas, alternando lados; en calles de barrio, postes con cables de un solo lado."""
     pav = prep(avoid)
     area = prep(area_of(half))
     pts = []
@@ -95,7 +97,10 @@ def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
         if not isinstance(f.geom, LineString) or f.tags.get("junction") == "roundabout":
             continue
         off = (road_width(f.tags) or 7.0) / 2 + 0.5
-        for k, side in enumerate((off, -off)):
+        name = f.tags.get("name") or f.osm_id
+        barrio = hw == "residential"
+        one = off if zlib.crc32(name.encode()) % 2 else -off
+        for k, side in enumerate((one,) if barrio else (off, -off)):
             try:
                 line = f.geom.offset_curve(side)
             except Exception:
@@ -106,8 +111,10 @@ def street_lamps(features, avoid, half: float, spacing: float = 32.0) -> list:
             while d < line.length:
                 q = line.interpolate(d)
                 if area.contains(q) and not pav.contains(q):
-                    pts.append((q.x, q.y, "lamp"))
-                d += spacing
+                    pts.append((q.x, q.y, Auto("lamp", name if barrio else "")))
+                    d += spacing if not barrio else 29.0
+                else:
+                    d += spacing if not barrio else 3.0
     return pts
 
 

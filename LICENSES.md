@@ -84,3 +84,7 @@ SOFTWARE.
 
 ## Carteles y murales (`game/textures/carteles.png`)
 - Dibujos propios hechos por código (`tools/textures/carteles*.py`) mirando fotos, sin usar sus píxeles. Letras rasterizadas con tipografías instaladas en Windows. Las marcas, los logos y el mural originales son de sus dueños: uso personal, revisar antes de publicar.
+
+## Sierras (`game/world/sierras.dat`)
+
+Relieve derivado de SRTM (NASA/USGS, dominio público), tesela S32W065 tomada de los Terrain Tiles públicos de AWS. La tesela no está en el repositorio: sólo el horizonte simplificado que hace `tools/osm/sierras.py`.

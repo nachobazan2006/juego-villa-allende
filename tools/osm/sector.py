@@ -15,6 +15,7 @@ from shapely.ops import nearest_points, unary_union
 import areas
 import comercios as com
 import obras
+import obras_carmen
 import obras_centro
 import obras_costanera
 import obras_goycochea
@@ -24,13 +25,13 @@ import osm
 import roads
 
 KERB_YELLOW = "#edcf66"
-OBRAS = {**obras.TODAS, **obras_yrigoyen.TODAS, **obras_costanera.TODAS, **obras_goycochea.TODAS, **obras_centro.TODAS, **obras_rio_corredor.TODAS}
+OBRAS = {**obras.TODAS, **obras_yrigoyen.TODAS, **obras_costanera.TODAS, **obras_goycochea.TODAS, **obras_centro.TODAS, **obras_rio_corredor.TODAS, **obras_carmen.TODAS}
 
 
 def load(folder: Path, names: list) -> list[dict]:
     out = [OBRAS[n[5:]]() if n.startswith("obra:") else json.loads((folder / n).read_text(encoding="utf-8")) for n in names]
     for sec in out:
-        for k in ("frentes", "modelos", "piezas", "muritos"):
+        for k in ("frentes", "modelos", "piezas", "muritos", "hito"):
             sec[k] = _lift(sec.get(k, []), sec.get("aclarar", 1.0))
     return out
 
@@ -178,8 +179,8 @@ def plants(sec: dict, green) -> list:
 def objects(sec: dict, green) -> list:
     out = []
     for o in sec.get("piezas", []):
-        out.append({"type": "piezas", "pos": o["pos"], "yaw": round(math.radians(o.get("yaw", 0.0)), 4),
-                    "p": (sec["modelos"][o["modelo"]] if "modelo" in o else []) + o.get("p", [])})
+        out.append(dict({"type": "piezas", "pos": o["pos"], "yaw": round(math.radians(o.get("yaw", 0.0)), 4),
+                         "p": (sec["modelos"][o["modelo"]] if "modelo" in o else []) + o.get("p", [])}, **({"hito": 1} if "hito" in o else {})))
     for x0, z0, x1, z1, n, h in sec.get("pastos", []):
         line = LineString([(x0, z0), (x1, z1)])
         for q in getattr(line.intersection(green.buffer(-0.2)), "geoms", [line.intersection(green.buffer(-0.2))]):
@@ -189,6 +190,11 @@ def objects(sec: dict, green) -> list:
     for ring, h, w, col, *capa in sec.get("muritos", []):
         out.append({"type": "strip", "pos": ring[0], "ring": ring, "h": h, "w": w, "capa": capa[0] if capa else "plaster", "c": col})
     return out
+
+
+def hitos(secs: list) -> list:
+    """Siluetas de los edificios que se ven desde varias cuadras; van en zone.json porque su celda no siempre está cargada."""
+    return [[{"pos": o["pos"], "yaw": round(math.radians(o["yaw"]), 4), "p": o["p"]} for o in s["hito"]] for s in secs if s.get("hito")]
 
 
 def keeps(secs: list):

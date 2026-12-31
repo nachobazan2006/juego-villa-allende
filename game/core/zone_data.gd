@@ -20,6 +20,7 @@ var lights: Array = []  ## fuentes de luz de noche [x, z, alto, color]
 var signals: Array = []  ## semáforos (TrafficLights)
 var streets: Array = []  ## nombres para el mapa [nombre, x, z, giro, largo]
 var places: Array = []  ## lugares del mapa [nombre, x, z, tipo]
+var landmarks: Array = []  ## siluetas de lejos [[piezas], ...] (Landmark)
 var walk: WalkNet
 var traffic: TrafficNet
 
@@ -42,6 +43,7 @@ static func load_zone(zone_id: String) -> ZoneData:
 		var key := Vector2i(int(ij[0]), int(ij[1]))
 		z.cells[key] = true
 		z.extended = z.extended or maxi(key.x, key.y) >= z.cells_per_side
+	z.landmarks = d.get("hitos", [])
 	var sp: Array = d["spawn"]
 	z.spawn = Vector2(float(sp[0]), float(sp[1]))
 	var g: Dictionary = d["graph"]

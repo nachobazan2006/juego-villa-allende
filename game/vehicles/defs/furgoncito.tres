@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CarDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/car_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Furgoncito"
+max_speed = 23.0
+acceleration = 7.6
+brake = 22.0
+steer_rate = 2.3
+grip = 5.5
+size = Vector3(1.67, 1.82, 4.0)
+body_color = Color(0.72, 0.1, 0.08, 1)
+cowl = -0.25
+roof_front = -0.12
+roof_rear = 0.44
+rear_base = 0.48
+headlights = 2
+spokes = 5
+nose_h = 0.74
+hood_h = 0.98
+belt_h = 1.05
+deck_h = 1.05
+axle_front = -0.31
+axle_rear = 0.33
+wheel_r = 0.31
+windows = 3
+toughness = 125.0
+dark_bumpers = true

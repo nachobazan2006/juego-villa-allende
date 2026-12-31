@@ -10,6 +10,8 @@ const LABEL_RANGE := 70.0  ## distancia máxima a la que se dibujan textos (cart
 ## Lo que frena de cada árbol o poste: [radio, alto]. Lo que no figura (matas, arbustos) se atraviesa.
 const TRUNKS := {"round": [0.24, 2.7], "street": [0.17, 2.3], "jacaranda": [0.22, 2.9], "crespon": [0.12, 2.0], "tall": [0.35, 7.5],
 	"ramificado": [0.28, 1.9], "tipa": [0.36, 2.4], "sauce": [0.3, 2.2], "eucalipto": [0.56, 6.2], "cedro": [0.42, 3.4],
+	"paraiso": [0.2, 2.4], "ligustro": [0.15, 1.7], "aguaribay": [0.3, 2.0], "espinillo": [0.17, 1.4], "casuarina": [0.28, 4.0], "farol": [0.17, 7.6], "pine": [0.25, 2.0],
+	"cipres": [0.3, 2.5], "lapacho": [0.2, 2.4], "canaria": [0.5, 7.5], "washingtonia": [0.24, 12.0],
 	"palm": [0.3, 7.5], "pindo": [0.3, 7.5], "lamp": [0.12, 4.0], "flood": [0.2, 6.0], "bin": [0.28, 1.0]}
 
 
@@ -58,6 +60,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	cut.uv_origin = origin
 	var boxes: Array = []
 	var labels: Array = []
+	var det := Detalle.new()
 
 	var gd: Dictionary = d["ground"]
 	for kind: String in gd:
@@ -66,7 +69,8 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		var lay: int = gs[0]
 		var col: Color = gs[1]
 		var sc: float = gs[2]
-		var lift := styles.curb if kind == "sidewalk" else (0.02 if kind == "marking" else (0.1 if kind == "yellow" else 0.0))
+		var paved := kind == "sidewalk" or kind.begins_with("vereda_")
+		var lift := styles.curb if paved else (0.02 if kind == "marking" else (0.1 if kind == "yellow" else 0.0))
 		var edges := {}
 		var k := 0
 		while k + 5 < tris.size():
@@ -78,7 +82,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 				var cc: Vector2 = ((p[0] as Vector2) + (p[1] as Vector2) + (p[2] as Vector2)) / 3.0 + center
 				tc = styles.rubber[absi(hash(Vector2i(floori(cc.x / 7.0), floori(cc.y / 7.0)))) % styles.rubber.size()]
 			ground.add_tri(_v3(p[0], center, lift), _v3(p[1], center, lift), _v3(p[2], center, lift), Vector3.UP, tc, lay, sc)
-			if kind == "sidewalk":
+			if paved:
 				for e in 3:
 					var p1: Vector2 = p[e]
 					var p2: Vector2 = p[(e + 1) % 3]
@@ -109,9 +113,11 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		_add_relief(ground, rv, m)
 
 	for bv: Variant in d["buildings"]:
-		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m)
+		_add_building(bld, cut, boxes, labels, bv as Dictionary, styles, center, m, det)
 	for fv: Variant in d.get("fences", []):
 		_add_fence(bld, cut, boxes, fv as Array, styles, center, m)
+	if Meshes.fine and d.has("calle"):
+		Street.add(ground, det, boxes, d["calle"], center, m, styles.L, styles.curb)
 	var cars: Array = []
 	for pv: Variant in d.get("props", []):
 		if pv["type"] == "parked_car":     # no es malla de la celda: es un auto al que se puede subir (ParkedCars)
@@ -120,7 +126,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 			cars.append({"pos": _v3(cp, center, 0.03) + Vector3(center.x, 0, center.y), "yaw": atan2(-cf.x, -cf.y),
 				"color": str(pv.get("color", "gris"))})
 			continue
-		Props.add(bld, cut, boxes, labels, pv as Dictionary, styles, center, m)
+		Props.add(det.hito()[0] if pv.has("hito") else bld, cut, boxes, labels, pv as Dictionary, styles, center, m)
 	for sv: Variant in d.get("signs", []):
 		_add_corner_sign(bld, labels, sv as Dictionary, styles, center, m)
 	if d.has("maqueta"):
@@ -142,12 +148,16 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	var td: Variant = d["trees"]
 	if td is Dictionary:
 		for ty: String in td:
-			trees[ty] = _tree_xforms(td[ty], center, m, not ty in ["lamp", "flood"])
+			trees[ty] = _tree_xforms(td[ty], center, m, not ty in ["lamp", "flood", "farol"])
+		var turn: Array = (d.get("calle", {}) as Dictionary).get("giro", [])
+		for i in mini(turn.size(), (trees.get("farol", []) as Array).size()):      # el brazo del poste mira a la calle
+			var a := float(turn[i])
+			trees["farol"][i].basis = Basis(Vector3.UP, -atan2(sin(a) * m.y, cos(a) * m.x))
 	_scatter(trees, gd_scatter(d), boxes, center, m)
 	return {
 		"ground": ground.arrays(), "buildings": bld.arrays() if not bld.is_empty() else [],
 		"cutout": cut.arrays() if not cut.is_empty() else [],
-		"boxes": boxes, "cars": cars, "trees": trees, "labels": labels, "halos": halos.arrays() if not halos.is_empty() else [],
+		"boxes": boxes, "detalle": det.arrays(), "cars": cars, "trees": trees, "labels": labels, "halos": halos.arrays() if not halos.is_empty() else [],
 		"decals": decals.arrays() if not decals.is_empty() else [],
 		"tris": (ground.verts.size() + bld.verts.size() + cut.verts.size()) / 3,
 		"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
@@ -396,7 +406,7 @@ static func basis_to(fwd: Vector2) -> Basis:
 
 
 static func _add_building(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: Array, b: Dictionary, styles: Styles,
-		center: Vector2, m: Vector2) -> void:
+		center: Vector2, m: Vector2, det: Detalle) -> void:
 	var id := str(b["id"])
 	var kind := str(b["kind"])
 	var invented := bool(b["invented"])
@@ -415,6 +425,9 @@ static func _add_building(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array
 		return
 	if kind == "fachada" and b.has("facade"):
 		Facades.add(bld, cut, boxes, labels, b, center, m, styles.L)
+		return
+	if Meshes.fine and invented and kind in Houses.KINDS:
+		Houses.add(bld, det, boxes, b, ring, base, m, styles.L)
 		return
 	var st := styles.style(kind, invented)
 	if kind == "roof":
@@ -540,6 +553,8 @@ static func _add_building(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array
 				best_front_len, id, L, 1.6 if big else 1.0)
 		elif shopfront:
 			_awning(bld, front_mid, front_n, best_front_len, fy - 0.9, id, L)
+			if Meshes.fine and invented:
+				Shops.add(bld, det, labels, id, front_mid, front_n, best_front_len, base, L)
 
 
 ## Techo sobre columnas (building=roof: surtidores, galerías). Losa blanca con franja roja, sin paredes.
@@ -736,6 +751,16 @@ static func _add_fence(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, f
 	var L := styles.L
 	var col := _pick(PackedColorArray([Color(0.95, 0.93, 0.88), Color(0.9, 0.85, 0.75), Color(0.85, 0.88, 0.9)]), "%f" % a.x)
 	boxes.append([Vector3(mid.x, y + h * 0.5, mid.y), Vector3(len, h, 0.22), atan2(-dir.y, dir.x)])
+	if kind == "porton":
+		var look := absi(hash(roundi(a.x * 10.0)))
+		var up := Vector3.UP * (minf(h, 1.7) * 0.5 + 0.06)
+		var nn := Vector3(-dir.y, 0, dir.x) / len
+		if look % 2 == 0 and Meshes.fine:      # de chapa
+			var tone: Color = [Color(0.55, 0.62, 0.58), Color(0.6, 0.5, 0.42), Color(0.82, 0.82, 0.82), Color(0.4, 0.41, 0.44)][look / 2 % 4]
+			bld.add_box(Vector3(mid.x, y, mid.y) + up, Vector3(len - 0.1, minf(h, 1.7), 0.05), tone, bs, Meshes.layer("corrugated"), 1.0)
+		else:
+			Detalle.sticker(cut, Vector3(mid.x, y, mid.y) + up, nn, Vector3(dir.x, 0, dir.y) / len, len - 0.1, minf(h, 1.7), Color.WHITE, L["reja"], [0.0, len * 1.3, 0.0, 1.0])
+		return
 	if kind == "tapia":
 		bld.add_box(Vector3(mid.x, y + h * 0.5, mid.y), Vector3(len, h, 0.2), col, bs, L["plaster"], 2.0)
 		return
@@ -810,10 +835,14 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 		hmi.mesh = hm
 		hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(hmi)
+	Detalle.attach(result["detalle"], root)
 	var trees: Dictionary = result["trees"]
 	for ty: String in trees:
 		var xf: Array[Transform3D] = trees[ty]
 		if xf.is_empty() or not tree_meshes.has(ty.get_slice("@", 0)):
+			continue
+		if tree_meshes.has(ty + "~"):       # con versión lejana: cada árbol elige la suya en el sombreador (FineLook.LOD)
+			_plant(root, tree_meshes, ty, xf)
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -879,6 +908,36 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 	_add_trunks(root, trees)
 	parent.add_child(root)
 	return root
+
+
+## Árboles de una especie: la malla completa en baldosas de 62,5 m que sólo se dibujan cerca, y la simple para toda la celda, sin sombra.
+static func _plant(root: Node3D, meshes: Dictionary, ty: String, xf: Array[Transform3D]) -> void:
+	const TILE := 62.5
+	var tiles := {"": range(xf.size())}
+	for i in xf.size():
+		var key := "%d,%d" % [floori(xf[i].origin.x / TILE), floori(xf[i].origin.z / TILE)]
+		if not tiles.has(key):
+			tiles[key] = []
+		(tiles[key] as Array).append(i)
+	for key: String in tiles:
+		var list: Array = tiles[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = meshes[ty + "~" if key == "" else ty]
+		mm.instance_count = list.size()
+		for k in list.size():
+			var t: Transform3D = xf[list[k]]
+			var r := float(absi(hash(Vector2i(roundi(t.origin.x * 10), roundi(t.origin.z * 10)))) % 997) / 997.0
+			mm.set_instance_transform(k, t)
+			mm.set_instance_color(k, Color(0.88 + 0.12 * r, 0.9 + 0.1 * fmod(r * 7.0, 1.0), 0.84 + 0.14 * fmod(r * 13.0, 1.0)))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		if key == "":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.visibility_range_end = FineLook.LOD_END + TILE * 0.95
+		root.add_child(mi)
 
 
 static func _add_trunks(root: Node3D, trees: Dictionary) -> void:

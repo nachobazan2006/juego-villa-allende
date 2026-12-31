@@ -73,6 +73,10 @@ static func paint_material(color: Color) -> StandardMaterial3D:
 	if not _paints.has(color):
 		var mat := materials()[0].duplicate() as StandardMaterial3D
 		mat.albedo_color = color
+		for n: String in ParkedCars.WORN:
+			if ParkedCars.PAINTS[n] == color:
+				mat.roughness = 0.68
+				mat.metallic_specular = 0.25
 		_paints[color] = mat
 	return _paints[color]
 

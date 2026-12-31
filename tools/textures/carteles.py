@@ -274,6 +274,7 @@ def belgrano():
 
 def main(out: Path = OUT):
     import carteles_barrio  # noqa: F401  (cada módulo registra sus carteles)
+    import carteles_carmen  # noqa: F401
     import carteles_centro  # noqa: F401
     import carteles_goycochea  # noqa: F401
     import carteles_rio  # noqa: F401

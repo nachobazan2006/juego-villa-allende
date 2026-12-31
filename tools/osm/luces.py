@@ -33,6 +33,9 @@ def fuentes(cells: list[dict]) -> list[tuple]:
         t = c["trees"].get("lamp", []) if isinstance(c["trees"], dict) else []
         for i in range(0, len(t) - 1, 2):
             out.append((t[i] + cx, t[i + 1] + cz, FAROL[3], FAROL[1], FAROL[0], FAROL[2], 0.0, FAROL[3]))
+        t = c["trees"].get("farol", []) if isinstance(c["trees"], dict) else []
+        for a, i in zip(c.get("calle", {}).get("giro", []), range(0, len(t) - 1, 2)):       # poste de barrio: el foco cae sobre la calle
+            out.append((t[i] + cx + math.cos(a) * 1.7, t[i + 1] + cz + math.sin(a) * 1.7, 6.2, FAROL[1] + 2.0, FAROL[0], FAROL[2] * 1.1, 0.0, 6.2))
         for p in c["props"]:
             if p["type"] != "piezas":
                 continue

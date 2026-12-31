@@ -18,12 +18,24 @@ void vertex() {
 	lit = step(99.5, UV2.x);
 	layer = UV2.x - lit * 100.0;
 	under = step((MODEL_MATRIX * vec4(NORMAL, 0.0)).y, -0.5);
+	//LOD
 	wpos = vec4((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0 - abs(normalize(mat3(MODEL_MATRIX) * NORMAL).y));
 }
 void fragment() {
 	vec3 t = texture(layers, vec3(UV, layer)).rgb;
-	float broad = dot(texture(layers, vec3(wpos.xz * 0.019 + wpos.y * 0.03, 10.0)).rgb, vec3(1.0));
-	float shade = clamp(0.7 + broad * 0.5, 0.82, 1.16);
+	// Manchas anchas del mundo: brillo, pasto seco o asfalto gastado, y tierra. Rompen la repetición y lo parejo.
+	vec3 spot = texture(layers, vec3(wpos.xz * 0.0117 + wpos.y * 0.021, SPOTS)).rgb;
+	float shade = 0.86 + 0.26 * spot.r;
+	if (layer == GRASS || layer == WORN) {
+		float lum = dot(t, vec3(0.4, 0.5, 0.1));
+		float fine_spot = texture(layers, vec3(wpos.zx * 0.083, SPOTS)).b;
+		t = mix(t, lum * vec3(1.95, 1.56, 0.82), 0.16 + smoothstep(0.36, 0.9, spot.g * 0.72 + fine_spot * 0.28) * 0.6);
+		t = mix(t, vec3(0.5, 0.43, 0.32) * (0.6 + lum * 2.0), smoothstep(0.8, 0.95, spot.b * 0.6 + fine_spot * 0.4) * 0.75);
+	} else if (layer == TAR) {
+		float worn = texture(layers, vec3(wpos.zx * 0.061, SPOTS)).g;
+		shade *= 0.84 + 0.3 * worn;
+		t *= mix(vec3(1.0), vec3(1.05, 1.0, 0.92), spot.g);      // polvo de tierra
+	}
 	// Relieve barato: la luminosidad de la textura hace de altura (derivadas de pantalla, sin más lecturas).
 	float near = 1.0 - smoothstep(6.0, 26.0, -VERTEX.z);
 	if (near > 0.0) {
@@ -50,17 +62,23 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled;
 uniform sampler2DArray layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat float layer;
+varying flat float fade;  // 0 = se ve entero; si no, cuánto falta de la versión completa (+) o cuánto hay de la simple (-)
 varying vec3 lamp;
 //NOCHE_DATOS
 void vertex() {
 	layer = UV2.x;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	lamp = noche.x > 0.001 ? luz_en(w) * noche.x * 0.8 : vec3(0.0);
+	//FUNDIDO
 	float s = 1.0 - COLOR.a;
 	VERTEX.x += s * sin(TIME * 1.3 + w.x * 0.35 + w.z * 0.2) * 0.22;
 	VERTEX.y += s * sin(TIME * 1.9 + w.x * 0.6 + w.z * 0.5) * 0.1;
 }
 void fragment() {
+	if (fade != 0.0) {
+		float grain = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if (fade > 0.0 ? grain < fade : grain >= -fade) { discard; }
+	}
 	vec4 t = texture(layers, vec3(UV, layer));
 	// Los mipmaps adelgazan las hojas: a lo lejos se afloja el corte.
 	if (t.a < mix(0.42, 0.24, smoothstep(12.0, 70.0, -VERTEX.z))) { discard; }
@@ -86,23 +104,27 @@ uniform vec3 sun_color : source_color = vec3(1.0, 0.89, 0.72);
 uniform vec3 sun_dir = vec3(-0.741, 0.545, -0.391);
 uniform vec3 moon_dir = vec3(0.4, 0.8, -0.4);
 uniform float dark = 0.0;
+uniform vec2 drift = vec2(0.0);
 float dice(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void sky() {
 	float y = EYEDIR.y;
-	vec3 c = mix(horizon, mid, smoothstep(0.0, 0.22, y));
-	c = mix(c, top, smoothstep(0.15, 0.8, y));
+	vec3 c = mix(horizon, mid, smoothstep(-0.01, 0.17, y));
+	c = mix(c, top, smoothstep(0.08, 0.62, y));
 	float light = 1.0 - dark;
 	float sun = max(dot(EYEDIR, sun_dir), 0.0) * light;
 	float moon = max(dot(EYEDIR, moon_dir), 0.0);
 	float veil = 0.0;
 	c += vec3(1.0, 0.74, 0.42) * (pow(sun, 6.0) * 0.16 + pow(sun, 90.0) * 0.35);
-	if (y > 0.015) {
-		vec2 uv = EYEDIR.xz / (y + 0.16) * 0.15;
-		float d = texture(clouds, uv).r * 0.68 + texture(clouds, uv * 3.1 + 0.37).r * 0.32;
-		float lit = d - (texture(clouds, uv + sun_dir.xz * 0.018).r * 0.68 + texture(clouds, uv * 3.1 + 0.37).r * 0.32);
-		float a = smoothstep(0.53, 0.7, d) * smoothstep(0.015, 0.16, y);
-		vec3 cc = mix(cloud_dark, cloud_lit, clamp(0.62 + lit * 4.5, 0.0, 1.0));
-		c = mix(c, cc + vec3(0.2, 0.12, 0.04) * pow(sun, 5.0), a * 0.88);
+	if (y > 0.012) {
+		// Nubes de buen tiempo: bancos alargados cerca del horizonte, algunos cúmulos y velos altos casi transparentes.
+		vec2 uv = EYEDIR.xz / (y + 0.13) * vec2(0.11, 0.17) + drift;
+		float d = texture(clouds, uv).r * 0.66 + texture(clouds, uv * 3.1 + 0.37).r * 0.24 + texture(clouds, uv * 8.3 + 0.11).r * 0.1;
+		float to_light = d - (texture(clouds, uv + sun_dir.xz * 0.02).r * 0.66 + texture(clouds, uv * 3.1 + 0.37 + sun_dir.xz * 0.03).r * 0.24 + 0.05);
+		float a = smoothstep(0.555, 0.665, d) * smoothstep(0.012, 0.11, y);
+		vec3 cc = mix(cloud_dark, cloud_lit, clamp(0.72 + to_light * 5.0 - smoothstep(0.62, 0.8, d) * 0.25, 0.0, 1.0));
+		float wisp = smoothstep(0.5, 0.78, texture(clouds, vec2(EYEDIR.x * 0.8 + EYEDIR.z * 0.5, EYEDIR.z * 0.8 - EYEDIR.x * 0.5) / (y + 0.6) * vec2(0.32, 0.12) + 0.6).r) * smoothstep(0.12, 0.45, y) * 0.22;
+		c = mix(c, cloud_lit, wisp);
+		c = mix(c, cc + vec3(0.22, 0.13, 0.04) * pow(sun, 5.0), a * 0.92);
 		veil = a;
 	}
 	COLOR = mix(c, ground, smoothstep(0.0, -0.12, y));
@@ -119,6 +141,26 @@ void sky() {
 	}
 }
 """
+
+## Entre LOD y LOD_END metros cada árbol se funde de la malla completa a la simple. En las mallas con dos versiones UV2.y dice
+## cuál es: 1 completa, 2 simple. Fuera de su tramo se junta en un punto y no pinta nada: cada árbol cambia solo, sin nodos de más.
+## Lo opaco (tronco y ramas de la completa) no se funde, para no poner 'discard' en todo el mapa: dura hasta LOD_END.
+const LOD := 62.0
+const LOD_END := 92.0
+const LOD_CODE := """if (UV2.y > 0.5 && (UV2.y < 1.5) == (distance(MODEL_MATRIX[3].xz, foco.xz) > LOD_B)) { VERTEX = vec3(0.0); }"""
+const FADE_CODE := """fade = 0.0;
+	if (UV2.y > 0.5) {
+		float k = clamp((distance(MODEL_MATRIX[3].xz, foco.xz) - LOD_A) / (LOD_B - LOD_A), 0.0, 1.0);
+		if (UV2.y < 1.5) { fade = k; } else { fade = k < 1.0 ? -k : 0.0; }
+		if ((UV2.y < 1.5) ? k >= 1.0 : k <= 0.0) { VERTEX = vec3(0.0); }
+	}"""
+
+
+static func with_layers(code: String) -> String:
+	return code.replace("//LOD", LOD_CODE).replace("//FUNDIDO", FADE_CODE).replace("LOD_A", "%.1f" % LOD).replace("LOD_B", "%.1f" % LOD_END).replace("uniform vec3 noche", "uniform vec3 foco = vec3(0.0);\nuniform vec3 noche") \
+		.replace("SPOTS", "%d.0" % Meshes.layer("manchas")).replace("GRASS", "%d.0" % Meshes.layer("grass")).replace("WORN", "%d.0" % Meshes.layer("pasto_gastado")) \
+		.replace("TAR)", "%d.0)" % Meshes.layer("asphalt"))
+
 
 ## Cartel de la punta (coordenadas del juego): extremos de la línea de letras, medidos en la maqueta.
 const SIGN_LEFT := Vector2(-47.03, -159.93)
@@ -151,10 +193,10 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	env.tonemap_exposure = 0.74
 	env.tonemap_white = 1.9
 	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.0
+	env.adjustment_contrast = 1.07
+	env.adjustment_saturation = 1.04
 	env.fog_light_color = Color(0.76, 0.81, 0.85)
-	env.fog_depth_begin = radius * 0.16
+	env.fog_depth_begin = radius * 0.2
 	env.fog_depth_curve = 1.5
 	sun.rotation_degrees = Vector3(-33, -118, 0)
 	sun.light_color = Color(1.0, 0.89, 0.72)
@@ -164,40 +206,6 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	sun.directional_shadow_max_distance = 60.0
 	sun.directional_shadow_split_1 = 0.22
 	sun.directional_shadow_fade_start = 0.75
-
-
-## Sierras con filo irregular y laderas sombreadas, en el mismo arco que Backdrop.
-static func hills(b: Meshes.Builder, dist: float) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 4
-	noise.fractal_octaves = 4
-	noise.frequency = 1.0
-	for lay: Array in [[dist, 62.0, 116.0, Color(0.5, 0.6, 0.72), 0.0], [dist * 0.86, 26.0, 62.0, Color(0.4, 0.5, 0.45), 9.0]]:
-		var r: float = lay[0]
-		var n := 150
-		var rows := 4
-		var pts: Array = []
-		for i in n + 1:
-			var t := float(i) / n
-			var a := lerpf(deg_to_rad(120.0), deg_to_rad(250.0), t)
-			var h := lerpf(float(lay[1]), float(lay[2]), 0.5 + 0.75 * noise.get_noise_1d(t * 7.0 + float(lay[4]))) * (0.3 + 0.7 * sin(t * PI))
-			var col: Array[Vector3] = []
-			for k in rows + 1:
-				var f := float(k) / rows
-				var spur := noise.get_noise_2d(t * 34.0, f * 1.4 + float(lay[4])) * 46.0 * f * (1.0 - f) * 2.0
-				var rr := r - (1.0 - f) * 40.0 + spur
-				col.append(Vector3(cos(a) * rr, -14.0 + (h + 14.0) * f, -sin(a) * rr))
-			pts.append(col)
-		for i in n:
-			for k in rows:
-				var p: Vector3 = pts[i][k]
-				var q: Vector3 = pts[i + 1][k]
-				var q2: Vector3 = pts[i + 1][k + 1]
-				var p2: Vector3 = pts[i][k + 1]
-				var nn := (q - p).cross(p2 - p).normalized()
-				var side := nn.dot(Vector3(0.5, 0.45, 0.74))
-				var c: Color = lay[3]
-				b.add_quad(p, q, q2, p2, -(p + q).normalized(), c.darkened(clampf(0.16 - side * 0.2, 0.0, 0.3)).lerp(Color(0.76, 0.81, 0.85), 0.3 * (1.0 - float(k) / rows)))
 
 
 # ---------------- texturas ----------------
@@ -371,29 +379,60 @@ static func corner_sign(bld: Meshes.Builder, labels: Array, sg: Dictionary, o: V
 
 # ---------------- vegetación ----------------
 
+## Especies: semilla, radio y alto del tronco, centro y radio de la copa, bultos, planos por bulto, color, capa, color y capa del tronco,
+## altura donde abre y, si cuelga, [ramas, largo].
+const SPECIES := {
+	"round": [21, 0.21, 2.3, Vector3(0, 4.7, 0), Vector3(2.7, 1.9, 2.7), 7, 10, Color(0.98, 0.96, 0.86), "leaf_clump", Color(0.92, 0.92, 0.92), "bark", 0.82],
+	"street": [22, 0.14, 2.0, Vector3(0, 3.7, 0), Vector3(1.9, 1.4, 1.9), 6, 7, Color(1.0, 0.98, 0.82), "leaf_clump", Color(0.92, 0.92, 0.92), "bark", 0.82],
+	"tall": [23, 0.32, 5.5, Vector3(0, 10.4, 0), Vector3(2.9, 4.6, 2.9), 9, 8, Color(0.9, 0.95, 0.88), "leaf_clump", Color(0.92, 0.92, 0.92), "bark", 0.82],
+	"ramificado": [24, 0.27, 1.5, Vector3(0, 5.5, 0), Vector3(3.3, 1.9, 3.3), 9, 11, Color(1.0, 1.0, 0.86), "leaf_clump", Color(0.8, 0.8, 0.82), "bark", 0.82],
+	"tipa": [25, 0.36, 2.4, Vector3(0, 6.9, 0), Vector3(4.9, 3.1, 4.9), 12, 12, Color(0.98, 1.0, 0.8), "leaf_clump", Color(0.62, 0.58, 0.55), "bark", 0.82],
+	# costanera: eucaliptos viejos de tronco claro, sauces y los cedros del Maluf
+	"eucalipto": [26, 0.56, 6.2, Vector3(0, 13.2, 0), Vector3(6.4, 5.4, 6.4), 17, 11, Color(0.88, 0.94, 0.82), "leaf_clump", Color(0.97, 0.93, 0.86), "concrete", 0.55],
+	"sauce": [27, 0.3, 2.2, Vector3(0, 4.6, 0), Vector3(3.5, 2.6, 3.5), 9, 7, Color(1.0, 1.0, 0.76), "leaf_clump", Color(0.8, 0.76, 0.7), "bark", 0.82, [44, 3.1]],
+	"cedro": [28, 0.42, 3.4, Vector3(0, 9.4, 0), Vector3(4.6, 6.8, 4.6), 16, 11, Color(0.62, 0.76, 0.66), "leaf_clump", Color(0.7, 0.62, 0.56), "bark", 0.82],
+	# crespón: arbolito de vereda de tronco claro y flor rosada
+	"crespon": [29, 0.09, 1.5, Vector3(0, 3.0, 0), Vector3(1.4, 1.2, 1.4), 6, 6, Color(1.0, 0.62, 0.74), "blossom_clump", Color(0.95, 0.88, 0.8), "bark", 0.82],
+	"jacaranda": [32, 0.2, 2.5, Vector3(0, 5.0, 0), Vector3(3.2, 1.8, 3.2), 9, 9, Color(1.0, 0.98, 1.0), "blossom_clump", Color(0.8, 0.76, 0.74), "bark", 0.7],
+	# barrio: paraíso (sombrilla densa), ligustro (chico y oscuro), aguaribay (cuelga), espinillo (bajo, ralo y chato) y casuarina (alta y gris)
+	"paraiso": [33, 0.2, 2.4, Vector3(0, 4.4, 0), Vector3(2.7, 1.45, 2.7), 8, 9, Color(0.86, 0.97, 0.72), "leaf_clump", Color(0.72, 0.68, 0.66), "bark", 0.75],
+	"ligustro": [34, 0.13, 1.7, Vector3(0, 3.2, 0), Vector3(1.6, 1.4, 1.6), 6, 9, Color(0.68, 0.82, 0.62), "leaf_clump", Color(0.86, 0.84, 0.82), "bark", 0.7],
+	"aguaribay": [35, 0.3, 1.9, Vector3(0, 4.5, 0), Vector3(3.0, 1.9, 3.0), 8, 6, Color(0.92, 0.95, 0.74), "leaf_clump", Color(0.76, 0.66, 0.58), "bark", 0.7, [38, 2.3]],
+	"espinillo": [36, 0.15, 0.8, Vector3(0, 2.7, 0), Vector3(2.1, 0.85, 2.1), 8, 6, Color(1.0, 0.98, 0.72), "hoja_fina", Color(0.52, 0.46, 0.42), "bark", 0.4],
+	"pine": [38, 0.24, 1.6, Vector3(0, 6.4, 0), Vector3(2.2, 5.0, 2.2), 12, 9, Color(0.62, 0.76, 0.6), "hoja_fina", Color(0.7, 0.6, 0.54), "bark", 0.9],
+	# iglesia y plaza Belgrano: cipreses columnares de 13 m y lapacho rosado
+	"cipres": [39, 0.17, 1.4, Vector3(0, 6.8, 0), Vector3(1.5, 12.6, 1.5), 34, 10, Color(0.5, 0.66, 0.5), "leaf_clump", Color(0.62, 0.55, 0.5), "bark", 0.95],
+	"lapacho": [40, 0.2, 2.4, Vector3(0, 5.2, 0), Vector3(2.7, 1.9, 2.7), 9, 9, Color(1.0, 0.56, 0.78), "blossom_clump", Color(0.74, 0.7, 0.68), "bark", 0.75],
+	"casuarina": [37, 0.27, 2.6, Vector3(0, 8.6, 0), Vector3(1.9, 5.8, 1.9), 13, 7, Color(0.74, 0.82, 0.74), "hoja_fina", Color(0.62, 0.58, 0.56), "bark", 0.9],
+}
+
+
+const FAR_CARDS := 27.0     ## planos de hojas, a lo sumo, en la versión de lejos
+
+
 static func replace_trees(out: Dictionary) -> void:
 	out["palm"] = _palm()
-	# [semilla, radio y alto del tronco, alto donde abre, centro y radio de la copa, bultos, planos por bulto, color, capa]
-	out["round"] = _tree(21, 0.21, 2.3, Vector3(0, 4.7, 0), Vector3(2.7, 1.9, 2.7), 7, 10, Color(1.0, 1.0, 0.94), "leaf_clump")
-	out["street"] = _tree(22, 0.14, 2.0, Vector3(0, 3.7, 0), Vector3(1.9, 1.4, 1.9), 6, 7, Color(1.04, 1.03, 0.9), "leaf_clump")
-	out["tall"] = _tree(23, 0.32, 5.5, Vector3(0, 10.4, 0), Vector3(2.9, 4.6, 2.9), 9, 8, Color(0.93, 0.99, 0.95), "leaf_clump")
-	out["ramificado"] = _tree(24, 0.27, 1.5, Vector3(0, 5.5, 0), Vector3(3.3, 1.9, 3.3), 9, 11, Color(1.0, 1.06, 0.9), "leaf_clump", Color(0.8, 0.8, 0.82))
-	out["tipa"] = _tree(25, 0.36, 2.4, Vector3(0, 6.9, 0), Vector3(4.9, 3.1, 4.9), 12, 12, Color(0.98, 1.05, 0.86), "leaf_clump", Color(0.62, 0.58, 0.55))
+	for ty: String in SPECIES:
+		var k: Array = SPECIES[ty]
+		var hang: Array = k[12] if k.size() > 12 else []
+		out[ty] = _tree(k[0], k[1], k[2], k[3], k[4], k[5], k[6], k[7], k[8], k[9], k[10], k[11], hang)
+		out[ty + "~"] = _tree(k[0], k[1], k[2], k[3], k[4], k[5], k[6], k[7], k[8], k[9], k[10], k[11], hang, true)
 	out["pindo"] = _palm(6.6, 0.5, 0.62)
-	# costanera: eucaliptos viejos de tronco claro, sauces y los cedros del Maluf
-	out["eucalipto"] = _tree(26, 0.56, 6.2, Vector3(0, 13.2, 0), Vector3(6.4, 5.4, 6.4), 17, 11, Color(0.9, 0.97, 0.84), "leaf_clump", Color(0.97, 0.93, 0.86), "concrete", 0.55)
-	out["sauce"] = _tree(27, 0.3, 2.2, Vector3(0, 4.4, 0), Vector3(3.6, 3.3, 3.6), 11, 12, Color(1.04, 1.12, 0.78), "leaf_clump", Color(0.8, 0.76, 0.7))
-	out["cedro"] = _tree(28, 0.42, 3.4, Vector3(0, 9.4, 0), Vector3(4.6, 6.8, 4.6), 16, 11, Color(0.62, 0.76, 0.66), "leaf_clump", Color(0.7, 0.62, 0.56))
-	# crespón: arbolito de vereda de tronco claro y flor rosada
-	out["crespon"] = _tree(29, 0.09, 1.5, Vector3(0, 3.0, 0), Vector3(1.4, 1.2, 1.4), 6, 6, Color(1.25, 0.72, 0.85), "blossom_clump", Color(0.95, 0.88, 0.8))
+	out["canaria"] = _palm(7.6, 1.45, 1.5)
+	out["washingtonia"] = _palm(12.5, 0.55, 0.7)
+	out["santarita"] = _bush("blossom_clump", Color(1.0, 0.36, 0.62), 0.85)
+	out["cortadera"] = _pampas()
+	out["farol"] = _street_pole()
 	out["bush"] = _bush()
 
 
 ## Un plano de hojas en 'p' con normales redondeadas desde 'c'.
-static func _card(cut: Meshes.Builder, rng: RandomNumberGenerator, p: Vector3, c: Vector3, rad: Vector3, s: float, tint: Color, lay: int) -> void:
+static func _card(cut: Meshes.Builder, rng: RandomNumberGenerator, p: Vector3, c: Vector3, rad: Vector3, s: float, tint: Color, lay: int, skip := false) -> void:
 	var out := ((p - c) / rad).normalized()
 	var face := (out + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.3, 0.7), rng.randf_range(-0.8, 0.8))).normalized()
 	var bs := Basis.looking_at(face, Vector3.UP if absf(face.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, rng.randf() * TAU)
+	if skip:                    # gasta el mismo azar que si lo dibujara
+		return
 	var q: Array[Vector3] = [p + bs * Vector3(-s, s, 0), p + bs * Vector3(s, s, 0), p + bs * Vector3(s, -s, 0), p + bs * Vector3(-s, -s, 0)]
 	var n: Array[Vector3] = []
 	for v in q:
@@ -405,16 +444,25 @@ static func _card(cut: Meshes.Builder, rng: RandomNumberGenerator, p: Vector3, c
 
 
 ## Árbol de copa irregular: ramas que llegan a varios bultos de hojas, oscuros por dentro y abajo.
+## far: la versión de lejos. Mismo azar, misma forma: uno de cada tantos planos, más grandes, y la madera en tiras de dos caras.
 static func _tree(sd: int, tr: float, th: float, c: Vector3, rad: Vector3, lumps: int, cards: int, col: Color, lay_name: String,
-		wood := Color(0.92, 0.92, 0.92), wood_layer := "bark", fork := 0.82) -> ArrayMesh:
+		wood: Color, wood_layer: String, fork: float, hang: Array, far := false) -> ArrayMesh:
 	var b := Meshes.Builder.new()
 	var cut := Meshes.Builder.new()
 	var bark := Meshes.layer(wood_layer)
 	var lay := Meshes.layer(lay_name)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
-	b.add_lathe([Vector4(-0.05, tr * 1.9, tr * 1.7, 0), Vector4(0.12, tr * 1.35, tr * 1.3, 0), Vector4(0.5, tr * 1.05, tr * 1.05, 0),
-		Vector4(th, tr * 0.86, tr * 0.86, 0), Vector4(th + 0.25, tr * 0.5, tr * 0.5, 0)], 8, wood, bark, 1.0, 1.4)
+	var step := ceili(lumps * cards / FAR_CARDS) if far else 1
+	var grow := pow(step, 0.36)
+	var strip := func(p: Vector3, q: Vector3, r0: float, r1: float, side: Vector3) -> void:
+		cut.add_quad_uv(p - side * r0, p + side * r0, q + side * r1, q - side * r1, side.cross(q - p).normalized(), wood.darkened(0.1), bark, 0.0, 0.5, 0.0, 2.0)
+	if far:
+		for d: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+			strip.call(Vector3.ZERO, Vector3.UP * (th + 0.2), tr * 1.3, tr * 0.8, d)
+	else:
+		b.add_lathe([Vector4(-0.05, tr * 1.9, tr * 1.7, 0), Vector4(0.12, tr * 1.35, tr * 1.3, 0), Vector4(0.5, tr * 1.05, tr * 1.05, 0),
+			Vector4(th, tr * 0.86, tr * 0.86, 0), Vector4(th + 0.25, tr * 0.5, tr * 0.5, 0)], 8, wood, bark, 1.0, 1.4)
 	for k in lumps:
 		# espiral: el último bulto queda arriba en el centro
 		var f := float(k) / maxf(lumps - 1, 1)
@@ -424,8 +472,11 @@ static func _tree(sd: int, tr: float, th: float, c: Vector3, rad: Vector3, lumps
 		var lr := minf(rad.x, rad.y * 1.4) * rng.randf_range(0.4, 0.5)
 		var from := Vector3(0, th * rng.randf_range(fork, 1.0), 0)
 		var knee := from.lerp(lc, 0.5) + Vector3(0, -0.12 * rad.y, 0)
-		Meshes._limb(b, from, knee, tr * 0.5, tr * 0.33, wood, bark)
-		Meshes._limb(b, knee, lc, tr * 0.33, tr * 0.1, wood, bark)
+		if far:
+			strip.call(from, lc, tr * 0.5, tr * 0.2, Vector3(-sin(a), 0, cos(a)))
+		else:
+			Meshes._limb(b, from, knee, tr * 0.5, tr * 0.33, wood, bark)
+			Meshes._limb(b, knee, lc, tr * 0.33, tr * 0.1, wood, bark)
 		for i in cards:
 			var y := 1.0 - 2.0 * (i + 0.5) / cards
 			var aa := i * 2.39996 + rng.randf() * 0.8
@@ -434,20 +485,88 @@ static func _tree(sd: int, tr: float, th: float, c: Vector3, rad: Vector3, lumps
 			var up := clampf((p.y - (c.y - rad.y)) / (2.0 * rad.y), 0.0, 1.0)
 			var tint := col.darkened(clampf(0.34 - up * 0.36 + rng.randf_range(-0.05, 0.05), 0.0, 0.5))
 			tint.a = 0.75
-			_card(cut, rng, p, c + Vector3.DOWN * rad.y * 0.3, rad, lr * rng.randf_range(0.6, 0.85), tint, lay)
+			var skip := (k * cards + i) % step != 0
+			_card(cut, rng, p.lerp(lc, 0.12 * (grow - 1.0)), c + Vector3.DOWN * rad.y * 0.3, rad, lr * rng.randf_range(0.6, 0.85) * grow, tint, lay, skip)
+	if not hang.is_empty():
+		_hang(cut, rng, c, rad, hang, 3.6 if far else 1.0, col)
+	return _version(b, cut, 2.0 if far else 1.0)
+
+
+## Marca la malla como completa (1) o simple (2) para LOD_CODE.
+static func _version(b: Meshes.Builder, cut: Meshes.Builder, v: float) -> ArrayMesh:
+	for q: Meshes.Builder in [b, cut]:
+		for i in q.uv2s.size():
+			q.uv2s[i].y = v
 	return b.to_mesh(cut)
 
 
-static func _bush() -> ArrayMesh:
+## Ramas que cuelgan del borde de la copa. 'thin' > 1: menos y más anchas (de lejos).
+static func _hang(cut: Meshes.Builder, rng: RandomNumberGenerator, c: Vector3, rad: Vector3, hang: Array, thin: float, col: Color) -> void:
+	var lay := Meshes.layer("rama_colgante")
+	var n := int(float(hang[0]) / thin)
+	for i in n:
+		var a := i * 2.39996 + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := out.cross(Vector3.UP).rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)) * (0.62 * sqrt(thin))
+		var top := c + out * rad.x * rng.randf_range(0.6, 0.98) + Vector3.UP * rad.y * rng.randf_range(-0.1, 0.55)
+		var down := Vector3.DOWN * minf(float(hang[1]) * rng.randf_range(0.7, 1.0), top.y - 0.7) + out * 0.25
+		var tint := col.darkened(rng.randf_range(0.0, 0.22))
+		tint.a = 0.7
+		var nn := (out + Vector3.UP * 0.4).normalized()
+		cut.add_tri_smooth(top - side, top + side, top + side + down, nn, nn, out, tint, lay, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
+		cut.add_tri_smooth(top - side, top + side + down, top - side + down, nn, out, out, tint, lay, Vector2(0, 0), Vector2(1, 1), Vector2(0, 1))
+
+
+## Mata de cortadera: cuatro planos en estrella.
+static func _pampas() -> ArrayMesh:
 	var cut := Meshes.Builder.new()
-	var lay := Meshes.layer("leaf_clump")
+	var lay := Meshes.layer("cortadera")
+	for i in 4:
+		var d := Vector3(cos(i * PI / 4.0), 0, sin(i * PI / 4.0)) * 1.15
+		var up := Vector3.UP * 2.3
+		var n := Vector3.UP
+		var tint := Color(1.0, 1.0, 1.0, 0.9)
+		cut.add_tri_smooth(up - d, up + d, d, n, n, n, tint, lay, Vector2(0, 0.01), Vector2(1, 0.01), Vector2(1, 1))
+		cut.add_tri_smooth(up - d, d, -d, n, n, n, tint, lay, Vector2(0, 0.01), Vector2(1, 1), Vector2(0, 1))
+	return Meshes.Builder.new().to_mesh(cut)
+
+
+## Poste de hormigón con cruceta, aisladores y un brazo con el foco hacia +X. Los cables los tiende Street.
+static func _street_pole() -> ArrayMesh:
+	var b := Meshes.Builder.new()
+	var conc := Meshes.layer("concrete")
+	var metal := Meshes.layer("metal")
+	var plain := Meshes.layer("plain")
+	var gray := Color(0.62, 0.63, 0.65)
+	b.add_lathe([Vector4(-0.1, 0.17, 0.17, 0), Vector4(7.75, 0.095, 0.095, 0), Vector4(7.78, 0.01, 0.01, 0)], 8, Color(0.84, 0.83, 0.8), conc, 1.0, 3.0)
+	b.add_box(Vector3(0, 7.2, 0), Vector3(0.98, 0.1, 0.09), Color(0.78, 0.77, 0.74), Basis.IDENTITY, conc, 1.0)
+	for x: float in [-0.4, 0.0, 0.4]:
+		b.add_cylinder(Vector3(x, 7.22 if x != 0.0 else 7.74, 0), 0.045, 0.14, 5, Color(0.42, 0.24, 0.18), plain)
+	b.add_box(Vector3(0.12, 5.75, 0), Vector3(0.12, 0.3, 0.2), gray, Basis.IDENTITY, plain)
+	Meshes._limb(b, Vector3(0.08, 5.75, 0), Vector3(1.35, 6.3, 0), 0.035, 0.03, gray, metal)
+	b.add_box(Vector3(1.62, 6.32, 0), Vector3(0.66, 0.11, 0.24), gray, Basis(Vector3.BACK, 0.12), plain)
+	var m := b.to_mesh()
+	var head := Meshes.Builder.new()
+	head.add_box(Vector3(1.66, 6.25, 0), Vector3(0.44, 0.05, 0.18), Color.WHITE, Basis(Vector3.BACK, 0.12))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head.arrays())
+	m.surface_set_material(m.get_surface_count() - 1, Meshes.lamp_material(Color(1.0, 0.85, 0.6), 0.15, 3.0))
+	var glow := Meshes.Builder.new()
+	glow.add_corona(Vector3(1.66, 6.2, 0), Color(1.0, 0.72, 0.4), 1.5)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glow.arrays())
+	m.surface_set_material(m.get_surface_count() - 1, Meshes.corona_material())
+	return m
+
+
+static func _bush(lay_name := "leaf_clump", col := Color(0.98, 1.0, 0.9), wide := 1.0) -> ArrayMesh:
+	var cut := Meshes.Builder.new()
+	var lay := Meshes.layer(lay_name)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
 	for i in 16:
 		var a := i * 2.39996
 		var f := sqrt((i + 0.5) / 16.0)
-		var p := Vector3(cos(a) * f * 0.55, 0.62 - f * 0.38, sin(a) * f * 0.55)
-		var tint := Color(0.98, 1.0, 0.9).darkened(0.22 * f)
+		var p := Vector3(cos(a) * f * 0.55 * wide, 0.62 / wide - f * 0.38, sin(a) * f * 0.55 * wide)
+		var tint := col.darkened(0.22 * f)
 		tint.a = 0.95
 		_card(cut, rng, p, Vector3(0, 0.1, 0), Vector3(0.8, 0.8, 0.8), rng.randf_range(0.3, 0.42), tint, lay)
 	return Meshes.Builder.new().to_mesh(cut)

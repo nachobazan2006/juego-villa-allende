@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CarDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/car_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Compacto redondeado"
+max_speed = 25.0
+acceleration = 9.5
+brake = 22.0
+steer_rate = 2.3
+grip = 5.5
+size = Vector3(1.66, 1.43, 3.83)
+body_color = Color(0.72, 0.1, 0.08, 1)
+cowl = -0.27
+roof_front = -0.09
+roof_rear = 0.29
+rear_base = 0.45
+headlights = 2
+spokes = 5
+nose_h = 0.6
+hood_h = 0.86
+belt_h = 0.93
+deck_h = 0.97
+axle_front = -0.33
+axle_rear = 0.31
+wheel_r = 0.3
+dark_bumpers = false

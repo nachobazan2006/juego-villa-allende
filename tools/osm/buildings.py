@@ -11,6 +11,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
+from calle import Auto
 from osm import polygons_of
 
 
@@ -196,7 +197,7 @@ def shops_from_pois(features, roads_geom, buildings: list[dict], blocked) -> lis
 
 
 def scatter_trees(osm_tree_points: list, areas: list, avoid, seed: int, spacing: float,
-                  tall_ratio: float = 0.0) -> list:
+                  tall_ratio: float = 0.0, donde: str = "") -> list:
     """Árboles OSM + árboles dispersos (determinísticos) dentro de 'areas', lejos de 'avoid'."""
     rng = random.Random(seed + 7)
     pavoid = prep(avoid) if not avoid.is_empty else None
@@ -212,7 +213,7 @@ def scatter_trees(osm_tree_points: list, areas: list, avoid, seed: int, spacing:
             while z < maxz:
                 p = Point(x + rng.uniform(0, spacing), z + rng.uniform(0, spacing))
                 if parea.contains(p) and (pavoid is None or not pavoid.contains(p)):
-                    pts.append((p.x, p.y, "tall" if rng.random() < tall_ratio else "round"))
+                    pts.append((p.x, p.y, Auto("tall" if rng.random() < tall_ratio else "round", donde)))
                 z += spacing
             x += spacing
     return pts

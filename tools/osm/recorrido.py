@@ -285,7 +285,7 @@ def _build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid
     trees += bmod.scatter_trees([], [yards], unary_union([foot, paved.buffer(1.0)]), seed + 1, 24.0)
     # arboleda de la orilla
     banks = chan.buffer(5.0).difference(chan.buffer(1.0)).intersection(R)
-    trees += bmod.scatter_trees([], [banks], unary_union([solid.buffer(2.0), paved.buffer(0.8)]), seed + 2, 9.0, tall_ratio=0.5)
+    trees += bmod.scatter_trees([], [banks], unary_union([solid.buffer(2.0), paved.buffer(0.8)]), seed + 2, 9.0, tall_ratio=0.5, donde="rio")
     jz = unary_union([Point(p).buffer(9.0) for p in junctions])
     trees += streets.street_trees(local, unary_union([surf["road"].buffer(0.5), surf["path"].buffer(0.6), foot, jz]), R)
     trees = clean.trees(trees, surf["road"], surf["sidewalk"], unary_union([surf["path"], ground["marking"], chan]), solid, log)

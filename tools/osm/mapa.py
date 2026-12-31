@@ -16,7 +16,7 @@ from shapely.ops import linemerge
 
 COLOR = {"base": "#59663f", "forest": "#4c6b3a", "green": "#64863f", "dirt": "#8a7a58", "pitch": "#6f9a48", "water": "#4f86a8", "gravel": "#8f8876",
          "sidewalk": "#8b887f", "plaza": "#8b887f", "walkway": "#9a9484", "lajas": "#8b887f", "ladrillo": "#94786a", "concrete": "#85837d",
-         "path": "#9a9484", "rubber": "#a0604c", "parking": "#5d5f62", "road": "#34363a"}
+         "path": "#9a9484", "vereda_cemento": "#8b887f", "vereda_vieja": "#8b887f", "vereda_tierra": "#7d7a5c", "cuneta": "#34363a", "rubber": "#a0604c", "parking": "#5d5f62", "road": "#34363a"}
 TECHO, BORDE = "#b9a890", "#6d6252"
 
 

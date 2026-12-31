@@ -15,7 +15,8 @@
   "obra:costanera_casas",
   "obra:costanera_orilla",
   "obra:maluf",
-  "obra:rio_poli", "obra:rio_corredor", "obra:rio_consultorios", "obra:rio_isla"
+  "obra:rio_poli", "obra:rio_corredor", "obra:rio_consultorios", "obra:rio_isla",
+  "obra:carmen_iglesia", "obra:carmen_iglesia_o", "obra:carmen_plaza", "obra:carmen_plaza_s", "obra:carmen_rivadavia", "obra:carmen_saavedra"
  ],
  "margen_m": 110,
  "ruta": [
