@@ -315,3 +315,10 @@ Opción `fluid` (en `Player`, `Sparring` y `Human`), **encendida para el jugador
 - **Medido:** planta de la iglesia y trazado de la plaza (senderos, canteros, fuente, surtidores, árboles), de OSM. **De prensa:** torre de 28 m. **Estimado por foto:** el resto de las alturas, muros, casas y especies. Sin interior: no hay referencias. El proyecto del concurso de 2022 no se usó.
 - **Sectores partidos:** la zona cruza el borde del cuadrado original; `partir()` en `obras_carmen.py` reparte cada cosa de un solo lado.
 - **Nuevo:** piezas `cono` y `agua`, capa `ladrillo_viejo`, árboles `cipres`, `lapacho`, `canaria` y `washingtonia`, y el cartel `car_supermax`.
+
+## 82. Rivadavia 254, la casa del personaje (30/12/2026)
+
+- `tools/osm/obras_casa.py`: frente, techos, cochera, jardín y patio con pileta; reemplaza a la inmobiliaria simple de la decisión 81. Por ahora no se entra. En el mapa figura como "Mi casa" (tipo `casa`).
+- **Estimado** con tres capturas de 2024 y una satelital: 12,4 × 38,5 m, tamaño y lugar de la pileta, chimenea y techos.
+- **Supuesto**, porque no se ve: contrafrente, pasillo lateral para llegar al patio, altura de las medianeras y muebles.
+- El suelo es plano: la pileta va en un solado de 30 cm y no se puede entrar al agua.

@@ -13,6 +13,7 @@ Hace falta Windows (los carteles usan sus fuentes), Python 3.12 y Godot **4.8 es
 ```
 git clone https://github.com/nachobazan2006/juego-villa-allende
 cd juego-villa-allende
+git switch vida-semaforos-sonidos-mapa            # lo más nuevo de nachobazan2006, hasta que se integre a main
 git switch -c sector/<nombre-del-sector>
 python -m pip install -r tools/requirements.txt
 <godot 4.8> --headless --path game --import      # una vez, y después de cada clase o textura nueva
@@ -37,7 +38,7 @@ El mapa ya viene generado: para jugar no hace falta Python. La radio del auto ne
 | Poli y alrededores, Yrigoyen, costanera, VAS, rotondas | | nachobazan2006 | `main` | hecho |
 | Centro: Goycoechea de Yrigoyen a Balbín y Rivadavia hasta Alsina | `zona` de `obras_centro.py` | nachobazan2006 | `main` | hecho, con correcciones pendientes |
 | La Veleta (GLB del usuario) | lote de `_veleta` en `obras_centro_norte.py` | nachobazan2006 | `sector/la-veleta` | en curso |
-| Plaza Manuel Belgrano | desde Rivadavia y Alsina | sin asignar | | libre |
+| Iglesia del Carmen, plaza Belgrano, Rivadavia y casa del personaje | `zona` de `obras_carmen.py` | nachobazan2006 | `vida-semaforos-sonidos-mapa` | hecho, sin integrar a `main` |
 
 ## Archivos generados: no van en el pull request
 
@@ -101,14 +102,14 @@ Copiá la forma de `tools/osm/obras_centro.py`:
 
 ## Rendimiento
 
-- PC objetivo: Ryzen 5 7520U, gráficos integrados, 7,2 GB de RAM. Metas: p95 ≤ 33 ms y < 1,5 GB. La versión actual **no está medida**.
+- PC objetivo: Ryzen 5 7520U, gráficos integrados, 7,2 GB de RAM. Metas: p95 ≤ 33 ms y < 1,5 GB. Última medición: ver `CLAUDE.md`.
 - Renderer Compatibility. Choque con cajas simples y sólo donde se puede llegar.
 - Pocas luces por local (`luz`) y detalle chico sólo a la altura del jugador. Interiores recorribles, únicamente los pedidos.
 
 ## Antes del pull request
 
 ```
-python tools/osm/build.py --zone polideportivo                  # 1 a 2 min
+python tools/osm/build.py --zone polideportivo                  # unos 3 min
 python tools/textures/carteles.py                               # si tocaste carteles
 <godot 4.8> --headless --path game --import
 python -m pytest tools/osm/tests -q --ignore=tools/osm/tests/test_build_real.py    # medio minuto

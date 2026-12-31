@@ -7,7 +7,7 @@ const R := 98.0                     ## radio del radar en píxeles
 const SIDES := 48
 const KINDS := {
 	"comida": [Color("e8743b"), "Comida"], "compras": [Color("4f9be0"), "Compras"], "nafta": [Color("b05fd0"), "Nafta"],
-	"servicio": [Color("e05050"), "Servicios"], "deporte": [Color("56b84a"), "Deporte"],
+	"servicio": [Color("e05050"), "Servicios"], "deporte": [Color("56b84a"), "Deporte"], "casa": [Color("ffffff"), "Mi casa"],
 }
 const START := Color("ffd21f")
 const GOAL := Color("39e06a")

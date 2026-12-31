@@ -13,7 +13,7 @@ RAIZ = Path(__file__).resolve().parents[3]
 def test_lugares():
     ls = mapa.lugares(RAIZ / "data" / "corrections" / "polideportivo" / "mapa.json")
     assert len({q[0] for q in ls}) == len(ls) > 10
-    assert {q[3] for q in ls} <= {"comida", "compras", "nafta", "servicio", "deporte"}
+    assert {q[3] for q in ls} <= {"comida", "compras", "nafta", "servicio", "deporte", "casa"}
 
 
 def test_calles_se_leen_derechas():

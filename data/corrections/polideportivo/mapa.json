@@ -1,5 +1,5 @@
 {
-  "_doc": "Lugares con nombre en el mapa del juego: nombre, x, z (metros de la zona), tipo (deporte, comida, compras, nafta, servicio).",
+  "_doc": "Lugares con nombre en el mapa del juego: nombre, x, z (metros de la zona), tipo (deporte, comida, compras, nafta, servicio, casa).",
   "lugares": [
     ["Polideportivo", 0, 0, "deporte"],
     ["Estación Villa Anita", -36, 45, "comida"],
@@ -11,6 +11,7 @@
     ["Parroquia del Carmen", -482, 424, "servicio"],
     ["Plaza Belgrano", -418, 472, "servicio"],
     ["Super Max", -289, 366, "compras"],
+    ["Mi casa", -321, 388, "casa"],
     ["Hospital Josefina Prieur", -510, 717, "servicio"],
     ["La Veleta", -166, 718, "comida"],
     ["Cordiez", -100, 714, "compras"],

@@ -8,12 +8,13 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 ## Estado (30/12/2026)
 
 - **MVP completo en sus 5 etapas** (piñas y vida, autos, peatones, mapa de 1 km, tráfico) más la pasada estética PS2 y los comercios relevados.
-- `main` es la versión estable; se trabaja en ramas por sector y pull requests. Commit o push sólo si el usuario lo pide.
-- Última corrida: pruebas de Python y los cuatro chequeos de `game/bench` sin fallas. **Rendimiento sin medir desde v11.**
+- **Lo último está en la rama `vida-semaforos-sonidos-mapa`** (contiene la pelea nueva, los gráficos de la decisión 80, la iglesia y la casa del personaje). `main` va atrás: todavía no se integró. Commit, push o merge sólo si el usuario lo pide.
+- Última corrida (30/12): 81 pruebas rápidas del mapa y `traffic_check` sin fallas. `test_build_real` y los otros chequeos pasaron antes de sumar la casa del personaje; con ella no se repitieron.
+- **Rendimiento medido** el 30/12 en la PC objetivo, sin la casa: 16 a 22 ms por cuadro en promedio y p95 de 25 a 33 ms en ocho lugares; unos 370 MB de video.
 - `docs/estado.md` quedó en la v12 (anterior al MVP): si contradice a este archivo, vale este.
 
 ### Funciona
-- **A pie:** caminar, correr, saltar, combo de tres piñas, vida con recuperación, K.O. y reaparición, sparring en el Poli.
+- **A pie:** caminar, correr, saltar, pelea con golpes de cuerpo entero, patadas al que está en el piso (decisiones 78 y 79), vida con recuperación, K.O. y reaparición, sparring en el Poli.
 - **Autos:** catorce modelos y quince colores en estacionados y tráfico, manejables (E sube/baja), choques con abolladura y motor fundido, atropellos. Se les puede pegar y al conductor se lo saca con animación.
 - **Motos:** 110 y 250, en el tránsito y estacionadas, con el conductor a la vista (decisión 75).
 - **Peatones:** 16 vecinos (18 modelos propios, decisión 63) por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
@@ -25,8 +26,10 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 
 ### Pendiente
 1. Punta norte del Poli: hecha hasta X 80 m sobre Sáenz Peña (decisión 52). El resto de la cuadra espera fotos.
-2. Medir el rendimiento de la versión actual (sólo si el usuario lo pide).
-3. Consultas abiertas sobre lo que no está en la maqueta (tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
+2. Propuestas sin respuesta del usuario: que el personaje empiece y reaparezca en su casa ("Mi casa", Rivadavia 254; hoy usa `zone.spawn`) y suavizar las matas de pasto, que aparecen de golpe a 70 m.
+3. Ideas anotadas, sin empezar: interior de la casa, una misión de 5 minutos, esquivar y cubrirse en la pelea.
+4. Integrar esta rama en `main` (ya incluye `sector/la-veleta`). Al juntarlas con la del amigo, hacer que `antes` de `recorrido.json` admita varias etapas (ver `AGENTS.md`).
+5. Consultas abiertas sobre lo que no está en la maqueta (tanque naranja, Dirección de Deportes, mural "Pinceladas"): ver `docs/estado.md`.
 
 ## Reglas
 
@@ -39,9 +42,18 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 81).
+- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 82).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
+
+## Forma de trabajar con este usuario
+
+- Es un juego personal y quiere avanzar rápido: probar sólo lo tocado, una vez, y no leer el proyecto entero. El índice de abajo alcanza para ubicar cada cosa.
+- Suele jugar mientras se trabaja. Con el juego abierto no se tocan los archivos de `game/`: trabajar en otra copia de la carpeta y, al terminar, preguntarle si se cierra y se pasa.
+- Un solo Godot de prueba a la vez (más el que él tenga abierto): con más se acaba la memoria.
+- Regenerar el mapa tarda unos 3 minutos: correrlo en segundo plano y esperar a que diga que terminó antes de sacar capturas o probar. Hasta el final, `game/generated/` sigue siendo el mapa viejo.
+- Para una obra nueva, mirar primero sus piezas solas en una escena de prueba y regenerar el mapa una vez que se ven bien.
+- Las fotos nuevas mandan sobre OSM y sobre lo ya hecho. Decir siempre qué se estimó o se supuso.
 
 ## Arquitectura
 
@@ -86,6 +98,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Avenida Goycoechea y LTO por dentro | `tools/osm/obras_goycochea.py`, carteles en `carteles_goycochea.py` (decisión 70) |
 | Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`, `obras_centro_paseo.py` (Oviedo, galería, Municipalidad, Paseo La Villa; decisión 74); carteles en `carteles_centro.py` (decisión 71). La Veleta sale de `maqueta/La-Veleta.glb` con `tools/osm/modelo.py`, que sirve para otros locales en GLB (decisión 72) |
 | Iglesia del Carmen, plaza Belgrano, Rivadavia y Tablada | `tools/osm/obras_iglesia.py`, `obras_carmen.py`; silueta de lejos: `game/world/landmark.gd` (decisión 81) |
+| Casa del personaje (Rivadavia 254) | `tools/osm/obras_casa.py` (decisión 82) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

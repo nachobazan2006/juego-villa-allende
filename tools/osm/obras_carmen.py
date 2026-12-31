@@ -13,6 +13,7 @@ import math
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
+import obras_casa
 import obras_iglesia as igl
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import vid
@@ -603,16 +604,7 @@ def _este(q: Barrio) -> None:
     o, w = q.lado("E", 24.0, 94.0)
     X2 = lambda s: s - 24.0
     k = q.casa("dos-plantas-manchada", o, 0.4, 9.0, 0.3, 11, 6.2, "#d6c6ae", [P(1.0, 4.4, 0.05, 2.5, "#c9b594", "shutter", 2)] + glass(1.2, 3.2, 3.8, 5.0, 2, WHITE) + [B(-0.02, 8.62, 2.9, 3.05, 0, 0.25, "#b9ab96", "concrete"), P(5.8, 6.8, 0.05, 2.2, "#7a6a58", "door")]); f = k.side((8.6, 0), (8.6, -11)); f.box(0, 11, 0, 6.2, 0, 0.02, "#a59a8c", "concrete")
-    # inmobiliaria: casa baja de tejas, cochera de chapa y pilares blancos (foto 11)
-    be = "#cdb896"
-    k = q.casa("inmobiliaria", o, 9.2, 21.6, 4.6, 9, 2.9, be, [P(4.9, 5.8, 0.05, 2.2, "#5e2f1f", "door"), P(9.4, 10.5, 0.05, 2.2, "#f0f0ee", "door"), {"k": "texto", "u": [9.9], "y": 2.5, "d": 0.08, "t": "INMOBILIARIA", "ancho": 2.0, "c": "#4a4038"}, B(6.2, 8.8, 0, 2.7, 0, 0.05, "#f0eee8", "plaster")] + ventana(6.6, 8.4, 0.9, 2.2, DARK))
-    k.face([(-0.2, 2.8, 0.9), (12.6, 2.8, 0.9), (12.6, 4.1, -4.5), (-0.2, 4.1, -4.5)], TEJA, "roof_tiles"); k.face([(12.6, 2.8, -9.4), (-0.2, 2.8, -9.4), (-0.2, 4.1, -4.5), (12.6, 4.1, -4.5)], TEJA, "roof_tiles"); chimenea(k, 7.4, -4.4, 3.8, 1.3)
-    cobertizo(o, 9.2, 13.8, -4.6, -0.1, 2.45, 2.75, "#d5d9d9"); o.box(9.7, 13.3, 0.05, 2.25, -0.5, -0.42, "#6d3324", "garage", True)
-    for a, b in ((14.2, 17.6), (18.6, 21.6)):
-        murete(o, a, b, 0.8, 0, "#f0eee9")
-        for x in (a, b):
-            o.box(x - 0.2, x + 0.2, 0, 1.75, -0.32, 0.03, "#f0eee9", "plaster", True)
-    maceta(o, 16.8, -2.6); q.piso("lajas", o, 13.8, 18.6, -4.6, 0); q.piso("green", o, 18.6, 21.6, -4.6, -0.3); q.arbol(o, 17.0, 1.9, "ramificado")
+    obras_casa.casa(q, o, 9.2)                           # Rivadavia 254: la casa del personaje
     # ladrillo de dos plantas con balcón blanco (fotos 11 y 13)
     la = "#bd7454"
     k = q.casa("ladrillo-balcon", o, 21.8, 35.4, 5.0, 9, 5.7, la, [B(0, 2.6, 0, 5.7, 0, 0.1, "#f3f2ee", "plaster")] + persiana(5.0, 6.4, 3.2, 5.0) + persiana(8.2, 9.8, 3.6, 4.9) + persiana(11.2, 12.8, 3.6, 4.9) + [P(4.4, 5.4, 0.05, 2.2, "#5e3322", "door"), P(6.2, 9.4, 0.05, 2.3, "#2c2622")] + persiana(10.6, 12.4, 0.9, 2.2), material="ladrillo")
@@ -668,7 +660,7 @@ def _rivadavia() -> dict:
     q = Barrio()
     for f in (_oeste, _esquina_ocre, _edificio_blanco, _norte, _este, _tendido):
         f(q)
-    zona = [G(*p) for p in ((-26, -44.5), (24, -44.5), (24, -30), (96.7, -30), (96.7, 30), (26, 30), (26, 55), (-24, 55))]
+    zona = [G(*p) for p in ((-26, -44.5), (24, -44.5), (24, -30), (96.7, -30), (96.7, 30), (46.2, 30), (46.2, 45.2), (32.6, 45.2), (32.6, 30), (26, 30), (26, 55), (-24, 55))]
     return dict(COMUN, zona=[list(p) for p in zona], suelo=q.suelo, frentes=q.fr, piezas=list(q.bag.values()), arboles=q.trees, estacionados=q.autos,
                 quitar_edificios=["node/2701612179"])      # consultorios de OSM: en la foto 18 hay una casa
 
