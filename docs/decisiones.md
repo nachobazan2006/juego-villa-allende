@@ -401,3 +401,88 @@ Los 20 del relevamiento se rehicieron mirando las fotos citadas ahí. Tres forma
 **Estimado:** el reparto de colores de Todo Suspensión (la foto está a contraluz) y "Fisiatría" en Lic. Bolaños. **Sin leyenda, porque no se lee:** dos marcas de la banda de KAPA, el tercer renglón de Bolaños y los renglones chicos de Race Sport y del Centro Deportivo. El punto amarillo de Monk no se puso: en la foto parece un reflejo del sol.
 "Marina I" necesitó un frente de chapa en el alero de KAPA, que sube con el techo. La resolución se sube cartel por cartel con `ppm=`; después de regenerar la lámina hay que importar el proyecto una vez.
 En Barceló, "COMPLEJO" también es corpóreo, y el pasillo y la barra 2 son `CLARO` veces más claros con sus luces bajadas a mano, midiendo capturas: de noche el brillo queda a menos del 4 % del anterior.
+
+## 96. Choques entre autos del tránsito
+
+`bench/choques_bench.gd` cuenta los choques en ocho zonas y dice qué hacía cada auto. Causas encontradas y corregidas:
+
+- **Paso angosto de una sola mano:** `"n"` se marcaba sólo en el carril que se corre por un estacionado; el que venía de frente no lo sabía y nadie cedía. `traffic.py` (`_share`) lo marca en los dos cuando pasan a menos de 2,2 m. También cubre los carriles que se cruzan donde una avenida de dos calzadas pasa a una sola.
+- **Curvas:** `Traffic.oncoming` buscaba al que viene en línea recta; ahora sigue el camino del auto.
+- **De frente:** cada uno frenaba como si el otro estuviera quieto; ahora descuenta lo que el otro necesita para parar.
+- **Turnos:** el que entraba por la fuerza le borraba el turno al que seguía cruzando (`_turns` ahora es una lista), y quien todavía tenía el turno de un cruce no miraba el siguiente, ni su semáforo. Además, el que esperó demasiado sólo entra por la fuerza si ninguno en marcha le corta el paso.
+- **Recorridos que se cortan** (`Traffic.conflict`): los turnos van por cruce y no cubrían cruces pegados, incorporaciones ni vueltas en U. Cada conductor publica por dónde va a pasar (`way`) y frena antes del punto donde se corta con otro que está más cerca. No cuentan el del mismo carril, el frenado ni el que viene de frente.
+
+## 97. Zonas de Goycoechea Sur del documento del 31/12/2026
+
+`tools/osm/obras_goycoechea_sur_zonas.py` rehace por fuera El Motel, las dos canchas Doble 5, Sentiloco, Constantina con sus vecinos, Mi Gorda Bella y su tira, el frente oxidado con bananeros, El Gera, EMUN y el costado de Barceló sobre Del Niágara. El Motel y la segunda cancha son sectores nuevos (`obra:goycoechea_sur_motel` y `obra:goycoechea_sur_alem`); `recorrido.py` descarta del sorteo guardado lo que cae adentro, sin volver a sortear los barrios.
+**De las capturas y el satélite:** ubicación de cada predio (±2 m), colores, carteles y orden de los locales. El galpón de tejas del cementerio y el pórtico verde de Alem estaban mal: eran El Motel y Sentiloco.
+**Pedido del usuario:** mesas con sillas desde Mi Gorda Bella hasta el local de su derecha y mesas con sombrilla en la vereda; en la foto no están.
+**Estimado:** alturas, medidas chicas, la distribución interna del motel que no se ve desde la calle, el lugar exacto de El Gera y del quincho, y el verde del césped (el satélite lo muestra negro). Los cuerpos de Sentiloco van en gris oscuro, como en enero de 2026.
+**No se hizo:** la pendiente de EMUN (el juego es plano) y el interior del motel. **Sin leyenda, porque no se lee:** el cartel oxidado y el nombre en cursiva de la bijou.
+Las calcomanías no tienen semitransparencia: las redes necesitan hilos de 4 cm para no cortarse y el vidrio de EMUN se insinúa con reflejos.
+
+## 98. Gente que se junta, espera y usa el celular (31/12/2026)
+
+Primer paso para darle vida a la calle, pedido por el usuario. Queda para después el fútbol y el boliche.
+- **Parejas y grupitos** (`npc/company.gd`): dos caminan a la par sobre el mismo tramo de la red, uno a cada lado del eje; si algo tapa el paso, el que acompaña va atrás. Los grupitos (2 a 4) se paran en ronda donde hay lugar. Se turnan para hablar con los gestos de `Human.gesture`. Un susto o un golpe los separa.
+- **`Mode.HANG`:** parado en un lugar fijo. Ya apoyado no mueve el cuerpo físico, así que cuesta menos que uno que camina. Los que caminan se abren para no atravesarlo.
+- **Celular** (`Human.phone`): pose por código, mirando la pantalla o en la oreja. Descartado por ahora: bajar los clips de Rocketbox.
+- **Paradas:** `tools/osm/paradas.py` busca los refugios en las celdas ya armadas y deja en `zone.json` dónde se espera (`paradas`) y el banco (`seats`). El que no tiene vereda cerca se saltea. Los colectivos no paran: no hay en el tránsito.
+- **Cantidad según la hora:** `Pedestrians.BY_HOUR`. De madrugada casi nadie, siesta tranquila, pico a las 19. Los que esperan y los grupitos entran en el mismo total.
+Las mallas ya bajan solas de unos 10.000 triángulos a 1.300 a 40 m (`generate_lods`): no hizo falta otra versión liviana.
+
+## 99. Valkiria, por fuera y por dentro (31/12/2026)
+
+Se arma a mano en `tools/osm/obras_valkiria.py`, en metros reales. El GLB del usuario (`maqueta/Valkiria.glb`) sirve de plano y sólo se dibuja su cartel; puesto entero quedaba al 73 %, chico y sin texturas, y no gustó. El aspecto sale de cuatro fotos del usuario, que no están en el repo.
+- **De las fotos:** casona de piedra con dos arcos, escalinata y sala naranja con puerta doble; pedregullo; guirnaldas; palmeras con hojas secas colgando (`palma_vestida`, en `fine_look.gd`); salón blanco con zócalo oscuro, piso de cemento con juntas, calefactor, sillas con funda y moño lila, y cortinas de lucecitas.
+- **Del modelo:** la distribución, el salón naranja con galería, la barra, la cabina, el puente de luces y los baños.
+- **Inventado:** medidas, heladera, botellas, cuadros, espejos, sillón, puffs y bola de espejos.
+- **Herramientas:** `malla.py` hace telas, sillas y tubos como piezas `"malla"` (no chocan solas). Lo fino lleva `"cerca"`: va a `Detalle.near` y no se dibuja a más de 90 m. `pedregullo` es una textura nueva de `make_textures_fino.py`, dibujada por código.
+- **Lote:** la entrada de autos de Auto Express pasó de 4,2 a 2,5 m. El fondo del cerco es medio metro más angosto, porque Storni no es perpendicular.
+- **Choques** simples, escaleras como rampas; los vidrios no se dibujan pero chocan. Se prueba caminando con `bench/valkiria_check.gd`. Sin gente ni música todavía.
+
+## 100. Fiestas en los salones (31/12/2026)
+
+Barceló, Valkiria y el salón de piedra de Yrigoyen tienen gente y música según la hora (`npc/party.gd`, lugares en `PLACES`).
+- **Horario:** de 20 a 22, todos sentados y sin música; de 22 a 6, música, la mayoría bailando y algunos sentados; después se vacían. En Barceló se sientan en los sillones del VIP, que son los únicos asientos.
+- **Gente:** `Guest` no cuenta como vecino ni usa la red de veredas; sólo existe la del salón a menos de 75 m. Aparecen y se van sin que se vea. El que baila le hace lugar al jugador. Si les pegan se quejan, pero no pelean ni escapan.
+- **Baile:** por código en `Human._dance`, cinco estilos a 96 tiempos por minuto; no sigue el ritmo real de cada canción.
+- **Música:** la misma carpeta que la radio del auto (`SongBox`), por los parlantes de cada lugar. Llega a unas dos cuadras (se corta a 300 m; la gente sólo aparece a menos de 75), y desde afuera se oye tapada (canal "Fiesta" con filtro). Con la radio del auto prendida baja. Yrigoyen no tenía parlantes: se agregaron dos.
+- **Prueba:** `bench/salones_check.gd`.
+
+## 101. Estado de las calles según el relevamiento vial (31/12/2026)
+
+Una tabla, `data/corrections/polideportivo/calzada.json`, con los 53 tramos del relevamiento del usuario y las fotos que los respaldan. `tools/osm/calzada.py` la aplica al final del armado y `game/world/road_detail.gd` la dibuja. El trazado, las veredas y el grafo no cambian.
+- **Superficies:** la calzada se reparte en tipos de suelo (`road_vieja`, `road_nueva`, `road_hormigon`, `road_adoquin`...). El código que busque calzada tiene que mirar `road` y todo lo que empiece con `road_`.
+- **Detalles** (grietas, juntas, parches, pintura gastada, cordón pintado): una malla por celda con una sola lámina, dibujada por código en `tools/textures/make_calzada.py`. Se recortan contra la calzada y no chocan.
+- **Lomada:** una sola, frente a Estación Villa Anita, confirmada por el usuario. Alto 8 cm, rampas de 1 m y meseta de 2,4 m son estimados; se cambian en la tabla. Prueba: `bench/calzada_check.gd`.
+- **Sin evidencia no se dibuja:** los tramos pendientes quedan como estaban y la tabla dice por qué. La doble amarilla está sólo en Río de Janeiro 786.
+- **Estimado:** límites de cada superficie, lugar exacto de grietas y de los paños nuevos de hormigón. La banquina de tierra de Río 786 ocupa el borde de la calzada que ya había.
+- **Queda en contra del relevamiento:** los lomos y parches al azar de la decisión 80 siguen en las calles de barrio sin relevar.
+
+## 102. Manejo con peso (31/12/2026)
+
+Sólo el auto del jugador (`Car._heavy_drive`); el tránsito y las carreras rivales siguen con el simple (`_light_drive`).
+- **Volante** progresivo y curva limitada por agarre (`CORNER`): hay que frenar para doblar. **Motor** que pierde empuje cerca del tope; tope 30 % más alto (moto, 10 %).
+- **Freno de mano:** suelta la cola y dobla más; el agarre vuelve en menos de un segundo.
+- **Carrocería:** cabecea y se inclina con un resorte; las ruedas quedan apoyadas. Es dibujo, no cambia los choques.
+- **Cámara del auto:** se abre con la velocidad, mira hacia la curva, se da vuelta marcha atrás, respeta 1,6 s el mouse; C mira atrás.
+- **F4** vuelve al manejo anterior, para comparar. Sacarlo cuando se decida. Prueba: `bench/manejo_check.gd`.
+
+## 103. Vidrios, suavizado y copas (31/12/2026)
+
+En el material de todo el mapa (`FineLook`), sin tocar el mapa: los vidrios reflejan cielo, sol y la vereda de enfrente; las vidrieras a menos de 45 m muestran un local con estanterías calculado por pixel (inventado, igual para todos los comercios); el asfalto brilla a contraluz; las copas dejan pasar sol. Bordes suavizados con MSAA 2x. Costo medido con otro juego abierto: 2 a 4 ms por cuadro. La sombra de 4096 se probó y se sacó.
+
+Ajuste de la 102: quedaba duro al doblar; `CORNER` pasó de 14 a 23 y el volante responde más del doble de rápido.
+
+## 104. Policía, remis y reparto (31/12/2026)
+
+- **Policía** (`game/police/`): tres estrellas. Suman pegarle a un vecino, robar un auto con gente y atropellar (1), pegarle a un policía (2) y robar un móvil (3). Subirse a un estacionado no cuenta. Los patrulleros buscan camino con `StreetGraph` y, a pie, bajan un policía. Se los pierde sin que te vean 14 a 24 s. Detenido: multa de 20 unidades fijas por estrella (a lo sumo la mitad del saldo), dos horas menos y se vuelve al punto de partida. En las misiones no actúa. El móvil es la doble cabina con `PoliceKit` y una lámina propia (`movil_policia.png`), hecha mirando una foto del usuario. El uniforme es gorra y chaleco sobre un modelo común.
+- **Trabajos** (`game/jobs/jobs.gd`, tecla J): remis en auto, reparto en moto. Propina de hasta el 25 %, menos demora y choques.
+- **Precios** (`economia.json`, `_fuentes`): reales de 2026 donde hay fuente; estimados los metros por ficha, el km de envío y lo que pagan las misiones.
+- **Imagen:** árboles completos hasta 48-74 m (antes 62-92) y sombras hasta 64 m (antes 80).
+- Prueba: `bench/policia_check.gd` (acepta otra semilla con `-- N`).
+
+## 105. Taller, lluvia, golpes y lomada (31/12/2026)
+
+`Workshop`: frente a la Gomería y a Taller Allocco (locales que ya estaban) la G arregla o pinta; pintarse sin que te vean borra la búsqueda; precio por debajo del real a propósito. `Weather`: llueve cada 5 a 14 h del juego, moja el asfalto y saca agarre sólo al jugador; en las pruebas (headless) no llueve solo. Golpes: polvo, sacudón al recibir, cámara lenta en el K.O. y pedazos de chapa al chocar. Los 67 lomos inventados no se dibujan más (`Street.SHOW_BUMPS`); los autos frenan en la única lomada relevada. Las medianeras de los locales suman humedad, bajada de agua, aire y ventiluz: son detalles genéricos, no relevados.

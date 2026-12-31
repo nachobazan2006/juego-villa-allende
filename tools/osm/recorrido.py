@@ -203,8 +203,9 @@ def _fijar(out: dict, rec: dict, path: Path) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     data["buildings"] = [dict(q, poly=Polygon(q["poly"])) for q in data["buildings"]]
     data["trees"] = [(q[0], q[1], calle.Auto(q[2], q[3]) if len(q) > 3 else q[2]) for q in data["trees"]]
-    for k in pos:
-        out[k] = [q for q in out[k] if not es(k, q)] + data[k]
+    data["buildings"] = [q for q in data["buildings"] if q["poly"].intersection(zona).area < 0.5]
+    for k in pos:                                          # lo guardado que cayó adentro de un sector más nuevo ya no va
+        out[k] = [q for q in out[k] if not es(k, q)] + [q for q in data[k] if es(k, q)]
     out["solid"] = unary_union([b["poly"] for b in out["buildings"]])
 
 

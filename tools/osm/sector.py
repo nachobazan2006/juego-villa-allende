@@ -181,7 +181,7 @@ def objects(sec: dict, green) -> list:
     out = []
     for o in sec.get("piezas", []):
         out.append(dict({"type": "piezas", "pos": o["pos"], "yaw": round(math.radians(o.get("yaw", 0.0)), 4),
-                         "p": (sec["modelos"][o["modelo"]] if "modelo" in o else []) + o.get("p", [])}, **({"hito": 1} if "hito" in o else {})))
+                         "p": (sec["modelos"][o["modelo"]] if "modelo" in o else []) + o.get("p", [])}, **{c: 1 for c in ("hito", "cerca") if c in o}))
     for x0, z0, x1, z1, n, h in sec.get("pastos", []):
         line = LineString([(x0, z0), (x1, z1)])
         for q in getattr(line.intersection(green.buffer(-0.2)), "geoms", [line.intersection(green.buffer(-0.2))]):

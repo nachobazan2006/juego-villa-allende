@@ -188,6 +188,7 @@ def _queue_rail(o: Obra, x: float, z_low: float, z_hi: float, y_low: float, y_hi
 
 
 def _barcelo(q: Sur) -> Obra:
+    import obras_goycoechea_sur_zonas as zonas
     o = Obra(A, (B_END[0] - A[0], B_END[1] - A[1]), q.bag)
     q.suelo.append({"k": "green", "tras_vereda": True, "borde": None,
                     "p": o.poly([(3.2, -26.0), (60.5, -26.0), (60.5, 3.4), (3.2, 3.4)])})
@@ -196,6 +197,7 @@ def _barcelo(q: Sur) -> Obra:
 
     o.box(3.4, 6.4, 0.0, 6.35, -24.0, -2.35, CORTEN, "corrugated", True)
     barcelo.cascara(o, CHARCOAL)
+    zonas.barcelo_niagara(o)
     o.box(3.35, 22.85, 6.46, 6.62, -24.05, -2.16, "#454950", "plaster")
     o.box(4.0, 6.4, 6.20, 6.36, -23.4, -2.8, "#aeb3b8", "corrugated")
     for xg in (10.8, 14.2, 19.4):
@@ -524,4 +526,14 @@ def goycoechea_sur() -> dict:
 
 # Huellas OSM dentro de la zona que se reemplazan por sus modelos detallados a mano (GNC, Disco, tira Buenos Días y Alto Village)
 QUITAR = ["way/1020726217", "way/1571491385", "way/1571491386", "way/1571491387"]
-TODAS = {"goycoechea_sur": goycoechea_sur}
+def motel() -> dict:
+    import obras_goycoechea_sur_zonas as zonas
+    return zonas.motel()
+
+
+def alem_sur() -> dict:
+    import obras_goycoechea_sur_zonas as zonas
+    return zonas.alem_sur()
+
+
+TODAS = {"goycoechea_sur": goycoechea_sur, "goycoechea_sur_motel": motel, "goycoechea_sur_alem": alem_sur}

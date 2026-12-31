@@ -43,7 +43,7 @@ var _cam: Camera3D
 var _next_t := 0.0
 var _scan_t := 0.0
 var _around: Array[Obstacle] = []
-var _turns: Dictionary = {}      # cruce -> TrafficDriver
+var _turns: Dictionary = {}      # cruce -> [TrafficDriver] que lo tienen (más de uno sólo si alguien entró por la fuerza)
 var _crossing: Dictionary = {}   # cruce con semáforo -> [TrafficDriver] que lo están pasando
 var _through: Array = []         # [auto, auto, segundos]
 
@@ -162,25 +162,87 @@ func obstacles(me: Car, pos: Vector2) -> Array[Obstacle]:
 	return out
 
 
-## Pide el turno en un cruce. Con `force` (esperó demasiado) pasa igual, mirando lo que tenga adelante.
-func take(node: int, who: TrafficDriver, force: bool) -> bool:
-	var has: TrafficDriver = _turns.get(node)
-	if has != null and has != who and not force and is_instance_valid(has.car) and has.car.ai == has:
+## Pide el turno en un cruce. Si ya esperó (`waited`) más de 7 s pasa igual, salvo que se le cruce uno en marcha.
+func take(node: int, who: TrafficDriver, waited: float) -> bool:
+	var has := _present(_turns, node)
+	if has.has(who):
+		return true
+	if not has.is_empty() and (waited < 7.0 or (waited < 20.0 and _cut_off(node, who, has))):
 		return false
-	_turns[node] = who
+	has.append(who)
 	return true
 
 
-## Cruce con semáforo en verde: entran varios a la vez, mientras sus recorridos no se corten. `force` = esperó demasiado.
-func enter(node: int, who: TrafficDriver, force: bool) -> bool:
-	var there: Array = _crossing.get_or_add(node, [])
+## Primer punto del camino de `me` (índice de `way`) donde se corta con el de otro que llega antes; -1 = libre.
+## No cuentan el que va detrás o adelante por el mismo carril, el que está frenado ni el que viene de frente.
+func conflict(me: TrafficDriver) -> int:
+	var best := -1
+	var a := me.way
+	if a.size() < 3:
+		return -1
+	var da := (a[1] - a[0]).normalized()
+	for o in _around:
+		if not o.is_car or o.body == me.car or not is_instance_valid(o.body):
+			continue
+		var d := (o.body as Car).ai
+		if d == null or d.limit < 0.3 or d.way.size() < 3 or not me.way_box.grow(2.0).intersects(d.way_box) or _passing(me.car, o.body):
+			continue
+		var b := d.way
+		var db := (b[1] - b[0]).normalized()
+		var hit := Vector2i(-1, -1)
+		var same := false
+		for i in a.size():
+			for j in b.size():
+				if a[i].distance_squared_to(b[j]) > 4.0:
+					continue
+				if (j == 0 and db.dot((a[mini(i + 1, a.size() - 1)] - a[maxi(i - 1, 0)]).normalized()) > 0.8) \
+						or (i == 0 and da.dot((b[mini(j + 1, b.size() - 1)] - b[maxi(j - 1, 0)]).normalized()) > 0.8):
+					same = true
+					break
+				if hit.x < 0:
+					hit = Vector2i(i, j)
+			if same or hit.x >= 0:
+				break
+		if same or hit.x < 0:
+			continue
+		var ta := (a[mini(hit.x + 1, a.size() - 1)] - a[maxi(hit.x - 1, 0)]).normalized()
+		var tb := (b[mini(hit.y + 1, b.size() - 1)] - b[maxi(hit.y - 1, 0)]).normalized()
+		if ta.dot(tb) < -0.8:
+			continue
+		if hit.y < hit.x or (hit.y == hit.x and d.get_instance_id() < me.get_instance_id()):
+			if best < 0 or hit.x < best:
+				best = hit.x
+	return best
+
+
+## ¿Alguno de los que cruzan le corta el paso? No cuenta el que está trabado; el que recién arranca, sí.
+func _cut_off(node: int, who: TrafficDriver, there: Array) -> bool:
+	var mine := who.crossing_path(node, 5)
+	for d: TrafficDriver in there:
+		if (d.car.moving() > 0.5 or d.limit > 0.3) and _cross(mine, d.crossing_path(node, 5)):
+			return true
+	return false
+
+
+## Los que tienen ese cruce, sin los autos que ya no están.
+func _present(from: Dictionary, node: int) -> Array:
+	var there: Array = from.get_or_add(node, [])
 	for k in range(there.size() - 1, -1, -1):
 		var d: TrafficDriver = there[k]
 		if not is_instance_valid(d.car) or d.car.is_queued_for_deletion() or d.car.ai != d:
 			there.remove_at(k)
+	return there
+
+
+## Cruce con semáforo en verde: entran varios a la vez, mientras sus recorridos no se corten. Al que esperó más de 12 s ya no lo frena uno parado.
+func enter(node: int, who: TrafficDriver, waited: float) -> bool:
+	var there := _present(_crossing, node)
 	if there.has(who):
 		return true
-	if not force:
+	if waited > 12.0:
+		if waited < 25.0 and _cut_off(node, who, there):
+			return false
+	else:
 		var mine := who.crossing_path(node)
 		for d: TrafficDriver in there:
 			if _cross(mine, d.crossing_path(node)):
@@ -211,18 +273,24 @@ static func _cross(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 func leave(node: int, who: TrafficDriver) -> void:
 	if _crossing.has(node):
 		(_crossing[node] as Array).erase(who)
-	if _turns.get(node) == who:
-		_turns.erase(node)
+	if _turns.has(node):
+		(_turns[node] as Array).erase(who)
 
 
 ## ¿Viene alguien de frente que ya está en el paso angosto o llega con prioridad?
-func oncoming(me: TrafficDriver, pos: Vector2, dir: Vector2) -> bool:
+func oncoming(me: TrafficDriver, way: PackedVector2Array) -> bool:
 	for o in _around:
-		if not o.is_car or o.body == me.car or not is_instance_valid(o.body) or o.axis.dot(dir) > -0.7:
+		if not o.is_car or o.body == me.car or not is_instance_valid(o.body):
 			continue
-		var to := o.pos - pos
-		var ahead := to.dot(dir)
-		if ahead < 1.0 or ahead > 42.0 or absf(to.cross(dir)) > 4.5:
+		# siguiendo la calle, no en línea recta: en una curva el que viene no está "adelante"
+		var facing := false
+		for k in way.size() - 1:
+			var dir := (way[k + 1] - way[k]).normalized()
+			if o.axis.dot(dir) < -0.7 and (o.pos - way[0]).length_squared() > 1.0 \
+					and Geometry2D.get_closest_point_to_segment(o.pos, way[k], way[k + 1]).distance_to(o.pos) < 4.5:
+				facing = true
+				break
+		if not facing:
 			continue
 		var c := o.body as Car
 		if c.ai == null:
@@ -331,6 +399,10 @@ func spawn_at(lane: int, i: int, model: CarDef = null) -> Car:
 	c.paint = ParkedCars.PAINTS.values().pick_random()
 	c.position = Vector3(p[i].x, Terrain.height_at(p[i].x, p[i].y) + 0.03, p[i].y)
 	c.rotation.y = atan2(-dir.x, -dir.y)
+	if model == null and not c.def.bike and randf() < 0.05:      # de vez en cuando, uno de recorrida
+		c.def = Police.MODEL
+	if c.def.police:
+		c.paint = Color(0, 0, 0, 0)
 	var who := TrafficDriver.new()
 	c.ai = who
 	c.who = Pedestrians.CAST.pick_random()

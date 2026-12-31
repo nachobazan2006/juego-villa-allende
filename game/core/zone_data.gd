@@ -59,9 +59,10 @@ static func load_zone(zone_id: String) -> ZoneData:
 	z.lights = d.get("luces", [])
 	z.signals = d.get("semaforos", [])
 	z.streets = d.get("calles", [])
-	z.places = d.get("lugares", [])
+	z.places = d.get("lugares", []) + Workshop.on_map()
 	z.walk = WalkNet.from_dict(d.get("walk", {}))
 	z.walk.seats = Seat.list_from(d.get("seats", {}))
+	z.walk.stops = d.get("paradas", [])
 	z.traffic = TrafficNet.from_dict(d.get("traffic", {}))
 	return z
 

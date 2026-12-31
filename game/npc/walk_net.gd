@@ -5,6 +5,7 @@ extends RefCounted
 var points := PackedVector2Array()
 var links: Array[PackedInt32Array] = []
 var seats: Array[Seat] = []
+var stops: Array = []          ## refugios de colectivo {p: [[x, z]], dir, n} (tools/osm/paradas.py)
 var grid := SpotGrid.new()     ## índices de points por zona
 var _cross: Dictionary = {}   # Vector2i(menor, mayor) -> true
 

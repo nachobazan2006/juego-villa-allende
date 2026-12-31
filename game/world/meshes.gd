@@ -154,8 +154,9 @@ static func init_textures() -> void:
 static func layer(name: String) -> int:
 	if name == "luz":            # color liso que de noche brilla solo
 		return 100 + layer("plain")
-	if not _layers.has(name) and name in ["piedra", "lajas", "ladrillo_viejo"]:     # sólo están en la calidad experimental
-		return int(_layers[{"piedra": "concrete", "lajas": "pavers", "ladrillo_viejo": "brick"}[name]])
+	if not _layers.has(name) and name in ["piedra", "lajas", "ladrillo_viejo", "pedregullo", "asfalto_viejo", "asfalto_nuevo", "adoquin"]:     # sólo están en la calidad experimental
+		return int(_layers[{"piedra": "concrete", "lajas": "pavers", "ladrillo_viejo": "brick", "pedregullo": "dirt",
+			"asfalto_viejo": "asphalt", "asfalto_nuevo": "asphalt", "adoquin": "pavers"}[name]])
 	return int(_layers.get(name, 0))
 
 
@@ -172,6 +173,28 @@ static func _make(code: String) -> ShaderMaterial:
 	m.set_shader_parameter("luz_mapa", _light_map)
 	m.set_shader_parameter("luz_caja", _light_box)
 	return m
+
+
+## Colores del cielo y del sol para los reflejos.
+static func set_sky(top: Color, horizon: Color, sun_dir: Vector3, sun_col: Color) -> void:
+	if not fine:
+		return
+	var m := shared_material()
+	for p: Array in [["cielo", top], ["horizonte", horizon], ["sol_col", sun_col]]:
+		var c := (p[1] as Color).srgb_to_linear()
+		m.set_shader_parameter(p[0], Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("sol_dir", sun_dir)
+
+
+## Calle y vereda mojadas, 0 a 1.
+static func set_wet(k: float) -> void:
+	if fine:
+		shared_material().set_shader_parameter("mojado", k)
+
+
+## Material suelto con la misma luz de noche (RoadDetail).
+static func make(code: String) -> ShaderMaterial:
+	return _make(code)
 
 
 static func shared_material() -> ShaderMaterial:
@@ -617,6 +640,7 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 	out["pindo"] = out["palm"]
 	out["canaria"] = out["palm"]
 	out["washingtonia"] = out["palm"]
+	out["palma_vestida"] = out["palm"]
 	out["cipres"] = out["tall"]
 	out["sombrilla"] = out["ramificado"]
 	out["lapacho"] = out["jacaranda"]

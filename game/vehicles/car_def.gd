@@ -38,6 +38,7 @@ enum Lights { SQUARE, SWEPT, TWIN }
 @export var roof_rails := false
 @export var spoiler := false
 @export var spare := false        ## auxilio en el portón
+@export var police := false       ## móvil: gráfica, barra de luces y barral (PoliceKit)
 @export var cargo := false        ## laterales de carga cerrados
 
 @export_group("Moto")

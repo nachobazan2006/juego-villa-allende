@@ -23,6 +23,10 @@
   "rama_colgante": 19,
   "hoja_fina": 20,
   "cortadera": 21,
-  "ladrillo_viejo": 22
+  "ladrillo_viejo": 22,
+  "pedregullo": 23,
+  "asfalto_viejo": 24,
+  "asfalto_nuevo": 25,
+  "adoquin": 26
  }
 }

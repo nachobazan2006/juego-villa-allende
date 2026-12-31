@@ -427,6 +427,11 @@ def salon() -> dict:
     for x in (-19.6, -12.4):
         o.cyl(x, F + 0.25, Z0 + 1.2, 0.16, 1.0, WHITE); o.ball(x, F + 1.45, Z0 + 1.2, 0.33, "#f2f4ee", "leaves")
     o.box(X0 + 0.4, X0 + 0.5, 2.3, 3.2, -20.6, -19.0, "#15161a")   # televisor
+    from malla import Malla
+    from obras_valkiria import parlante              # acá adentro: ese módulo importa a éste
+    m = Malla()
+    parlante(m, o, -21.2, Z0 + 1.0, -20, F); parlante(m, o, -10.8, Z0 + 1.0, 20, F)      # por ahí sale la música (npc/party.gd)
+    m.a(o)
     tables = [(-22.4, -19.8), (-22.4, -15.4), (-18.2, -20.0), (-18.4, -15.8), (-9.6, -19.8), (-9.6, -15.4)]
     chairs = []
     for tx, tz in tables:

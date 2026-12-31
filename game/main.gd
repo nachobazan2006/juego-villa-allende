@@ -1,7 +1,7 @@
 extends Node3D
 ## Escena principal: arma el mundo según config/game.json y la línea de comando.
 ## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, clic izquierdo o F pegar, E subir/bajar del auto, R otra canción, Q radio,
-## H bocina, M mapa, W/S elegir una respuesta, X abandonar la misión, T adelantar una hora, Esc menú de pausa, F3 métricas.
+## H bocina, M mapa, W/S elegir una respuesta, X abandonar la misión, T adelantar una hora, J trabajar, G taller, Esc menú de pausa, F3 métricas.
 
 const KO_WAIT_S := 4.0
 const ENTER_M := 1.8   ## distancia a la carrocería para poder subirse
@@ -22,12 +22,18 @@ var jack: Carjack             ## robo en curso
 var sparring: Sparring
 var people: Pedestrians
 var traffic: Traffic
+var police: Police
+var jobs: Jobs
+var stars: Stars
 var radio: CarRadio
+var party: Party
 var sounds: Sounds
 var day: DayNight
 var wallet: Wallet
 var barks: Barks
 var places: Places
+var workshop: Workshop
+var weather: Weather
 var saves := false            ## guarda la partida (apagado en pruebas y mediciones)
 var _playing := false         ## ya se eligió seguir o empezar de nuevo
 var _save_due := false        ## hay que guardar apenas se pueda
@@ -162,7 +168,15 @@ func _ready() -> void:
 		people = Pedestrians.new()
 		people.name = "Vecinos"
 		add_child(people)
+		people.day = day
 		people.setup(zone.walk, player.position)
+		if cfg.world_mode == "real" and not cfg.bench:
+			party = Party.new()
+			party.name = "Fiestas"
+			party.day = day
+			party.radio = radio
+			party.seats = zone.walk.seats
+			add_child(party)
 	if zone and not zone.traffic.points.is_empty() and not _overview and cfg.traffic_cars > 0 and cfg.world_mode == "real":
 		traffic = Traffic.new()
 		traffic.name = "Trafico"
@@ -182,6 +196,8 @@ func _ready() -> void:
 	hud.show_money(wallet.balance)
 	wallet.changed.connect(hud.show_money)
 	missions.finished.connect(func(_ok: bool) -> void: _save_due = true)
+	if traffic and not cfg.bench:
+		_setup_law()
 	barks = Barks.new()
 	add_child(barks)
 	barks.setup(people, rig.camera)
@@ -194,7 +210,21 @@ func _ready() -> void:
 		sounds.name = "Sonidos"
 		add_child(sounds)
 		sounds.setup(player, day, traffic, missions)
+	if not cfg.bench and not _overview:
+		weather = Weather.new()
+		weather.name = "Clima"
+		add_child(weather)
+		weather.setup(day, rig.camera)
+		weather.auto = DisplayServer.get_name() != "headless"      # las pruebas corren siempre en seco
+		if sounds:
+			sounds.weather = weather
+			weather.thunder.connect(sounds.rumble)
+	if jobs and sounds:
+		jobs.sound.connect(func(n: String, at: Vector3) -> void: sounds.play(n, at + Vector3.UP, -3.0))
 	player.hit_landed.connect(func(t: Node3D) -> void:
+		_on_hit(t)
+		if police and t is Pedestrian and not t is Actor:
+			police.crime(1)
 		barks.near("pelea", t.global_position, 16.0, t)
 		if people and t is Actor:
 			people.gawk(t.global_position)
@@ -202,9 +232,14 @@ func _ready() -> void:
 			people.alarm(t.global_position)
 		_target = t
 		_target_t = 4.0)
-	player.health.damaged.connect(func(_h: Hit) -> void: hud.flash())
+	player.health.damaged.connect(func(_h: Hit) -> void:
+		hud.flash()
+		rig.shake(0.9 if _h.heavy else 0.6, 0.12))
 	player.health.died.connect(func(_h: Hit) -> void:
 		_ko_t = KO_WAIT_S
+		if police:
+			police.clear()
+			jobs.stop()
 		if driving:
 			_set_driving(false)
 		missions.knocked_out()
@@ -259,6 +294,13 @@ func _setup_places() -> void:
 		return "E: comprar una hamburguesa (%s)" % Wallet.text(Wallet.price("comida")), _eat)
 	places.add(Vector3(HOME.x, Terrain.height_at(HOME.x, HOME.y), HOME.y), Mark.make(col), func() -> String:
 		return "E: dormir y guardar", _sleep)
+	workshop = Workshop.new()
+	workshop.name = "Talleres"
+	add_child(workshop)
+	workshop.worked.connect(func(c: Car) -> void:
+		_save_due = true
+		if sounds:
+			sounds.play("puerta", c.global_position + Vector3.UP, -2.0, 0.7))
 
 
 func _eat() -> void:
@@ -354,7 +396,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "attack": [KEY_F], "radio_next": [KEY_R], "radio_toggle": [KEY_Q],
-		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T], "horn": [KEY_H], "map": [KEY_M], "cancel_mission": [KEY_X],
+		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T], "horn": [KEY_H], "look_back": [KEY_C], "drive_mode": [KEY_F4], "map": [KEY_M], "cancel_mission": [KEY_X], "job": [KEY_J], "garage": [KEY_G],
 	}
 	if not InputMap.has_action("attack"):
 		InputMap.add_action("attack")
@@ -513,6 +555,44 @@ func _setup_floor() -> void:
 	add_child(_backdrop)
 
 
+## Policía y trabajos: los dos buscan camino por las mismas calles.
+func _setup_law() -> void:
+	var graph := StreetGraph.make(zone.traffic)
+	stars = Stars.new()
+	hud.add_child(stars)
+	police = Police.new()
+	police.name = "Policia"
+	add_child(police)
+	police.setup(traffic, player, missions, graph)
+	police.level_changed.connect(func(n: int) -> void: stars.level = n)
+	police.escaped.connect(func() -> void: hud.show_notice("Los perdiste"))
+	police.arrested.connect(_on_arrested)
+	jobs = Jobs.new()
+	jobs.name = "Trabajos"
+	add_child(jobs)
+	jobs.setup(missions, graph, zone.walk, day)
+	jobs.notice.connect(func(t: String) -> void: hud.show_song(t))
+
+
+## Paga la multa (a lo sumo la mitad de lo que tiene), pierde dos horas y aparece en la plaza.
+func _on_arrested(fine: int) -> void:
+	player.controls_enabled = false
+	hud.show_notice("Detenido")
+	hud.fade(func() -> void:
+		if driving:
+			car.speed = 0.0
+			_set_driving(false)
+		police.clear(true)
+		jobs.stop()
+		var paid := mini(fine, wallet.balance / 2)
+		wallet.spend(paid)
+		day.skip(2.0)
+		player.respawn(_spawn_pos)
+		missions.settle(player.global_position)
+		player.controls_enabled = true
+		hud.show_song("Multa: %s" % Wallet.text(paid)))
+
+
 func _active_body() -> Node3D:
 	return car if driving else player
 
@@ -529,8 +609,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and autopilot == null:
 		if not missions.interact() and not (places and not driving and places.interact(player)):
 			_toggle_car()
+	elif event.is_action_pressed("job") and jobs and autopilot == null:
+		jobs.toggle(car if driving else null, police.level)
+	elif driving and workshop and event.is_action_pressed("garage"):
+		hud.show_notice(workshop.use(car, wallet, police))
 	elif event.is_action_pressed("cancel_mission"):
 		missions.cancel()
+	elif event.is_action_pressed("drive_mode"):
+		Car.weighty = not Car.weighty
+		hud.show_notice("Manejo nuevo" if Car.weighty else "Manejo anterior")
 	elif event.is_action_pressed("skip_hour") and not cfg.bench:
 		day.skip(1.0)
 	elif driving and event.is_action_pressed("horn") and not event.is_echo():
@@ -577,6 +664,8 @@ func _start_jack() -> void:
 		jack = null
 		if is_instance_valid(target):
 			_set_driving(true)
+			if police:
+				police.crime(3 if target.def.police else 1)
 		if people:
 			people.alarm(player.global_position))
 
@@ -616,6 +705,10 @@ func _exit_spot() -> Vector3:
 
 func _on_crash(impact: float) -> void:
 	rig.shake(clampf(impact / 11.0, 0.45, 1.0), 0.3)
+	if impact > 7.0:
+		var front := car.global_position - car.global_basis.z * car.def.size.z * 0.45 + Vector3.UP * 0.6
+		Puff.make(front, self, car.paint if car.paint.a > 0.0 else car.def.body_color, false, clampf(impact / 12.0, 0.7, 1.4))
+		Puff.make(front, self, Color(0.75, 0.72, 0.68), true)
 	if impact > 3.5:
 		barks.near("choque", car.global_position, 18.0)
 	# el cinturón aguanta los toques; un choque fuerte lastima
@@ -633,7 +726,22 @@ func _on_crash(impact: float) -> void:
 		player.take_hit(Hit.make((impact - 11.0) * 3.0, Vector3.ZERO, 0.0, null))
 
 
+## Polvo donde pega y, si es el que lo deja K.O., un instante en cámara lenta.
+func _on_hit(t: Node3D) -> void:
+	if t is Car:
+		return
+	var to := player.global_position.direction_to(t.global_position)
+	Puff.make(player.global_position + to * 0.75 + Vector3.UP * 1.35, self, Color(0.92, 0.88, 0.8), true)
+	var h := t.get("health") as Health
+	if h and h.is_dead() and Engine.time_scale == 1.0 and DisplayServer.get_name() != "headless":
+		Engine.time_scale = 0.3
+		await get_tree().create_timer(0.32, true, false, true).timeout
+		Engine.time_scale = 1.0
+
+
 func _on_ran_over(t: Node3D) -> void:
+	if police and t is Pedestrian:
+		police.crime(2 if t is Actor else 1)
 	rig.shake(clampf(car.moving() / 14.0, 0.3, 0.9), 0.2)
 	if people:
 		people.alarm(t.global_position, 18.0)
@@ -685,8 +793,13 @@ func _physics_process(delta: float) -> void:
 		_drive_autopilot(delta)
 	if people:
 		people.update_focus(_active_body().global_position, rig.camera, delta)
+	if party:
+		party.update_focus(_active_body().global_position, rig.camera, delta)
 	if traffic:
 		traffic.update_focus(_active_body().global_position, rig.camera, delta)
+	if police:
+		police.tick(_active_body(), rig.camera, delta)
+		stars.lost = police.hidden
 	if _ko_t > 0.0:
 		_ko_t -= delta
 		if _ko_t <= 0.0:
@@ -761,7 +874,11 @@ func _process(delta: float) -> void:
 	if hud.map:
 		hud.map.parked = Vector2(car.global_position.x, car.global_position.z) if not driving else Vector2.INF
 		hud.map.follow(body, rig.yaw, absf(car.speed) if driving else 0.0, delta)
-	hud.set_mission(missions.hud_text(pos, rig.yaw), missions.active != null, delta)
+	var work := ""
+	if jobs:
+		jobs.tick(delta, car if driving else null, police.level)
+		work = jobs.text()
+	hud.set_mission(work if work != "" else missions.hud_text(pos, rig.yaw), missions.active != null or work != "", delta)
 	if _last_pos != Vector3.INF:
 		var step := Vector2(pos.x - _last_pos.x, pos.z - _last_pos.z).length()
 		if step < 20.0:
@@ -779,6 +896,10 @@ func _process(delta: float) -> void:
 		hud.speed_label.text = "%d km/h" % roundi(car.kmh())
 	if driving:
 		hud.status_label.text = "Motor fundido: buscate otro  ·  E: bajar" if car.is_wrecked() else ("E: seguir" if hud.dialog.waiting() else "")
+		if workshop and not hud.dialog.waiting():
+			var garage := workshop.hint(car, police)
+			if garage != "":
+				hud.status_label.text = garage
 	else:
 		var nc := _near_car() if jack == null else null
 		var near := ("E: bajar al conductor (%s)" if nc.ai else "E: subir (%s)") % nc.display_name if nc else ""

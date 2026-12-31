@@ -37,6 +37,7 @@ const KEYS := [
 
 var hour := START_HOUR
 var minute_s := 1.0            ## segundos reales por minuto del juego (0 = detenido)
+var storm := 0.0               ## 0 despejado, 1 tormenta (Weather)
 var night := 0.0               ## 0 luces apagadas, 1 prendidas
 var env: Environment
 var sun: DirectionalLight3D
@@ -122,6 +123,8 @@ func apply(full: bool = false) -> void:
 	var v: Array = []
 	for k in a.size():
 		v.append((a[k] as Color).lerp(b[k], t) if a[k] is Color else lerpf(a[k], b[k], t))
+	if storm > 0.0:
+		_overcast(v)
 	# sol de este a oeste pasando por el norte; de noche el mismo camino lo hace la luna, más alta
 	var day := hour > SUNRISE and hour < SUNSET
 	var ang := PI * (hour - SUNRISE) / (SUNSET - SUNRISE)
@@ -168,10 +171,21 @@ func apply(full: bool = false) -> void:
 	var homes := 0.55 * (1.0 - ramp(hour, 0.0, 1.5) * 0.85) if hour < 12.0 else 0.6 * ramp(hour, 19.3, 20.6)
 	var shops := 1.0 - 0.45 * ramp(hour, 0.0, 0.5) if hour < 12.0 else 1.0
 	Meshes.set_night(night, homes, shops)
+	Meshes.set_sky(v[2], v[3], to_sun, (v[7] as Color) * clampf(sun.light_energy, 0.0, 1.0) if day else Color.BLACK)
 	var m := int(hour * 60.0)
 	if m != _shown or full:
 		_shown = m
 		minute_changed.emit(clock())
+
+
+## Nublado: cielo gris parejo, sol tapado y todo un poco más apagado.
+func _overcast(v: Array) -> void:
+	for k: Array in [[1, 1.5], [2, 1.15], [3, 0.85], [5, 0.75], [6, 0.8], [9, 1.0], [12, 0.85], [13, 0.8]]:
+		var c: Color = v[k[0]]
+		var g := c.get_luminance() * float(k[1])
+		v[k[0]] = c.lerp(Color(g * 0.95, g, g * 1.07), storm * 0.88)
+	v[8] = float(v[8]) * (1.0 - 0.8 * storm)
+	v[10] = float(v[10]) * (1.0 + 0.55 * storm)
 
 
 ## Lleva las bombitas a las luces más cercanas al jugador. Se apagan con la distancia: el cambio no se ve.

@@ -91,6 +91,12 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 	bld.add_quad(P.p(length, r_last, base), P.p(length, fondo, base), P.p(length, fondo, top), P.p(length, r_last, top),
 		Vector3(u.x, 0, u.y), wcol * 0.92, wl if mat != "chapa" else L["plaster"], 2.5)
 
+	if Meshes.fine:
+		var seed_v := absi(hash(str(b["id"])))
+		_blind_wall(bld, P, 0.0, 0.0, r_first, fondo, Vector2(-u.x, -u.y), base, h, wcol, seed_v, L)
+		_blind_wall(bld, P, length, length, r_last, fondo, u, base, h, wcol, seed_v / 7, L)
+		_blind_wall(bld, P, 0.0, length, fondo, fondo, w, base, h, wcol, seed_v / 49, L)
+
 	# --- frente de cada local ---
 	for lv: Variant in locs:
 		var lo: Dictionary = lv
@@ -248,6 +254,34 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 
 ## Pieza suelta de un frente, en metros: u = a lo largo (desde 'a'), y = altura, d = hacia la calle desde la pared.
 ## Formato en docs/correcciones.md ("detalles"). Sirve para cualquier comercio relevado.
+## Medianera con algo de vida: humedad al pie, cenefa, bajada de agua, aire acondicionado y ventiluz.
+static func _blind_wall(bld: Meshes.Builder, P: Fr, u0: float, u1: float, b0: float, b1: float, out: Vector2, base: float, h: float,
+		col: Color, seed_v: int, L: Dictionary) -> void:
+	var a3 := P.p(u0, b0, base)
+	var b3 := P.p(u1, b1, base)
+	var ln := a3.distance_to(b3)
+	if ln < 2.5:
+		return
+	var o := Vector3(out.x, 0, out.y)
+	var x := (b3 - a3) / ln
+	var bs := CellBuilder.basis_to(out)
+	var up := Vector3.UP
+	var damp := 0.45 + 0.1 * (seed_v % 4)
+	bld.add_quad(a3 + o * 0.015, b3 + o * 0.015, b3 + o * 0.015 + up * damp, a3 + o * 0.015 + up * damp, o, col * 0.72, L["plaster"], 2.0)
+	bld.add_box((a3 + b3) * 0.5 + up * (h + 0.04), Vector3(ln, 0.1, 0.24), col * 0.75, bs, L["concrete"])
+	var at := a3 + x * ln * (0.2 + 0.15 * (seed_v % 3))
+	bld.add_box(at + o * 0.06 + up * h * 0.5, Vector3(0.1, h - 0.1, 0.1), Color(0.62, 0.62, 0.6), bs, L["plain"])
+	if seed_v % 5 < 3:
+		var ac := a3 + x * ln * 0.68 + up * minf(2.7, h - 0.7)
+		bld.add_box(ac + o * 0.19, Vector3(0.82, 0.56, 0.32), Color(0.86, 0.86, 0.83), bs, L["plain"])
+		bld.add_box(ac + o * 0.355 - x * 0.12, Vector3(0.46, 0.46, 0.02), Color(0.3, 0.31, 0.32), bs, L["plain"])
+		bld.add_box(ac + o * 0.16 - up * 0.33, Vector3(0.7, 0.05, 0.3), Color(0.35, 0.33, 0.31), bs, L["plain"])
+	if seed_v % 4 < 3 and ln > 5.0:
+		var v := a3 + x * ln * 0.48 + up * 2.15
+		bld.add_box(v + o * 0.03, Vector3(1.0, 0.6, 0.06), Color(0.9, 0.9, 0.87), bs, L["plain"])
+		bld.add_box(v + o * 0.065, Vector3(0.86, 0.46, 0.02), Color(0.2, 0.25, 0.29), bs, L["plain"])
+
+
 static func _detail(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: Array, P: Fr, e: Dictionary,
 		base: float, bs: Basis, n3: Vector3, yaw: float, L: Dictionary) -> void:
 	var col := _c(e.get("c"))

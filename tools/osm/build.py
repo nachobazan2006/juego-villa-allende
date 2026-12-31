@@ -23,6 +23,7 @@ from shapely.prepared import prep  # noqa: E402
 import areas  # noqa: E402
 import buildings as bmod  # noqa: E402
 import calle  # noqa: E402
+import calzada as cz  # noqa: E402
 import cells as cmod  # noqa: E402
 import corrections as cor  # noqa: E402
 import landmarks as lmk  # noqa: E402
@@ -30,6 +31,7 @@ import comercios as com  # noqa: E402
 import mapa  # noqa: E402
 import maqueta as mq  # noqa: E402
 import obras_papanato  # noqa: E402
+import paradas  # noqa: E402
 import punta_norte as pn  # noqa: E402
 import recorrido as rcr  # noqa: E402
 import clean  # noqa: E402
@@ -311,6 +313,10 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
                 lay["road"] = unary_union([lay["road"], lay[k].intersection(entradas)])
                 lay[k] = lay[k].difference(entradas)
 
+    # estado de las calles (decisión 101): reparte la calzada en materiales y prepara grietas, pintura y la lomada; el trazado no cambia
+    cal_spec = cz.load(root / "data" / "corrections" / zone_id / "calzada.json")
+    cal = cz.aplicar(cal_spec, net_feats, [(layers, zone_box)] + ([(ext["layers"], rec["region"].difference(zone_box))] if ext else []), fixes) if cal_spec else None
+
     out_dir = (out_root or (root / "game" / "generated")) / zone_id
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -331,6 +337,8 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
         i, j, cbox = job[:3]
         c = cmod.build_cell(*job, hole=ext["channel"] if ext else None, relief=rcr.relief(rec, ext["channel"], cbox) if ext else None)
         calle.a_celda(c, cbox, cbox.centroid.x, cbox.centroid.y, urbano)
+        if cal:
+            cz.a_celda(c, cbox, cbox.centroid.x, cbox.centroid.y, cal)
         name = f"cell_{i}_{j}.json"
         (out_dir / name).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
         cell_list.append({"cell": [i, j], "file": name, "center": c["center"],
@@ -342,6 +350,8 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
     (out_dir / "mapa.dat").write_bytes(mapa.pintar(cell_dicts, lit))
 
     spawn = min(graph["nodes"].values(), key=lambda p: p[0] ** 2 + p[1] ** 2) if graph["nodes"] else [0, 0]
+    stops, benches = paradas.buscar(cell_dicts, walk_net)
+    seats["p"] += benches
     manifest = {
         "zone": zone["id"], "name": zone["name"], "size_m": zone["size_m"], "cell_m": zone["cell_m"],
         "cells_per_side": int(round(zone["size_m"] / zone["cell_m"])), "cells": cell_list,
@@ -350,7 +360,7 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
         "lugares": mapa.lugares(root / "data" / "corrections" / zone_id / "mapa.json"),
         "semaforos": [q for s in (rec["sectores"] if rec else []) for q in s.get("semaforos", [])],
         "hitos": sector.hitos(rec["sectores"]) if rec else [],
-        "spawn": spawn, "graph": graph, "walk": walk_net, "seats": seats,
+        "spawn": spawn, "graph": graph, "walk": walk_net, "seats": seats, "paradas": stops,
         "traffic": traffic.build(net_feats, [p for p in base_props + (ext["parked"] if ext else []) if p["type"] == "parked_car"], net_area),
         "source": {"file": meta["file"], "downloaded_utc": meta["downloaded_utc"],
                    "osm_base": meta["osm_base_timestamp"], "license": meta["license"]},

@@ -10,6 +10,7 @@ import math
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import alto, cerco, costado, fascia, mesa, sombrilla, vid
 from obras_goycochea import murete, parada, seto, terraza
+import obras_goycoechea_sur_zonas as zonas
 from obras_goycoechea_sur import BRICK, BRICK_LT, CREAM, PIEDRA, TILE, G_sw, Sur
 from obras_yrigoyen import B, C, P, awning, bar, bars, glass, hip
 from volumen import chapa, letras, lona, marco, reflector
@@ -361,10 +362,8 @@ def _tramo_deportivo_alem(q: Sur) -> None:
     # Carteleras grandes (s = 702..746) + largo muro negro con pilastras verde esmeralda + garita + pórtico esmeralda (s = 749..786, #013-#016)
     kw = q.eje_sw(706.0, 786.0, 7.2)[2]
     # Tramo SE (s = 786..749): muro negro con zócalo de piedra, pilastras y cornisa verdes + pórtico esmeralda en esquina Alem
-    # Pórtico: dos pilares y dintel, desde x = 3.6 (antes de eso ya es la vereda de Alem)
-    for xp in (3.6, 7.4):
-        kw.box(xp, xp + 0.6, 0.0, 3.1, -0.65, 0.05, "#3aae5e", "plaster", True)
-    kw.box(3.5, 8.1, 3.1, 3.8, -0.72, 0.12, "#3aae5e", "plaster")
+    # El pórtico verde que estaba acá es el frente de Sentiloco: va sobre Alem (decisión 97)
+    zonas.sentiloco(q)
     kw.box(8.0, 37.0, 0.0, 0.55, -0.35, 0.05, PIEDRA, "piedra", True)
     kw.box(8.0, 37.0, 0.55, 2.85, -0.30, 0.0, "#26282b", "plaster", True)
     kw.box(8.0, 37.0, 2.85, 3.12, -0.35, 0.08, "#38a673", "plaster")
@@ -390,34 +389,9 @@ def _tramo_deportivo_alem(q: Sur) -> None:
 
 def _tramo_canchas_llano(q: Sur) -> None:
     """s = 814..922: Canchas de fútbol (esq. SE Alem), comedor verde/naranja, Coca-Cola, Muebles de Algarrobo y esquina del pino."""
-    # Canchas de fútbol con arcos blancos y alambrado alto (s = 814.0..856.0, #011)
-    # (playa de tierra adelante y superficie negra en la canchita; el primer suelo de la lista le gana al que sigue)
-    q.suelo_sw(814.0, 856.0, 6.8, 10.5, "dirt")
-    q.suelo_sw(815.0, 842.0, 13.0, 36.0, "parking")
-    q.suelo_sw(814.0, 856.0, 6.8, 36.0, "green")
-    kf = q.eje_sw(814.5, 855.5, 10.5)[2]
-    for i in range(9):
-        xf = 0.5 + i * 5.0
-        kf.cyl(xf, 0.0, 0.0, 0.05, 4.6, "#7c8085", "metal")
-    # Dos arcos de fútbol blancos enfrentados adentro
-    for xg in (6.0, 34.0):
-        kf.box(xg - 0.06, xg + 0.06, 0.0, 2.1, -15.5, -15.38, WHITE, "metal")
-        kf.box(xg - 0.06, xg + 0.06, 0.0, 2.1, -9.5, -9.38, WHITE, "metal")
-        kf.box(xg - 0.06, xg + 0.06, 2.04, 2.14, -15.5, -9.38, WHITE, "metal")
-    q.arbol_sw(849.0, 17.0, "sauce")
-    q.arbol_sw(844.0, 31.0, "sauce")
-
-    # Comedor colorido verde lima/naranja + local rojo Coca-Cola + local blanco (1969, s = 856.5..888.5, #011)
-    kc1 = q.lote_sw("comedor_1965", 856.5, 868.5, 9.5, 3.4, "#54b448",
-                    [B(0, 6.0, 0, 3.4, 0, 0.08, "#eb7a24"), B(0, 12.0, 2.75, 3.4, 0, 0.2, "#f0c6d0")] + vid(12.0, "VPV", 2.4), d=8.2)
-    for xm in (3.0, 8.5):
-        mesa(kc1, xm, 1.3)
-        sombrilla(kc1, xm, 1.3, "#cf2428")
-    kc2 = q.lote_sw("cocacola_1969", 868.5, 878.5, 9.5, 3.3, "#c62828",
-                    fascia(10.0, "#cf2228", 2.5, 3.3, "gs_cocacola", 7.5, 0.25) + vid(10.0, "PV", 2.35), d=8.2)
-    sombrilla(kc2, 5.0, 1.3, "#cf2428")
-    q.lote_sw("blanco_1975", 878.5, 888.5, 9.5, 3.3, "#f1f2f0",
-              [B(0, 10.0, 2.6, 2.8, 0, 0.7, WHITE)] + vid(10.0, "VPV", 2.45, 0.2), d=8.2)
+    # Canchas Doble 5, y la tira lomitería / Constantina / local blanco (decisión 97)
+    zonas.canchas_doble5(q)
+    zonas.constantina(q)
 
     # Muebles de Algarrobo + Lote esquinero NO Raúl del Llano con cerco blanco de madera y pino gigante (1999, s = 889.0..922.0, #008)
     km = q.lote_sw("algarrobo", 889.0, 903.5, 11.5, 3.6, "#e4dcc8", vid(14.5, "VPV", 2.4), d=11.0)
@@ -445,26 +419,8 @@ def _tramo_canchas_llano(q: Sur) -> None:
 
 def _tramo_tira_granja(q: Sur) -> None:
     """s = 937..1085: Tira comercial blanca 2P con escalinata (esq. SE Raúl del Llano), edificio verde oliva 2P, La Granja y bar con bananos."""
-    # Tira comercial blanca de 2 plantas sobre escalinata corrida (2100-2135, s = 937.0..1005.0, #003 y #006)
-    a_tb, b_tb, ktb = q.eje_sw(937.0, 1005.0, 10.6)
-    wtb = math.dist(a_tb, b_tb)
-    det_tb = [
-        # Esquina NO (derecha mirando al frente: x = wtb-14..wtb): PA muro cortina vidrio oscuro y PB marcos rojos
-        B(wtb - 14.0, wtb, 3.2, 6.2, 0, 0.18, "#22262c", "glass"),
-        B(wtb - 14.0, wtb, 2.55, 3.2, 0, 0.25, "#c9302c"),
-        # Farmacia en módulo centro-derecho + Moto en módulo izquierdo (SE)
-        B(wtb - 30.0, wtb - 15.0, 2.6, 3.3, 0, 0.25, "#f4f5f6"),
-        C(wtb - 22.5, 2.95, "gs_farmacia_llano", 7.2, 0.28),
-        B(0.5, 16.0, 2.6, 3.3, 0, 0.25, "#d63224"),
-        C(8.2, 2.95, "gs_moto", 5.2, 0.28),
-    ] + vid(wtb, "VPVPVPVPVPVPV", 2.55, 0.15) + alto(wtb - 15.0, 6, 3.8, 5.1, DARK)
-    q.lote_sw("tira_blanca_2120", 937.0, 1005.0, 12.5, 6.3, "#dcdfe2", det_tb, d=10.6)
-    terraza(ktb, 0.0, wtb, 1.8, 0.52, 4, "#c6c3ba")
-    for xm in (22.0, 27.5, 33.0):
-        mesa(ktb, xm, 0.9, y=0.52)
-        sombrilla(ktb, xm, 0.9, WHITE, y=0.52)
-    q.arbol_sw(986.0, 6.1, "palm")
-    q.arbol_sw(944.0, 6.1, "palm")
+    # Tira blanca: Moto Repuestos, Mi Gorda Bella, bijou y farmacia sobre la escalinata (decisión 97)
+    zonas.tira_gorda_bella(q)
 
     # Edificio prismático 2 plantas verde oliva oscuro con playa frontal y 5 autos (2137, s = 1006.0..1034.0, #003)
     q.suelo_sw(1006.0, 1034.0, 6.8, 14.5, "concrete")
@@ -483,14 +439,11 @@ def _tramo_tira_granja(q: Sur) -> None:
     for xc in range(3, 21, 4):
         klg.cyl(xc, 5.8, -4.2, 0.07, 1.3, "#7a7e82", "metal")
 
-    # Local negro retirado detrás de canteros negros con plantas de banano y rampa (frente a Del Niágara / Barceló, s = 1060..1085, #004)
-    kbn = q.lote_sw("bar_bananos", 1060.0, 1084.0, 11.0, 3.8, "#222428", vid(24.0, "VPVPV", 2.6, 0.3, DARK), d=11.2)
-    murete(kbn, 0.5, 10.0, 0.65, 3.2, "#1e2024")
-    murete(kbn, 14.0, 23.5, 0.65, 3.2, "#1e2024")
-    kbn.ramp(10.0, 14.0, 3.4, 0.0, 0.12, 0.32, "#bdb9b0")
-    for s_bn in (1064.0, 1068.5, 1076.5, 1081.0):
-        q.arbol_sw(s_bn, 9.2, "palm")
-        q.arbol_sw(s_bn + 1.2, 8.8, "bush")
+    zonas.granja_frente(klg)
+
+    # Frente oxidado entre bananeros (2106) y maxikiosco El Gera (decisión 97)
+    zonas.oxidado(q)
+    zonas.el_gera(q)
 
 
 def armar(q: Sur) -> None:

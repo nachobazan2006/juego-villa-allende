@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
 from shapely.ops import substring
 from shapely.strtree import STRtree
 from shapely.prepared import prep
@@ -14,6 +14,7 @@ from roads import NOT_IN_GRAPH, ROAD_WIDTH, is_skipped, road_width
 STEP = 4.0            # m entre puntos de un carril
 CAR_HALF = 0.95       # medio ancho del auto que circula
 CLEAR = 0.25          # aire al costado de un estacionado
+PASS = 2.2            # m entre carriles de manos contrarias para que pasen dos autos a la vez
 SPEED = {"secondary": 11.5, "tertiary": 10.0, "residential": 8.5}   # m/s
 
 
@@ -100,6 +101,27 @@ def _unhook(p: list, n: list) -> None:
             n.pop(tip)
 
 
+def _share(lanes: list[dict]) -> None:
+    """Marca angosto ("n") donde el carril de la mano contraria pasa a menos de PASS: si no, sólo cede el que se corre."""
+    segs, whose = [], []
+    for k, l in enumerate(lanes):
+        for a, b in zip(l["p"], l["p"][1:]):
+            if math.dist(a, b) > 0.01:
+                segs.append(LineString([a, b]))
+                whose.append((k, _dir(a, b)))
+    tree = STRtree(segs)
+    for k, l in enumerate(lanes):
+        p = l["p"]
+        for i in range(len(p)):
+            here = Point(p[i])
+            d = _dir(p[max(0, i - 1)], p[min(len(p) - 1, i + 1)])
+            for s in tree.query(here.buffer(PASS)):
+                o, od = whose[s]
+                if o != k and d[0] * od[0] + d[1] * od[1] < -0.7 and segs[s].distance(here) < PASS:
+                    l["n"][i] = 1
+                    break
+
+
 def _loops(n: int, to: list[list[int]]) -> set[int]:
     """Mayor conjunto de carriles desde los que siempre se puede seguir y volver (Kosaraju)."""
     order, seen = [], set()
@@ -172,6 +194,7 @@ def build(features, parked: list, half: float) -> dict:
             p, nar = _lane(ln, off, tree, cars)
             _unhook(p, nar)
             lanes.append({"p": p, "n": nar, "from": frm, "end": to, "chain": ci, "v": c["v"]})
+    _share(lanes)
     starts: dict[str, list[int]] = {}
     for k, l in enumerate(lanes):
         starts.setdefault(l["from"], []).append(k)

@@ -6,7 +6,7 @@ extends Control
 const R := 77.0                     ## radio del radar en píxeles
 const SIDES := 48
 const KINDS := {
-	"comida": [Color("e8743b"), "Comida"], "compras": [Color("4f9be0"), "Compras"], "nafta": [Color("b05fd0"), "Nafta"],
+	"comida": [Color("e8743b"), "Comida"], "compras": [Color("4f9be0"), "Compras"], "nafta": [Color("b05fd0"), "Nafta"], "taller": [Color("f0a030"), "Taller"],
 	"servicio": [Color("e05050"), "Servicios"], "deporte": [Color("56b84a"), "Deporte"], "casa": [Color("ffffff"), "Mi casa"],
 }
 const START := Color("ffc21a")

@@ -15,10 +15,18 @@ const RUN_OVER_MIN := 2.5
 const FLY_MIN := 4.2               ## m/s: más despacio sólo lo empuja
 const OVER_MIN := 13.0             ## m/s: desde acá pasa por arriba del capot
 const BOUNCE := 0.2
+static var wet := 0.0               ## calle mojada, 0 a 1 (Weather)
 const LYING := 1.38                ## moto tirada en el piso
 const PUNCH_K := 0.35              ## la chapa aguanta más que una persona
 const PARKED_RANGE := 170.0
 const STAND := 0.14                ## moto apoyada en la pata
+
+## Manejo del jugador (decisión 102). El tránsito usa el simple.
+const TOP := 1.3                   ## tope del jugador respecto del que dice el modelo (en moto, 1.1)
+const PULL := 0.9                  ## empuje al arrancar; se va perdiendo al acercarse al tope
+const CORNER := 23.0               ## m/s² de costado que aguantan las gomas: más rápido, más abierta la curva
+const LOOSE := 0.2                 ## agarre que queda con la cola suelta
+static var weighty := true         ## F4 vuelve al manejo anterior, para comparar
 
 @export var def: CarDef
 var paint := Color(0, 0, 0, 0)     ## color propio; transparente = el del modelo
@@ -43,13 +51,22 @@ var _wheels: Array[Node3D] = []  ## pivotes (giran para doblar)
 var _wheel_meshes: Array[MeshInstance3D] = []  ## ruedas (rotan con la velocidad)
 var _spin := 0.0
 var _steer_vis := 0.0
+var _wheel := 0.0                  ## volante: llega de a poco a lo que se aprieta
+var _slide := 0.0                  ## 0 agarrado, 1 con la cola suelta (freno de mano)
+var _turn_v := 0.0                 ## rad/s que está doblando
+var _push_a := 0.0                 ## m/s² hacia adelante
+var _chassis: Node3D               ## la carrocería sin las ruedas: se inclina sola
+var _lean := Vector2.ZERO          ## cabeceo e inclinación, en rad
+var _lean_v := Vector2.ZERO
 var _tail_mat: StandardMaterial3D
+var _lamps: ArrayMesh              ## luces sin abollar
 var _glow: MeshInstance3D
 var _beam: SpotLight3D
 var _smoke: CPUParticles3D
 var _hit_t: Dictionary = {}        ## cuerpo -> segundos hasta poder atropellarlo de nuevo
 var _crash_t := 0.0
 var _yaw_v := 0.0                  ## rad/s de trompo que deja un choque
+var beacon: Array[MeshInstance3D] = []  ## luces del móvil policial
 var fallen := false                ## moto volcada, hasta que alguien la levante
 var last_v := Vector3.ZERO         ## velocidad en el plano justo antes de moverse (para saber cuánto traía al chocar)
 static var _sparks: CPUParticles3D ## uno solo para todos
@@ -101,7 +118,9 @@ func _build_moving() -> void:
 	_body.layers = 1 | DayNight.BODY_LAYER
 	_body.mesh = _meshes["body"]
 	_body.set_surface_override_material(0, CarBody.paint_material(paint if paint.a > 0.0 else def.body_color))
-	_tilt.add_child(_body)
+	_chassis = Node3D.new()
+	_tilt.add_child(_chassis)
+	_chassis.add_child(_body)
 	# Luces: superficies emisivas aparte (con glow encendido brillan suave).
 	var lm := ArrayMesh.new()
 	lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _meshes["heads"])
@@ -111,9 +130,12 @@ func _build_moving() -> void:
 	lm.surface_set_material(1, _tail_mat)
 	_lights = MeshInstance3D.new()
 	_lights.mesh = lm
+	_lamps = lm
 	_lights.visibility_range_end = 110.0
 	_lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_tilt.add_child(_lights)
+	_chassis.add_child(_lights)
+	if def.police:
+		beacon = PoliceKit.dress(_chassis, def)
 	_glow = MeshInstance3D.new()
 	_glow.mesh = _glow_mesh(def)
 	_glow.visibility_range_end = 260.0
@@ -155,6 +177,8 @@ func wake() -> void:
 
 func set_driven(on: bool) -> void:
 	driven = on
+	_wheel = 0.0
+	_slide = 0.0
 	if on:
 		wake()
 
@@ -171,6 +195,24 @@ func set_rider(model: String) -> void:
 	rider.model = model
 	_tilt.add_child(rider)
 	rider.ride(def)
+
+
+## Taller: chapa, luces y motor como nuevos.
+func repair() -> void:
+	wake()
+	health.revive()
+	fallen = false
+	_body.mesh = _meshes["body"]
+	_lights.mesh = _lamps
+	if _smoke:
+		_smoke.queue_free()
+		_smoke = null
+
+
+func repaint(col: Color) -> void:
+	wake()
+	paint = col
+	_body.set_surface_override_material(0, CarBody.paint_material(col))
 
 
 func is_wrecked() -> bool:
@@ -206,22 +248,17 @@ func _physics_process(delta: float) -> void:
 	if is_wrecked():
 		throttle = minf(throttle, 0.0) if speed > 0.5 else 0.0   # fundido: sólo frena
 	var tired := 1.0 if health.ratio() > 0.35 else 0.7
-	if throttle > 0.0:
-		speed += (def.acceleration * tired if speed >= 0.0 else def.brake) * throttle * delta
-	elif throttle < 0.0:
-		speed += (def.brake if speed > 0.0 else def.acceleration * 0.7) * throttle * delta
-	var hold := 0.0 if driven or ai else 4.0
-	speed = move_toward(speed, 0.0, (def.drag + hold) * delta + (def.brake * 0.8 * delta if handbrake else 0.0))
-	speed = clampf(speed, -def.reverse_speed, def.max_speed * tired)
-	# Giro: más fuerte a baja velocidad, nunca parado.
-	var sf := clampf(absf(speed) / (3.0 if ai else 6.0), 0.0, 1.0) * (1.0 - 0.45 * absf(speed) / def.max_speed)
-	rotation.y += steer * def.steer_rate * sf * signf(speed) * delta
+	if driven and weighty:
+		_heavy_drive(throttle, steer, handbrake, tired, delta)
+	else:
+		_light_drive(throttle, steer, handbrake, tired, delta)
 	rotation.y += _yaw_v * delta
 	_yaw_v = move_toward(_yaw_v * exp(-3.5 * delta), 0.0, 0.6 * delta)
-	_steer_vis = steer
 	var fwd := -global_basis.z
 	var desired := fwd * speed
 	var g := def.grip * (0.35 if handbrake else 1.0)
+	if driven and weighty:
+		g = def.grip * lerpf(1.35, LOOSE, _slide) * (1.0 - 0.35 * wet)
 	var horiz := Vector3(velocity.x, 0, velocity.z).lerp(desired, clampf(g * delta, 0.0, 1.0))
 	velocity.x = horiz.x
 	velocity.z = horiz.z
@@ -233,10 +270,68 @@ func _physics_process(delta: float) -> void:
 	var hit := _check_crash(horiz, delta)
 	# Si una pared frena al auto, la velocidad interna se ajusta a la real.
 	var actual := get_real_velocity().dot(fwd)
-	if not hit and absf(actual) < absf(speed) - 4.0:
+	if not hit and _slide < 0.1 and absf(actual) < absf(speed) - 4.0:
 		speed = actual
 	if not driven and ai == null and absf(speed) < 0.1 and horiz.length() < 0.1 and absf(_yaw_v) < 0.1 and is_on_floor() and _settled():
 		_sleep()
+
+
+## Con peso: el volante entra de a poco, el motor empuja menos cuanto más rápido va y el freno de mano suelta la cola.
+func _heavy_drive(throttle: float, steer: float, handbrake: bool, tired: float, delta: float) -> void:
+	var top := def.max_speed * (1.1 if def.bike else TOP) * tired
+	var was := speed
+	var k := clampf(absf(speed) / top, 0.0, 1.0)
+	if throttle > 0.0:
+		speed += (def.acceleration * PULL * tired * (1.0 - pow(k, 1.7)) if speed >= 0.0 else def.brake * 0.8) * throttle * delta
+	elif throttle < 0.0:
+		speed += (def.brake * 0.8 if speed > 0.0 else def.acceleration * 0.6) * throttle * delta
+	speed = move_toward(speed, 0.0, (def.drag * (0.2 if throttle > 0.0 else 1.0) + (def.brake * 0.3 if handbrake else 0.0)) * delta)
+	speed = clampf(speed, -def.reverse_speed, maxf(top, was - def.brake * delta))
+	var back := steer == 0.0 or steer * _wheel < 0.0       # soltar o contravolantear es más rápido
+	_wheel = move_toward(_wheel, steer, (16.0 if back else lerpf(12.0, 8.0, k)) * delta)
+	var loose := handbrake and absf(speed) > 5.0
+	_slide = move_toward(_slide, (0.5 if def.bike else 1.0) if loose else 0.0, (5.0 if loose else 1.3) * delta)
+	var v := absf(speed)
+	var rate := minf(def.steer_rate * 1.1 * clampf(v / 4.0, 0.0, 1.0), CORNER * (1.0 - 0.3 * wet) * def.grip / 6.0 / maxf(v, 1.0))
+	rate = lerpf(rate, maxf(rate, def.steer_rate * 1.3 * clampf(v / 5.0, 0.0, 1.0)), _slide)
+	_turn_v = _wheel * rate * signf(speed)
+	rotation.y += _turn_v * delta
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if _slide > 0.0 and flat.length() > 2.0:               # de costado las gomas frenan
+		speed = move_toward(speed, 0.0, absf(flat.normalized().dot(global_basis.x)) * 5.0 * _slide * delta)
+	_push_a = (speed - was) / maxf(delta, 0.001)
+	_steer_vis = _wheel
+
+
+## El de siempre: directo y barato.
+func _light_drive(throttle: float, steer: float, handbrake: bool, tired: float, delta: float) -> void:
+	_turn_v = 0.0
+	_push_a = 0.0
+	if throttle > 0.0:
+		speed += (def.acceleration * tired if speed >= 0.0 else def.brake) * throttle * delta
+	elif throttle < 0.0:
+		speed += (def.brake if speed > 0.0 else def.acceleration * 0.7) * throttle * delta
+	var hold := 0.0 if driven or ai else 4.0
+	speed = move_toward(speed, 0.0, (def.drag + hold) * delta + (def.brake * 0.8 * delta if handbrake else 0.0))
+	speed = clampf(speed, -def.reverse_speed, def.max_speed * tired)
+	# Giro: más fuerte a baja velocidad, nunca parado.
+	var sf := clampf(absf(speed) / (3.0 if ai else 6.0), 0.0, 1.0) * (1.0 - 0.45 * absf(speed) / def.max_speed)
+	rotation.y += steer * def.steer_rate * sf * signf(speed) * delta
+	_steer_vis = steer
+
+
+## La carrocería cabecea al acelerar y frenar y se va para afuera en las curvas, con un resorte.
+func _sway(delta: float) -> void:
+	var goal := Vector2.ZERO
+	if driven and weighty and is_on_floor():
+		goal.x = clampf(_push_a * 0.0038, -0.05, 0.035)
+		goal.y = clampf(-_turn_v * speed * 0.0034, -0.075, 0.075)
+	elif _lean.length_squared() + _lean_v.length_squared() < 0.00001:
+		return
+	var dt := minf(delta, 0.033)
+	_lean_v += ((goal - _lean) * 110.0 - _lean_v * 11.0) * dt
+	_lean += _lean_v * dt
+	_chassis.rotation = Vector3(_lean.x, 0.0, _lean.y)
 
 
 ## Choque contra una pared u otro auto. Cuenta la velocidad de uno respecto del otro y se reparte según el peso.
@@ -523,6 +618,8 @@ func _process(delta: float) -> void:
 		_wheel_meshes[i].basis = Basis(Vector3.RIGHT, _spin if spin_wheels else 0.0) * CarBody.wheel_basis(side)
 		if i < _wheels.size() / 2:
 			_wheels[i].rotation.y = lerpf(_wheels[i].rotation.y, _steer_vis * (0.12 if def.bike else 0.45), clampf(delta * 12.0, 0.0, 1.0))
+	if not def.bike:
+		_sway(delta)
 	if def.bike:
 		var lean := _rest_lean() if rider == null else clampf(_steer_vis * absf(speed) * 0.045, -0.6, 0.6)
 		_tilt.rotation.z = lerpf(_tilt.rotation.z, lean, clampf(delta * 6.0, 0.0, 1.0))
@@ -610,6 +707,11 @@ func _add_beam() -> void:
 ## Velocidad real en el plano, incluso si va sin conductor.
 func moving() -> float:
 	return Vector2(velocity.x, velocity.z).length()
+
+
+## rad/s con que dobla el jugador (izquierda positivo).
+func turning() -> float:
+	return _turn_v if speed > 0.0 else 0.0
 
 
 func kmh() -> float:

@@ -17,7 +17,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - **A pie:** caminar, correr, saltar, pelea con golpes de cuerpo entero, patadas al que está en el piso (decisiones 78 y 79), vida con recuperación, K.O. y reaparición, sparring en el Poli.
 - **Autos:** catorce modelos y quince colores en estacionados y tráfico, manejables (E sube/baja), choques con abolladura y motor fundido, atropellos. Se les puede pegar y al conductor se lo saca con animación.
 - **Motos:** 110 y 250, en el tránsito y estacionadas, con el conductor a la vista (decisión 75).
-- **Peatones:** 16 vecinos (28 modelos propios, decisiones 63 y 83) por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
+- **Peatones:** 16 vecinos (28 modelos propios, decisiones 63 y 83) por veredas y cruces, más 8 sentados en las terrazas del Poli, cantidad que cambia según la hora; hay parejas, grupitos que charlan, gente con el celular y esperando en las paradas (decisión 98); esquivan, escapan o pelean (35 %).
 - **Tráfico:** 14 autos (9 en calidad baja); frenan, ceden, rodean abandonados y se pueden robar. Respetan los semáforos de la Goycoechea (decisión 73).
 - **Sonidos y mapa:** motores, bocina (H), golpes, pasos y ambiente; radar y mapa grande (M).
 - **Misiones** A→B, HUD (F3 muestra métricas y posición) y borde del mapa cerrado.
@@ -80,6 +80,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Jugador y cámara | `game/player/` (`player.gd`, `human.gd`, `human_fall.gd`, `camera_rig.gd`) |
 | Día/noche | `game/world/day_night.gd`; luces: `tools/osm/luces.py`, `luces.json`, `Obra.luz()` |
 | Logos y murales | `python tools/textures/carteles.py` genera `carteles.png`; dibujos en `carteles_base.py`, `carteles_saenz.py` y `carteles_barrio.py`; se pegan con `Obra.calco()` o `"k": "calco"` (decisión 67) |
+| Estado de las calles: superficies, grietas, pintura, cordones y lomada (decisión 101) | `data/corrections/polideportivo/calzada.json`, `tools/osm/calzada.py`, `game/world/road_detail.gd`, `tools/textures/make_calzada.py`; chequeo `bench/calzada_check.gd` |
 | Ambientación de barrio (especies, veredas, postes, cables, casas y locales inventados) | `tools/osm/calle.py`; `game/world/street.gd`, `houses.gd`, `shops.gd`, `detalle.gd`; sierras: `tools/osm/sierras.py` (decisión 80) |
 | Pelea | `game/combat/` (golpes en `defs/`) |
 | Autos y tráfico | `game/vehicles/` (`car.gd`, `car_body.gd`, `moto_body.gd`, `carjack.gd`, `parked_cars.gd`, `traffic*.gd`; modelos en `defs/`) |
@@ -101,7 +102,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`, `obras_centro_paseo.py` (Oviedo, galería, Municipalidad, Paseo La Villa; decisión 74); carteles en `carteles_centro.py` (decisión 71). La Veleta sale de `maqueta/La-Veleta.glb` con `tools/osm/modelo.py`, que sirve para otros locales en GLB (decisión 72) |
 | Iglesia del Carmen, plaza Belgrano, Rivadavia y Tablada | `tools/osm/obras_iglesia.py`, `obras_carmen.py`; silueta de lejos: `game/world/landmark.gd` (decisión 81) |
 | Casa del personaje (Rivadavia 254) | `tools/osm/obras_casa.py` (decisión 82) |
-| Avenida Goycoechea Sur (rotonda Bodereau a Barceló / Amazonas) | `tools/osm/obras_goycoechea_sur.py`, `obras_goycoechea_sur_este.py`, `obras_goycoechea_sur_oeste.py`; interior de Barceló en `obras_barcelo.py` (decisión 94); carteles en `carteles_goycoechea_sur.py`; casas sorteadas de alrededor en `data/corrections/polideportivo/sorteo_ampliacion_sur.json` (decisiones 88 y 91) |
+| Avenida Goycoechea Sur (rotonda Bodereau a Barceló / Amazonas) | `tools/osm/obras_goycoechea_sur.py`, `obras_goycoechea_sur_este.py`, `obras_goycoechea_sur_oeste.py`; El Motel, canchas Doble 5, Sentiloco, Gorda Bella, El Gera y EMUN en `obras_goycoechea_sur_zonas.py` (decisión 97); interior de Barceló en `obras_barcelo.py` (decisión 94); carteles en `carteles_goycoechea_sur.py`; casas sorteadas de alrededor en `data/corrections/polideportivo/sorteo_ampliacion_sur.json` (decisiones 88 y 91) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 
@@ -118,5 +119,5 @@ C:\Godot\Godot_v4.8-stable_win64_console.exe --headless --path game --export-rel
 .\run_bench.ps1 -Label etapaN -Mode real|simulated|empty -Minutes 10   # mide el .exe exportado; resultados en benchmarks/
 ```
 
-Chequeos en `game/bench/`: `traffic_check`, `car_check`, `combat_check`, `people_check`, `robo_check` y `barcelo_check`; todos deben terminar en `Fallas: 0`.
+Chequeos en `game/bench/`: `traffic_check`, `car_check`, `combat_check`, `people_check`, `robo_check`, `barcelo_check`, `valkiria_check`, `salones_check` y `manejo_check`; todos deben terminar en `Fallas: 0`.
 Después de crear una clase nueva, correr una vez con `--headless --path game --import`.

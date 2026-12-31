@@ -45,15 +45,24 @@ def _normal(t: np.ndarray) -> np.ndarray:
     return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
 
 
-def poner(o, nombre: str, en, capas: dict, omitir=(), arriba=(), frente=(), adentro=(), solidos=(), sueltos=(), libres=(), claro: float = 1.0) -> None:
+def poner(o, nombre: str, en, capas: dict, omitir=(), arriba=(), frente=(), adentro=(), solidos=(), sueltos=(), libres=(), claro: float = 1.0,
+          escala=(1.0, 1.0, 1.0), filtro=None, colores=None) -> None:
     """en: (x, y, z) de la Obra donde cae el origen del modelo. capas: material -> capa.
     omitir/arriba/frente/adentro: comienzo del nombre de las mallas que no van, o de las que sólo se ve la cara de arriba, la de
     adelante o la que da al interior (ladrillos). solidos: chocan con su caja entera; sueltos: una caja por pieza, desde el piso,
     salvo los que se llaman exactamente como en libres.
-    claro: exponente que aclara los colores medios (los casi negros quedan igual): adentro no llega el sol."""
+    claro: exponente que aclara los colores medios (los casi negros quedan igual): adentro no llega el sol.
+    escala: por eje, alrededor del origen del modelo. filtro(malla, material, triángulos en metros del modelo) devuelve los que van (None = ninguno).
+    colores: material -> color sRGB que reemplaza al del modelo. En capas y colores también vale el nombre de una malla."""
     en = np.array(en, dtype=float)
     groups: dict = {}
     for name, mat, t, col in leer(nombre):
+        if filtro:
+            t = filtro(name, mat, t)
+            if t is None or not len(t):
+                continue
+        t = t * np.array(escala)
+        col = (colores or {}).get(name, (colores or {}).get(mat, col))
         is_ = name.startswith
         if solidos and is_(tuple(solidos)):
             a, b = t.min(axis=(0, 1)) + en, t.max(axis=(0, 1)) + en
@@ -75,7 +84,7 @@ def poner(o, nombre: str, en, capas: dict, omitir=(), arriba=(), frente=(), aden
             keep &= (n[:, 2] > 0.5) | (n[:, 0] * np.where(c[:, 0] < 1.0, 1.0, -1.0) > 0.5)
         if max(col) > 80:
             col = tuple(round(255 * (v / 255) ** claro) for v in col)
-        groups.setdefault(("#%02x%02x%02x" % col, capas.get(mat, "plain")), []).append(t[keep] + en)
+        groups.setdefault(("#%02x%02x%02x" % col, capas.get(name, capas.get(mat, "plain"))), []).append(t[keep] + en)
     for (col, lay), ts in sorted(groups.items()):
         t = np.concatenate(ts)
         mx, mz = (float(v) for v in t.mean(axis=(0, 1))[[0, 2]])

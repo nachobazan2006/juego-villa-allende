@@ -101,7 +101,19 @@ def _logo_canete():
     return unary_union([aro, translate(v, 0.12, 0.0)])
 
 
+def _arco_motel() -> tuple:
+    """Logo de El Motel en metros: arco abierto a la derecha con las puntas enruladas y la flecha acostada."""
+    t = [math.radians(a) for a in range(52, 309, 8)]
+    g = lambda a: 0.10 + 0.13 * abs(math.sin((math.degrees(a) - 52) / 256 * math.pi))                  # más gordo en el lomo
+    aro = Polygon([(0.62 * math.cos(a), 0.70 * math.sin(a)) for a in t] + [((0.62 - g(a) * 1.25) * math.cos(a), (0.70 - g(a) * 1.25) * math.sin(a)) for a in reversed(t)])
+    puntas = [shapely.Point(0.40, s * 0.47).buffer(0.13, 5) for s in (1, -1)]
+    flecha = unary_union([box(-1.0, -0.055, 0.78, 0.055), Polygon([(-1.28, 0), (-1.02, 0.12), (-0.94, 0.05), (-0.94, -0.05), (-1.02, -0.12)]),
+                          Polygon([(0.62, 0), (0.78, 0.17), (1.22, 0.17), (1.10, 0.085), (1.22, 0), (1.10, -0.085), (1.22, -0.17), (0.78, -0.17)])])
+    return unary_union([aro, *puntas]), flecha
+
+
 def main() -> None:
+    arco, flecha = _arco_motel()
     amarilla, blanca = _k_de_kapa()
     ls, x = [], 0.0
     for palabra, primera in (("CONSTRUCCION", 1.0), ("EN", 0.8), ("SECO", 0.8)):          # versalitas: sólo la primera C es alta
@@ -120,6 +132,8 @@ def main() -> None:
         "kapa_barra": amarilla, "kapa_k": blanca,
         "kapa_apa": junto(texto("APA", "GOTHICB.TTF", 0.0)),
         "complejo": junto(texto("COMPLEJO", "GOTHICB.TTF", 0.10)),
+        "motel_letras": junto(texto("El Motel", "BAUHS93.TTF", 0.04)),
+        "motel_arco": arco, "motel_arco_borde": arco.buffer(0.045, 2), "motel_flecha": flecha, "motel_flecha_borde": flecha.buffer(0.04, 2),
         # en metros, con el centro del arco como origen
         "predio_1": curva(texto("PREDIO DEPORTIVO", "GOTHICB.TTF", 0.10, tol=0.014), 0.25, 2.45 + 0.65 * 0.70, 1.55 + 0.55 * 0.70, 1.5),
         "predio_2": curva(texto("Agencia Córdoba Deportes", "GOTHICB.TTF", 0.12, tol=0.018), 0.17, 2.45 + 0.65 * 0.26, 1.55 + 0.55 * 0.26, 1.35),

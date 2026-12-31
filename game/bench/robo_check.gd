@@ -94,6 +94,8 @@ func _steal(def: CarDef, side: float, tag: String) -> Car:
 func _run() -> void:
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
+	if _main.get("police"):
+		_main.police.on = false      # se prueba aparte (policia_check)
 	_traffic = _main.get("traffic")
 	_player = _main.get("player")
 	(_main.get("rig") as Node).set_process_unhandled_input(false)

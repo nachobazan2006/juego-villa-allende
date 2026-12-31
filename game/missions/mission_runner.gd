@@ -28,6 +28,7 @@ var wallet := Wallet.new()
 var best: Dictionary = {}               ## id -> mejor tiempo, en segundos
 var car: Car                            ## el que maneja el jugador (null = a pie)
 var at := Vector2.ZERO                  ## dónde está el jugador o su auto
+var job_at := Vector2.INF               ## destino del trabajo en curso (Jobs), para el mapa
 var _marks: Dictionary = {}             ## MissionDef -> marcador amarillo
 var _givers: Dictionary = {}            ## MissionDef -> Array[Node] (quien la da y su moto)
 var _target_marker: Node3D
@@ -484,6 +485,8 @@ func map_marks() -> Array:
 	if active:
 		var o := active.target_xz if active.steps.is_empty() else active.steps[_step].objective(self)
 		return [[o, true]] if o != Vector2.INF else []
+	if job_at != Vector2.INF:
+		return [[job_at, true]]
 	return missions.filter(available).map(func(m: MissionDef) -> Array: return [m.start(), false])
 
 

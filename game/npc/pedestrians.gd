@@ -23,7 +23,17 @@ const GONE := 105.0
 const SITTERS := 8           ## sentados en las terrazas del Poli, además de los que caminan
 const MAX_SEATED := 14
 
+## Gente en la calle según la hora, como proporción de `count` y de SITTERS: [hora, de cada uno]. En el medio se mezcla.
+const BY_HOUR := [[0.0, 0.45, 0.1], [3.0, 0.25, 0.0], [6.0, 0.3, 0.0], [8.0, 0.9, 0.2], [11.0, 1.15, 0.5], [14.0, 0.65, 0.4],
+	[16.84, 1.15, 1.0], [19.0, 1.35, 1.25], [21.0, 1.0, 0.6], [24.0, 0.45, 0.1]]
+const CHATS := 2             ## grupitos parados a la vez
+const PAIRS := 0.4           ## de los que aparecen caminando, cuántas veces vienen de a dos
+const WAIT_MAX := 4          ## esperando en cada parada
+
 var count := 16
+var day: DayNight            ## sin reloj, la gente de la tarde
+var companies: Array[Company] = []
+var _stops: Array = []       ## [parada, [quién ocupa cada lugar], segundos hasta que llegue otro]
 var enabled := true
 var net: WalkNet
 var _focus := Vector3.ZERO
@@ -38,9 +48,15 @@ func setup(walk: WalkNet, focus: Vector3) -> void:
 	net = walk
 	_focus = focus
 	_cast_i = randi() % CAST.size()
-	for i in count:
-		_spawn(9.0)
-	for i in SITTERS:
+	for s: Dictionary in walk.stops:
+		var who: Array = []
+		who.resize((s["p"] as Array).size())
+		_stops.append([s, who, 0.0])
+	_fill_stops(9.0, true)
+	for i in walkers_now() * 2:
+		if get_child_count() < walkers_now():
+			_bring(9.0)
+	for i in sitters_now():
 		_spawn_seated(9.0)
 
 
@@ -53,6 +69,9 @@ func update_focus(pos: Vector3, cam: Camera3D, delta: float) -> void:
 		var c := n as Car
 		if c.is_physics_processing() and c.moving() > 2.5:
 			_cars.append(c)
+	for g: Company in companies.duplicate():
+		if not g.step(delta):
+			companies.erase(g)
 	if not enabled:
 		return
 	_next_t -= delta
@@ -67,9 +86,14 @@ func update_focus(pos: Vector3, cam: Camera3D, delta: float) -> void:
 			gone = true
 	if gone:
 		return
-	if get_child_count() - seated() < count:
-		_spawn(NEAR)
-	elif _alarm_t <= 0.0 and seated() < SITTERS and get_child_count() < count + SITTERS:
+	_fill_stops(NEAR)
+	var sit := seated()
+	var walking := get_child_count() - sit
+	if walking < walkers_now():
+		_bring(NEAR)
+	elif walking > walkers_now() + 2:
+		_thin()
+	elif _alarm_t <= 0.0 and sit < sitters_now() and get_child_count() < walkers_now() + sitters_now():
 		_spawn_seated(NEAR)
 
 
@@ -79,13 +103,177 @@ func clear() -> void:
 		p.queue_free()
 
 
-func _spawn(min_d: float) -> void:
-	if net == null or net.points.is_empty():
+## Cuántos por la calle y cuántos en las terrazas a esta hora.
+func walkers_now() -> int:
+	return roundi(count * _hour_k(1))
+
+
+func sitters_now() -> int:
+	return mini(roundi(SITTERS * _hour_k(2)), MAX_SEATED)
+
+
+func _hour_k(col: int) -> float:
+	var h := day.hour if day else 16.84
+	for i in range(1, BY_HOUR.size()):
+		if h <= float(BY_HOUR[i][0]):
+			var a: Array = BY_HOUR[i - 1]
+			var b: Array = BY_HOUR[i]
+			return lerpf(a[col], b[col], inverse_lerp(a[0], b[0], h))
+	return 1.0
+
+
+## Bajó la hora de más gente: se va uno que no se ve.
+func _thin() -> void:
+	for p: Pedestrian in get_children():
+		if p.seat or p.company or p.mode == Pedestrian.Mode.FIGHT or p.global_position.distance_to(_focus) < 45.0:
+			continue
+		if _cam == null or not _cam.is_position_in_frustum(p.global_position + Vector3.UP):
+			p.queue_free()
+			return
+
+
+## Llega alguien: solo, de a dos, un grupito que charla o uno parado con el celular.
+func _bring(min_d: float) -> void:
+	var room := walkers_now() - (get_child_count() - seated())
+	var chats := companies.filter(func(g: Company) -> bool: return not g.walking).size()
+	var r := randf()
+	if room >= 3 and chats < CHATS and r < 0.2:
+		_spawn_chat(min_d, randi_range(2, mini(room, 4)))
+	elif r < 0.3:
+		var i := _free_node(min_d)
+		if i >= 0 and _roomy(i):
+			var p := spawn_at(i)
+			p.hang(p.position, _out_of(i), i, randf_range(25.0, 80.0))
+			p.phone = "mirar" if randf() < 0.7 else "hablar"
+	elif room >= 2 and r < 0.3 + PAIRS:
+		_spawn_pair(min_d)
+	else:
+		_spawn(min_d)
+
+
+## Dos que caminan a la par charlando.
+func _spawn_pair(min_d: float) -> void:
+	var i := _free_node(min_d)
+	if i < 0:
 		return
+	var a := spawn_at(i)
+	var b := spawn_at(i)
+	a.phone_user = false
+	b.phone_user = false
+	b.walk_speed = a.walk_speed
+	companies.append(Company.walk(a, b))
+
+
+## Grupito parado en ronda.
+func _spawn_chat(min_d: float, n: int) -> void:
+	for attempt in 6:
+		var i := _free_node(min_d)
+		if i < 0 or not _roomy(i):
+			continue
+		var c := net.points[i]
+		var who: Array[Pedestrian] = []
+		var turn := randf() * TAU
+		for k in n:
+			var out := Vector2.from_angle(turn + TAU * k / n + randf_range(-0.15, 0.15)) * (0.5 + 0.07 * n)
+			var p := spawn_at(i)
+			p.position = Vector3(c.x + out.x, p.position.y, c.y + out.y)
+			p.rotation.y = atan2(out.x, out.y)
+			p.hang(p.position, Vector3(-out.x, 0, -out.y), i, INF)
+			who.append(p)
+		companies.append(Company.stand(who, randf_range(60.0, 180.0)))
+		return
+
+
+## Lugar para quedarse parado: lejos de los cruces y sin nada pegado.
+func _roomy(i: int) -> bool:
+	for n in net.links[i]:
+		if net.is_crossing(i, n):
+			return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 0.95
+	q.shape = s
+	q.collision_mask = CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | Car.CAR_LAYER
+	q.transform.origin = Vector3(net.points[i].x, Terrain.height_at(net.points[i].x, net.points[i].y) + 1.25, net.points[i].y)
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## De costado a la vereda, para no quedar mirando a lo largo.
+func _out_of(i: int) -> Vector3:
+	if net.links[i].is_empty():
+		return Vector3.FORWARD
+	var along := (net.points[net.links[i][0]] - net.points[i]).normalized() * (1.0 if randf() < 0.5 else -1.0)
+	return Vector3(-along.y, 0, along.x)
+
+
+## Los que esperan el colectivo. Al arrancar ya están; después llegan de a uno, si nadie está mirando.
+func _fill_stops(min_d: float, now := false) -> void:
+	var want := mini(roundi(WAIT_MAX * 0.75 * _hour_k(1)), WAIT_MAX)
+	for s: Array in _stops:
+		var d: Dictionary = s[0]
+		var who: Array = s[1]
+		s[2] = float(s[2]) - 0.25
+		var first := Vector2(float(d["p"][0][0]), float(d["p"][0][1]))
+		var far := first.distance_to(Vector2(_focus.x, _focus.z))
+		if far < min_d or far > FAR or not now and float(s[2]) > 0.0:
+			continue
+		if _cam and far < 60.0 and _cam.is_position_in_frustum(Vector3(first.x, Terrain.height_at(first.x, first.y) + 1.0, first.y)):
+			continue
+		var here := who.filter(func(p: Variant) -> bool: return _waiting(p, d)).size()
+		var free: Array = range(who.size()).filter(func(k: int) -> bool: return not _waiting(who[k], d))
+		free.shuffle()
+		while here < want and not free.is_empty():
+			var k: int = free.pop_back()
+			who[k] = _wait_at(d, k)
+			here += 1
+			if not now and randf() < 0.5:
+				break
+		s[2] = randf_range(6.0, 20.0)
+
+
+func _waiting(p: Variant, stop: Dictionary) -> bool:
+	return is_instance_valid(p) and not (p as Node).is_queued_for_deletion() and (p as Pedestrian).stop == stop
+
+
+func _wait_at(d: Dictionary, k: int) -> Pedestrian:
+	var p := spawn_at(int(d["n"]))
+	var at := Vector2(float(d["p"][k][0]), float(d["p"][k][1]))
+	p.position = Vector3(at.x, Terrain.height_at(at.x, at.y) + 0.15, at.y)
+	var dir := Vector3(float(d["dir"][0]), 0, float(d["dir"][1]))
+	p.rotation.y = atan2(-dir.x, -dir.z)
+	p.hang(p.position, dir.rotated(Vector3.UP, randf_range(-0.35, 0.35)), int(d["n"]), randf_range(60.0, 240.0))
+	p.stop = d
+	return p
+
+
+## Cuánto correrse al costado para no pasar por adentro de los que están parados.
+func step_aside(who: Pedestrian, dir: Vector2) -> float:
+	for o: Pedestrian in get_children():
+		if o.mode != Pedestrian.Mode.HANG or o == who:
+			continue
+		var to := Vector2(o.global_position.x - who.global_position.x, o.global_position.z - who.global_position.z)
+		if to.length_squared() > 9.0 or to.dot(dir) < 0.0:
+			continue
+		var side := to.dot(Vector2(-dir.y, dir.x))
+		if absf(side) < 0.75:
+			return -0.7 if side > 0.0 else 0.7
+	return 0.0
+
+
+func _spawn(min_d: float) -> void:
+	var i := _free_node(min_d)
+	if i >= 0:
+		spawn_at(i)
+
+
+## Un punto de la red a distancia, sin nadie cerca y fuera de la vista (-1 = no encontró).
+func _free_node(min_d: float) -> int:
+	if net == null or net.points.is_empty():
+		return -1
 	var f := Vector2(_focus.x, _focus.z)
 	var spots := net.grid.around(f, FAR)
 	if spots.is_empty():
-		return
+		return -1
 	for attempt in 60:
 		var i := spots[randi() % spots.size()]
 		var q := net.points[i]
@@ -104,8 +292,8 @@ func _spawn(min_d: float) -> void:
 				crowded = true
 		if crowded:
 			continue
-		spawn_at(i)
-		return
+		return i
+	return -1
 
 
 func seated() -> int:
@@ -158,6 +346,7 @@ func spawn_at(node: int, who: Array = []) -> Pedestrian:
 	p.brave = randf() < BRAVE
 	p.walk_speed = randf_range(1.2, 1.65)
 	p.run_speed = randf_range(4.2, 5.6)
+	p.phone_user = randf() < 0.3
 	var q := net.points[node]
 	p.position = Vector3(q.x, Terrain.height_at(q.x, q.y) + 0.1, q.y)
 	p.rotation.y = randf() * TAU

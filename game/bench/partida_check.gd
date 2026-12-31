@@ -133,13 +133,13 @@ func _chat() -> void:
 	_check(box._i == 1, "otra E pasa a la siguiente")
 	await _to_choice()
 	_check(box.choosing() and box._choices.size() == 2, "con plata: dos respuestas")
-	_check(box._text.text.contains("$5.000") and box._text.text.contains("$20.000"), "los montos salen de la configuración")
+	_check(box._text.text.contains(Wallet.text(Wallet.price("picada_inscripcion"))) and box._text.text.contains(Wallet.text(Wallet.price("picada_premio"))), "los montos salen de la configuración")
 	await _ticks(50)
 	await _shot("respuestas")
 	_check(await _choose("Hoy no"), "W/S elige")
 	await _to_choice()
 	await _ticks(5)
-	_check(_r.active == null and not box.visible and _p.controls_enabled and _main.wallet.balance == 5000, "decir que no la deja sin costo")
+	_check(_r.active == null and not box.visible and _p.controls_enabled and _main.wallet.balance == Wallet.price("inicial"), "decir que no la deja sin costo")
 	await _ticks(200)
 	_main.wallet.spend(4000)
 	await _talk_to("picada", Vector2(1.3, 0.9))
@@ -153,7 +153,7 @@ func _chat() -> void:
 	await _ticks(5)
 	_check(_r.active != null and _r.active.id == "picada", "un diálogo puede empezar una misión")
 	_r.cancel()
-	_check(_r._judge({"hora": [21, 4], "sin_plata": 5000, "no_hecha": "cumple"}) and not _r._judge({"hecha": "cumple"}), "condiciones")
+	_check(_r._judge({"hora": [21, 4], "sin_plata": "picada_inscripcion", "no_hecha": "cumple"}) and not _r._judge({"hecha": "cumple"}), "condiciones")
 
 	# cada parte de cada archivo se puede leer y lo que nombra existe
 	for f: String in ["cumple", "picada"]:
@@ -214,15 +214,18 @@ func _chat() -> void:
 
 func _money() -> void:
 	var w: Wallet = _main.wallet
-	_check(w.balance == 5000 and _main.hud.panel.balance == "$5.000", "arranca con $5.000")
-	_check(not w.spend(5001) and w.balance == 5000, "no se puede gastar de más")
+	var ini := Wallet.price("inicial")
+	var picada := Wallet.price("picada_inscripcion")
+	var burger := Wallet.price("comida")
+	_check(w.balance == ini and _main.hud.panel.balance == Wallet.text(ini), "arranca con lo inicial (%s)" % Wallet.text(ini))
+	_check(not w.spend(ini + 1) and w.balance == ini, "no se puede gastar de más")
 	_check(not w.spend(-10) and Wallet.text(1234567) == "$1.234.567", "montos")
 	_p.take_hit(Hit.make(500.0, Vector3.ZERO, 0.0, null))
 	await _ticks(3)
-	_check(w.balance == 4500 and _main.hud._diff_label.text == "-$500", "K.O.: se pierde el 10 %")
+	_check(w.balance == ini - ini / 10 and _main.hud._diff_label.text == "-" + Wallet.text(ini / 10), "K.O.: se pierde el 10 %")
 	await _until(func() -> bool: return not _p.health.is_dead(), 6.0)
-	w.add(200000)
-	_check(w.ko_loss() == 5000, "con tope de $5.000")
+	w.add(2000000)
+	_check(w.ko_loss() == Wallet.price("ko_tope"), "con tope")
 	w.spend(w.balance)
 	_p.take_hit(Hit.make(500.0, Vector3.ZERO, 0.0, null))
 	await _ticks(3)
@@ -243,16 +246,16 @@ func _money() -> void:
 	_p.health.apply(Hit.make(60.0, Vector3.ZERO, 0.0, null))
 	_press("interact")
 	_check(_p.health.ratio() < 0.5 and w.balance == 0, "sin plata no hay hamburguesa")
-	w.add(4000)
+	w.add(burger + 500)
 	_press("interact")
-	_check(_p.health.ratio() == 1.0 and w.balance == 500, "comer cura y cuesta $3.500")
-	w.add(4000)
+	_check(_p.health.ratio() == 1.0 and w.balance == 500, "comer cura y cuesta %s" % Wallet.text(burger))
+	w.add(picada)
 	_press("interact")
-	_check(w.balance == 4500, "sano no se gasta")
+	_check(w.balance == 500 + picada, "sano no se gasta")
 
 	# la paga del cumple según la respuesta, y la inscripción
 	_main.day.hour = 22.0
-	for c: Array in [["Un placer", 12000], ["extra", 13000], ["torta", 8000]]:
+	for c: Array in [["Un placer", 0], ["extra", 3000], ["torta", -13000]]:
 		await _ticks(200)
 		await _talk_to("cumple", Vector2(-0.4, 1.2))
 		await _to_choice()
@@ -266,7 +269,7 @@ func _money() -> void:
 		_check(await _choose(c[0]), "respuesta: " + c[0])
 		await _to_choice()
 		await _ticks(5)
-		_check(_r.active == null and w.balance - had == c[1], "la Pocha paga %s" % Wallet.text(w.balance - had))
+		_check(_r.active == null and w.balance - had == Wallet.price("cumple") + int(c[1]), "la Pocha paga %s" % Wallet.text(w.balance - had))
 	_main.day.hour = 23.5
 	await _ticks(200)
 	await _talk_to("picada", Vector2(1.3, 0.9))
@@ -280,14 +283,14 @@ func _money() -> void:
 	_main.call("_set_driving", true)
 	RaceDriver.set_on(_main.car, race.route, 28.0, race._slot(0).y)
 	await _ticks(5)
-	_check(had2 - w.balance == 5000 and race.phase == RaceStep.Phase.COUNT, "la inscripción se cobra en la largada")
+	_check(had2 - w.balance == Wallet.price("picada_inscripcion") and race.phase == RaceStep.Phase.COUNT, "la inscripción se cobra en la largada")
 	race.phase = RaceStep.Phase.RUN
 	race._time = 61.0
 	race.next_mark = race.marks.size() - 1
 	race._arrive(_r)
 	await _to_choice()
 	await _ticks(5)
-	_check(_r.active == null and w.balance == had2 + 15000 and _r.best["picada"] == 61.0, "el primero cobra $20.000 y queda el tiempo")
+	_check(_r.active == null and w.balance == had2 + Wallet.price("picada_premio") - Wallet.price("picada_inscripcion") and _r.best["picada"] == 61.0, "el primero cobra el premio y queda el tiempo")
 
 
 func _disk() -> void:
@@ -316,14 +319,14 @@ func _disk() -> void:
 	await _shot("menu")
 	_check(menu.is_open() and menu.items[0] == "Seguir" and menu.items.size() == 5 and not _p.controls_enabled, "el menú ofrece seguir")
 	_main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	_check(int(SaveGame.read()["data"]["plata"]) == 17345, "cerrar desde el menú no pisa la partida")
+	_check(int(SaveGame.read()["data"]["plata"]) == Wallet.price("inicial") + 12345, "cerrar desde el menú no pisa la partida")
 	menu.show_page("controles", 6)
 	await _ticks(30)
 	await _shot("menu_controles")
 	menu.show_page("inicio")
 	menu.accept()
 	await _ticks(10)
-	_check(not menu.is_open() and _p.controls_enabled and _main.wallet.balance == 17345 and absf(_main.day.hour - 22.25) < 0.01, "sigue con la misma plata y hora (%s, %s)" % [Wallet.text(_main.wallet.balance), _main.day.clock()])
+	_check(not menu.is_open() and _p.controls_enabled and _main.wallet.balance == Wallet.price("inicial") + 12345 and absf(_main.day.hour - 22.25) < 0.01, "sigue con la misma plata y hora (%s, %s)" % [Wallet.text(_main.wallet.balance), _main.day.clock()])
 	_check(_r.won.has("cumple") and _r.best["picada"] == 58.3 and _p.health.hp < 45.0, "misiones, tiempos y vida")
 	_check(_p.global_position.distance_to(was) < 0.5, "en el mismo lugar (%s)" % _p.global_position)
 
@@ -378,7 +381,7 @@ func _disk() -> void:
 	await _ticks(5)
 	var kept := Array(DirAccess.get_files_at("user://")).filter(func(n: String) -> bool: return n.begins_with("prueba_partida_rota_"))
 	_check(kept.size() == 1 and FileAccess.get_file_as_string("user://" + kept[0]).ends_with("9"), "el dañado queda aparte")
-	_check(int(SaveGame.read()["data"].get("plata", -1)) == 5000, "partida nueva guardada")
+	_check(int(SaveGame.read()["data"].get("plata", -1)) == Wallet.price("inicial"), "partida nueva guardada")
 
 	# con partida, empezar de nuevo pide confirmación
 	_main.call("_show_menu")

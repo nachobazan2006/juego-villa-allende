@@ -51,12 +51,14 @@ def slits(layers: dict, solid=None) -> dict:
         if p.area < 0.002:
             continue
         touch = [k for k in near if near[k].intersects(p)]
+        if any(k.startswith("road_") for k in touch):      # calzada relevada: gana el piso que más la rodea, o una rayita de vereda cruza la calle
+            touch.sort(key=lambda k: -p.boundary.intersection(hard[k].buffer(0.01)).length)
         if touch:
             out.setdefault(touch[0], []).append(p)
     return out
 
 
-FILL = ("sidewalk", "vereda_cemento", "vereda_vieja", "road", "cuneta", "path", "concrete", "parking", "plaza")
+FILL = ("sidewalk", "vereda_cemento", "vereda_vieja", "road", "road_vieja", "road_nueva", "road_hormigon", "road_hormigon_viejo", "road_adoquin", "road_banquina", "cuneta", "path", "concrete", "parking", "plaza")
 
 
 def triangulate(geom, cx: float, cz: float, extra: list | None = None) -> list[float]:

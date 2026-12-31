@@ -268,8 +268,17 @@ func _signals(t: Traffic, player: Player) -> void:
 				var d := Vector2(c.global_position.x, c.global_position.z).distance_to(line) if is_instance_valid(c) else -1.0
 				_check(is_instance_valid(c) and c.moving() < 0.3 and d > 0.5 and d < 7.0 and c.ai.waiting, "espera en rojo, %s (a %.1f m)" % [what, d])
 				li._t = fposmod(x.shift + (1.0 if phase == 0 else 21.0), TrafficLights.CYCLE)
-				await _ticks(300)
-				_check(not is_instance_valid(c) or Vector2(c.global_position.x, c.global_position.z).distance_to(line) > 8.0, "sale en verde")
+				# lo recorrido, no la distancia a la línea: el que da la vuelta en U vuelve a quedar cerca
+				var gone := 0.0
+				for k in 300:
+					await physics_frame
+					if is_instance_valid(c):
+						gone += c.moving() / 60.0
+				var left := not is_instance_valid(c) or gone > 8.0
+				_check(left, "sale en verde")
+				if not left:
+					print("  quedó en %s a %.1f m/s, límite %.1f, por %s, luz %d, tiene %d, le siguen %s" % [c.global_position, c.speed, c.ai.limit, c.ai._blocker,
+							c.ai._light(c.ai._stops[0]) if not c.ai._stops.is_empty() else -1, c.ai._held, c.ai._pts.slice(c.ai._i, c.ai._i + 5)])
 	li.set_physics_process(true)
 	for x: TrafficLights.Crossing in li.crossings:
 		await _cycles(t, player, x)

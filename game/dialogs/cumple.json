@@ -18,7 +18,7 @@
 	],
 	"gracias": [
 		["La Pocha", "¡Sos un ángel! ¿Viste que al final se lo comió el perro?"],
-		{"quien": "La Pocha", "texto": "Tomá, {cumple}, lo que junté para el mago. Total, con estos dos no hizo falta.", "opciones": [{"texto": "Gracias, Pocha. Un placer.", "ir": "justo"}, {"texto": "Me ligué un par de piñas... ¿no hay un extra?", "ir": "extra", "efecto": {"extra": 1000}}, {"texto": "Guardate una parte para la torta.", "ir": "regalo", "efecto": {"extra": -4000}}]}
+		{"quien": "La Pocha", "texto": "Tomá, {cumple}, lo que junté para el mago. Total, con estos dos no hizo falta.", "opciones": [{"texto": "Gracias, Pocha. Un placer.", "ir": "justo"}, {"texto": "Me ligué un par de piñas... ¿no hay un extra?", "ir": "extra", "efecto": {"extra": 3000}}, {"texto": "Guardate una parte para la torta.", "ir": "regalo", "efecto": {"extra": -13000}}]}
 	],
 	"justo": [
 		{"quien": "La Pocha", "texto": "Te debo una. Pasá cuando quieras, que siempre sobra ensalada rusa.", "gesto": "asentir"}

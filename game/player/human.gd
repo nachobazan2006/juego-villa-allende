@@ -9,6 +9,7 @@ const RUN_CLIP_SPEED := 3.07
 ## Modelos cuya suela no queda a la altura del piso (m, medido en la malla parada).
 const LIFT := {"gigante_15": 0.11, "marlon_garcia": 0.052, "marlon_negra": 0.052, "marlon_rubio": 0.052, "marlon_rubio_negra": 0.052, "vecino_01": -0.035}
 const JOLT_S := 0.4
+const DANCES := 5
 const SIDES := ["L", "R"]     ## 0 izquierda, 1 derecha (igual que AttackDef.hand)
 
 var model := "male_09"        ## res://characters/<model>.scn; cambiar antes de agregarlo al árbol
@@ -18,6 +19,13 @@ var down := false             ## tirado en el piso
 var sit := 0.0                ## alto del asiento sobre los pies (0 = de pie)
 var grab := Vector3.INF       ## punto del mundo que agarra con las dos manos (INF = nada)
 var gaze := Vector3.INF       ## punto del mundo que mira con la cabeza (INF = adelante)
+var phone := ""               ## con el celular: "mirar" o "hablar" ("" = guardado)
+var dance := -1               ## estilo de baile, 0 a DANCES - 1 (-1 = no baila)
+var beat := 0.0               ## tiempos de la música que ya pasaron
+var _dance_k := 0.0
+var _phone_k := 0.0
+var _phone_ear := 0.0         ## 0 frente al pecho, 1 en la oreja
+var _phone_mesh: MeshInstance3D
 var _gaze_yaw := 0.0
 var _gest := ""               ## cómo acompaña lo que dice
 var _gest_t := 0.0            ## segundos que le quedan
@@ -222,9 +230,11 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 		_fluid(delta, hspeed)
 	else:
 		_fight(delta)
+	_dance(delta)
 	_grab(delta)
 	_look(delta)
 	_gesture(delta)
+	_hold_phone(delta)
 
 	position.y = seated
 	if _fall_t >= 0.0:
@@ -366,6 +376,52 @@ func _sit_pose(delta: float) -> float:
 	return drop * _size - _base.y * k
 
 
+## Baila en el lugar: la cadera sube y baja con cada tiempo y los pies quedan apoyados o pisan de a uno.
+func _dance(delta: float) -> void:
+	var was := _dance_k
+	_dance_k = move_toward(_dance_k, 1.0 if dance >= 0 and not down else 0.0, delta * 2.5)
+	if _dance_k <= 0.0:
+		if was > 0.0:
+			_skel.position = _base
+		return
+	var k := smoothstep(0.0, 1.0, _dance_k)
+	var sw := sin(PI * beat)                       # de un lado al otro cada dos tiempos
+	var up := 0.5 + 0.5 * cos(TAU * beat)          # rebote en cada tiempo
+	var low: float = [0.05, 0.04, 0.10, 0.05, 0.04][dance] if dance >= 0 else 0.04
+	var side: float = [0.07, 0.05, 0.09, 0.04, 0.06][dance] if dance >= 0 else 0.0
+	var feet: Array[Vector3] = []
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		var lift := maxf(0.0, -sw * s) * (0.09 if dance in [0, 4] else 0.03)
+		var f := _skel.global_transform * _skel.get_bone_global_pose(_bones[SIDES[i] + " Foot"]).origin
+		feet.append(f + global_basis * Vector3(-0.05 * s, lift, -lift * 0.6) * k)
+	_skel.position = _base + Vector3(-side * sw, -low - 0.04 * (1.0 - up), 0.0) * k
+	_turn("Pelvis", Quaternion.from_euler(Vector3(0.0, 0.12 * sw, (0.16 if dance == 2 else 0.07) * sw) * k))
+	_turn("Spine", Quaternion.from_euler(Vector3(0.10 if dance == 2 else 0.03, -0.2 * sw, -0.12 * sw) * k))
+	_turn("Head", Quaternion.from_euler(Vector3(0.10 * (1.0 - up), 0.1 * sw, 0.06 * sw) * k))
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		_reach([SIDES[i] + " Thigh", SIDES[i] + " Calf", SIDES[i] + " Foot"], feet[i], Vector3(0.18 * s, 0.0, 1.0), k)
+		var a := Vector3(0.4 * s, -0.9, 0.1 + 0.3 * sw * s)          # codos doblados, uno adelante y otro atrás
+		var b := Vector3(-0.1 * s, 0.25 + 0.25 * up, 1.0)
+		if dance == 1:                                                # brazos arriba
+			a = Vector3(0.55 * s + 0.2 * sw, 0.7, 0.3)
+			b = Vector3(-0.15 * s + 0.4 * sw, 1.0, 0.15)
+		elif dance == 2:                                              # brazos sueltos, manda la cadera
+			a = Vector3(0.6 * s, -0.75, 0.15)
+			b = Vector3(-0.2 * s + 0.3 * sw, -0.15 + 0.2 * up, 0.9)
+		elif dance == 3 and i == 1:                                   # una mano arriba, marcando
+			a = Vector3(-0.35, 0.65 + 0.2 * up, 0.5)
+			b = Vector3(0.05, 0.9, 0.7 * (1.0 - up))
+		elif dance == 4:                                              # aplaude
+			a = Vector3(0.35 * s, -0.55, 0.65)
+			b = Vector3((-0.5 + 0.65 * (1.0 - up)) * s, 0.5, 0.8)
+		var w := clampf(delta * 9.0, 0.0, 1.0)
+		_upper[i] = (_upper[i] as Vector3).lerp(a.normalized(), w)
+		_fore[i] = (_fore[i] as Vector3).lerp(b.normalized(), w)
+		_arm_to(i, _upper[i], _fore[i], k)
+
+
 ## Aparece ya sentado o ya de pie, sin transición.
 func snap_sit(height: float) -> void:
 	sit = height
@@ -417,6 +473,49 @@ func _gesture(delta: float) -> void:
 				var s := 1.0 if i == 0 else -1.0
 				_arm_to(i, Vector3(0.38 * s, -0.9, 0.1), Vector3(0.75 * s, 0.25 + 0.1 * sin(t * 4.0), 0.65), w)
 			_turn("Head", Quaternion(Vector3.BACK, 0.12 * w))
+
+
+## El celular en la mano derecha: mirando la pantalla o en la oreja.
+func _hold_phone(delta: float) -> void:
+	var on := phone != "" and not down and _guard_k <= 0.0 and _fall_t < 0.0
+	if not on and _phone_k <= 0.0:
+		return
+	_phone_k = move_toward(_phone_k, 1.0 if on else 0.0, delta * 2.5)
+	if on:
+		_phone_ear = move_toward(_phone_ear, 1.0 if phone == "hablar" else 0.0, delta * 2.5)
+	if _phone_mesh == null:
+		_phone_mesh = _make_phone()
+	_phone_mesh.visible = _phone_k > 0.35
+	_phone_mesh.rotation.x = PI * 0.5 * (1.0 - _phone_ear)      # la pantalla hacia la cara; en la oreja, de costado
+	var w := smoothstep(0.0, 1.0, _phone_k)
+	_turn("Head", Quaternion(Vector3.RIGHT, 0.42 * w * (1.0 - _phone_ear)))
+	var chest := _skel.get_bone_global_pose(_bones["Spine2"]).origin + Vector3(-0.07, 0.03, 0.3)
+	var ear := _skel.get_bone_global_pose(_bones["Head"]).origin + Vector3(-0.15, 0.0, 0.05)
+	var goal := chest.lerp(ear, smoothstep(0.0, 1.0, _phone_ear))
+	_reach(["R UpperArm", "R Forearm", "R Hand"], _skel.global_transform * goal, Vector3(-0.6, -1.0, 0.0), w)
+	_aim("R Hand", Vector3(0.25, 0.75, 0.45).lerp(Vector3(0.1, 1.0, -0.15), _phone_ear), w)
+	_fist(1, 0.55 * w)
+
+
+func _make_phone() -> MeshInstance3D:
+	var at := BoneAttachment3D.new()
+	at.bone_name = "Bip01 R Hand"
+	_skel.add_child(at)
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.15, 0.014, 0.075)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.07, 0.07, 0.09)
+	mat.emission_enabled = true
+	mat.emission = Color(0.10, 0.12, 0.16)      # la pantalla se nota apenas de noche
+	b.material = mat
+	m.mesh = b
+	m.layers = 1 | DayNight.BODY_LAYER
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 40.0
+	m.position = Vector3(0.1, 0.035, 0.0)
+	at.add_child(m)
+	return m
 
 
 func _arm_to(i: int, upper: Vector3, fore: Vector3, w: float) -> void:
@@ -544,3 +643,7 @@ func _turn(bone: String, q: Quaternion) -> void:
 	var parent := _skel.get_bone_global_pose(_skel.get_bone_parent(b)).basis.get_rotation_quaternion()
 	var now := _skel.get_bone_global_pose(b).basis.get_rotation_quaternion()
 	_skel.set_bone_pose_rotation(b, (parent.inverse() * q * now).normalized())
+
+
+func skeleton() -> Skeleton3D:
+	return _skel

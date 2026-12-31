@@ -81,11 +81,12 @@ Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copy
 - way/450629641: huella recortada 7.8 m² sobre la vía pública
 - way/1185631757: huella recortada 9.3 m² sobre la vía pública
 - way/1185631759: huella recortada 83.6 m² sobre la vía pública
-- árboles y postes: 13 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
+- árboles y postes: 12 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
 - fachada/rio_7sentidos_norte: fondo 9.5 -> 7.5 m para no pisar la calle
 - fachada/rio_7sentidos_sur: fondo 38 -> 36 m para no pisar la calle
 - árbol en s=1.1185 t=-1.632: cae sobre la calle o la vereda, no se pone
 - árbol en s=0.65939 t=-1.51695: cae sobre la calle o la vereda, no se pone
 - árbol en s=0.67217 t=-1.52347: cae sobre la calle o la vereda, no se pone
-- entradas de auto: 1968; 756 árboles automáticos sacados de adelante
-- calle de barrio: 3082 cable, 1493 cesto, 2054 pilar, 551 tapa, 434 boca, 1443 parche, 67 lomo, 1968 entrada
+- entradas de auto: 1963; 755 árboles automáticos sacados de adelante
+- calle de barrio: 3079 cable, 1490 cesto, 2051 pilar, 551 tapa, 434 boca, 1443 parche, 67 lomo, 1963 entrada
+- calzada: 2 mancha_clara, 8 mancha, 6 parche_oscuro, 11 parche_claro, 34 cuneta, 270 grava, 177 junta, 3189 junta_placa, 36 grieta_larga, 20 grieta_a, 7 grieta_b, 277 linea_blanca, 108 linea_amarilla, 87 baston, 47 baston_b, 1 lomada(s)

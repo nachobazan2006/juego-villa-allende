@@ -146,6 +146,28 @@ def concrete():
     return rgb(tone((190, 186, 177), 1 + 0.09 * cloud(31) + grain(31, 0.028) + 0.05 * (_stones(32, 9000, 1, 3) - 0.95)))
 
 
+def pedregullo():
+    """Piedritas sueltas de 3 a 5 cm (2 m por baldosa), redondeadas y de tonos mezclados."""
+    G, r = 46, np.random.default_rng(83)
+    jx, jy, br, cal = (r.uniform(0, 1, (G, G)) for _ in range(4))
+    yy, xx = np.mgrid[0:N, 0:N].astype(float) * G / N
+    iy, ix = yy.astype(int), xx.astype(int)
+    d1, d2, de = np.full((N, N), 9.0), np.full((N, N), 9.0), np.zeros((N, N), int)
+    lx, ly = np.zeros((N, N)), np.zeros((N, N))
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            cy, cx = (iy + a) % G, (ix + b) % G
+            dx, dy = xx - (ix + b + 0.1 + 0.8 * jx[cy, cx]), yy - (iy + a + 0.1 + 0.8 * jy[cy, cx])
+            d = np.hypot(dx, dy)
+            m = d < d1
+            d2 = np.where(m, d1, np.minimum(d2, d))
+            de, lx, ly, d1 = np.where(m, cy * G + cx, de), np.where(m, dx, lx), np.where(m, dy, ly), np.where(m, d, d1)
+    lomo = np.clip((d2 - d1) / 0.42, 0, 1) ** 0.6
+    k = (0.36 + 0.64 * lomo) * (0.72 + 0.5 * br.ravel()[de]) * (1 - 0.35 * (lx + ly)) + 0.07 * cloud(83) + grain(83, 0.03)
+    t = cal.ravel()[de][..., None]
+    return rgb((np.array((196, 184, 166.0)) * (1 - t) + np.array((168, 166, 166.0)) * t) * k[..., None])
+
+
 def tierra_clara():
     k = 0.84 + 0.16 * _stones(41, 9000, 1.2, 4.5) + 0.09 * cloud(41) + grain(41, 0.035)
     return rgb(tone((186, 172, 152), k))
@@ -465,8 +487,36 @@ def _medias() -> dict:
 
 
 MEDIAS = _medias()
+def asfalto_viejo():
+    """Asfalto lavado por los años: la piedra asoma, más claro y tirando a marrón, sin grietas (van aparte, donde se vieron)."""
+    k = 0.6 + 0.4 * _stones(211, 42000, 1.8, 5.0) + 0.09 * cloud(211) + grain(211, 0.03)
+    a = tone((134, 132, 128), k)
+    return rgb(a * (1 + 0.05 * cloud(213)[..., None] * np.array([1.0, 0.8, 0.5])))
+
+
+def asfalto_nuevo():
+    """Asfalto recién hecho: grano fino y parejo."""
+    return rgb(tone((92, 93, 97), 0.8 + 0.2 * _stones(221, 90000, 1.0, 2.2) + 0.03 * cloud(221) + grain(221, 0.03)))
+
+
+def adoquin():
+    """Adoquín de hormigón de 20 x 10 cm trabado (2 m por baldosa), juntas con arena."""
+    cols, rows = 10, 20
+    r = np.random.default_rng(231)
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    iy = (yy * rows / N).astype(int)
+    fx = (xx * cols / N + 0.5 * (iy % 2)) % cols
+    ix = fx.astype(int)
+    dx, dy = (fx - ix) * N / cols, yy - iy * N / rows
+    edge = np.minimum(np.minimum(dx, N / cols - dx), np.minimum(dy, N / rows - dy))
+    k = 1 + 0.09 * r.uniform(-1, 1, (rows, cols))[iy, ix] + 0.06 * cloud(231) + grain(231, 0.035)
+    a = tone((176, 166, 148), k)
+    j = np.clip((2.0 - edge) / 1.6 + 0.4, 0, 1)[..., None]
+    return rgb(a * (1 - j) + tone((122, 112, 96), 1 + grain(232, 0.07)) * j)
+
+
 LAYERS = [grass, pasto_gastado, asphalt, pavers, concrete, tierra_clara, brick, bark, leaf_clump, grass_tuft, tronco_palmera, hoja_palmera, piedra, lajas, manchas, plaster, roof_tiles, roof_flat, corrugated,
-          rama_colgante, hoja_fina, cortadera, ladrillo_viejo]
+          rama_colgante, hoja_fina, cortadera, ladrillo_viejo, pedregullo, asfalto_viejo, asfalto_nuevo, adoquin]
 
 
 def main() -> None:

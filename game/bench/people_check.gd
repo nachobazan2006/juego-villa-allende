@@ -99,6 +99,83 @@ func _seats(people: Pedestrians, net: WalkNet, player: Player) -> void:
 	_check(stay == 0 and high == 0, "con una pelea cerca se levantan y bajan (siguen %d, arriba %d)" % [stay, high])
 
 
+## Los pies a la altura del piso que tiene abajo.
+func _planted(p: Pedestrian) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.8, p.global_position + Vector3.DOWN, CellBuilder.WORLD_LAYER)
+	var r := p.get_world_3d().direct_space_state.intersect_ray(q)
+	return not r.is_empty() and absf((r.position as Vector3).y - p.global_position.y) < 0.03
+
+
+## Parejas, grupitos, paradas, celular y cantidad según la hora (decisión 98).
+func _together(people: Pedestrians, net: WalkNet, player: Player) -> void:
+	var day: DayNight = _main.get("day")
+	day.minute_s = 0.0
+	var by_hour: Dictionary = {}
+	for h: float in [3.0, 9.0, 14.0, 19.0]:
+		day.hour = h
+		by_hour[h] = people.walkers_now()
+	_check(by_hour[3.0] < by_hour[14.0] and by_hour[14.0] < by_hour[9.0] and by_hour[9.0] < by_hour[19.0], "hay más o menos gente según la hora %s" % by_hour)
+	day.hour = 18.0
+	people.clear()
+	await _ticks(5)
+	# una pareja camina 25 s: van a la par y ninguno se queda
+	people._spawn_pair(9.0)
+	var g: Company = people.companies[-1]
+	var a := g.who[0]
+	var b := g.who[1]
+	var from := a.global_position
+	var near := 0
+	var walked := 0.0
+	for k in 50:
+		await _ticks(30)
+		near += 1 if a.global_position.distance_to(b.global_position) < 1.6 else 0
+		walked += from.distance_to(a.global_position)
+		from = a.global_position
+	_check(near >= 42 and walked > 15.0 and a.company == g, "la pareja camina junta (%d de 50 a la par, %.0f m)" % [near, walked])
+	a.take_hit(Hit.make(5.0, Vector3.FORWARD, 1.0, player))
+	await _ticks(5)
+	_check(a.company == null and b.company == null and not people.companies.has(g), "si a uno le pegan se separan")
+	a.queue_free()
+	b.queue_free()
+	# un grupito se queda en su lugar, se para el tiempo que toca y después cada uno sigue
+	people._spawn_chat(9.0, 4)
+	g = people.companies[-1]
+	var folk := g.who.duplicate()
+	await _ticks(240)
+	_check(folk.all(_planted), "ninguno del grupito queda hundido ni en el aire")
+	var firm := folk.all(func(p: Pedestrian) -> bool: return p.mode == Pedestrian.Mode.HANG and p.global_position.distance_to(p.post) < 0.4)
+	g._left = 0.0
+	await _ticks(300)
+	_check(folk.size() == 4 and firm and folk.all(func(p: Pedestrian) -> bool: return p.mode != Pedestrian.Mode.HANG), "el grupito charla parado y después se va")
+	for p: Node in folk:
+		p.queue_free()
+	# paradas: esperan mirando a la calle, y si hay pelea se van
+	_check(net.stops.size() >= 8, "hay paradas (%d)" % net.stops.size())
+	var bad := 0
+	var n := 0
+	for s: Dictionary in net.stops:
+		player.global_position = Vector3(float(s["p"][0][0]) + 12.0, 0.3, float(s["p"][0][1]))
+		(_main.get("streamer") as Node).call("load_sync", player.global_position)
+		var line: Array[Pedestrian] = []
+		for k in (s["p"] as Array).size():
+			line.append(people._wait_at(s, k))
+		await _ticks(70)
+		for p in line:
+			n += 1
+			if p.mode != Pedestrian.Mode.HANG or p.global_position.distance_to(p.post) > 0.4 or not _planted(p):
+				bad += 1
+				print("  mal parado en ", p.global_position, " iba en ", p.post)
+		people.alarm(line[0].global_position)
+		await _ticks(2)
+		if line[0].mode != Pedestrian.Mode.FLEE:
+			bad += 1
+		for p in line:
+			p.queue_free()
+	_check(bad == 0, "esperan bien parados en las paradas (%d, mal %d)" % [n, bad])
+	people.enabled = true
+	day.minute_s = 1.0
+
+
 func _run() -> void:
 	seed(_seed)
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
@@ -139,7 +216,7 @@ func _run() -> void:
 				far_from_net += 1
 	var still := 0
 	for p: Variant in before:
-		if travelled[p] < 5.0 and p.mode != Pedestrian.Mode.SIT:
+		if travelled[p] < 5.0 and not p.mode in [Pedestrian.Mode.SIT, Pedestrian.Mode.HANG]:
 			still += 1
 			print("  quieto en ", p.global_position, " modo ", p.mode)
 	_check(still <= 2, "casi todos avanzan en 20 s (quietos: %d de %d)" % [still, before.size()])
@@ -164,6 +241,8 @@ func _run() -> void:
 		if p.global_position.distance_to(player.global_position) < 110.0:
 			close += 1
 	_check(close >= 10, "siguen al jugador a otra zona (%d cerca)" % close)
+	player.global_position = old
+	await _together(people, net, player)
 	player.global_position = old
 	people.clear()
 	await _ticks(5)

@@ -11,7 +11,7 @@ const LABEL_RANGE := 70.0  ## distancia máxima a la que se dibujan textos (cart
 const TRUNKS := {"round": [0.24, 2.7], "street": [0.17, 2.3], "jacaranda": [0.22, 2.9], "crespon": [0.12, 2.0], "tall": [0.35, 7.5],
 	"ramificado": [0.28, 1.9], "tipa": [0.36, 2.4], "sauce": [0.3, 2.2], "eucalipto": [0.56, 6.2], "cedro": [0.42, 3.4],
 	"paraiso": [0.2, 2.4], "ligustro": [0.15, 1.7], "aguaribay": [0.3, 2.0], "espinillo": [0.17, 1.4], "sombrilla": [0.2, 1.5], "casuarina": [0.28, 4.0], "farol": [0.17, 7.6], "pine": [0.25, 2.0],
-	"cipres": [0.3, 2.5], "lapacho": [0.2, 2.4], "canaria": [0.5, 7.5], "washingtonia": [0.24, 12.0],
+	"cipres": [0.3, 2.5], "lapacho": [0.2, 2.4], "canaria": [0.5, 7.5], "washingtonia": [0.24, 12.0], "palma_vestida": [0.32, 7.5],
 	"palm": [0.3, 7.5], "pindo": [0.3, 7.5], "lamp": [0.12, 4.0], "flood": [0.2, 6.0], "bin": [0.28, 1.0]}
 
 
@@ -27,6 +27,7 @@ class Styles:
 		var s := Styles.new()
 		for k: String in pal.kinds:
 			s.ground[k] = [Meshes.layer(pal.layer_of(k)), pal.tint_of(k), pal.scale_of(k)]
+		RoadDetail.material()       # la lámina de la calzada, antes de que los hilos la usen
 		s.curb = pal.curb_height
 		s.rubber = pal.rubber_colors
 		for st in styles:
@@ -63,6 +64,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 	var det := Detalle.new()
 
 	var gd: Dictionary = d["ground"]
+	var road: Dictionary = d.get("calzada", {})
 	for kind: String in gd:
 		var tris: Array = gd[kind]
 		var gs: Array = styles.ground.get(kind, [0, Color.MAGENTA, 2.0])
@@ -71,6 +73,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		var sc: float = gs[2]
 		var paved := kind == "sidewalk" or kind.begins_with("vereda_")
 		var lift := styles.curb if paved else (0.02 if kind == "marking" else (0.1 if kind == "yellow" else 0.0))
+		var turn := float((road.get("giro", {}) as Dictionary).get(kind, 0.0))      # adoquines: siguen la calle, no el norte
 		var edges := {}
 		var k := 0
 		while k + 5 < tris.size():
@@ -81,7 +84,11 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 			if kind == "rubber":
 				var cc: Vector2 = ((p[0] as Vector2) + (p[1] as Vector2) + (p[2] as Vector2)) / 3.0 + center
 				tc = styles.rubber[absi(hash(Vector2i(floori(cc.x / 7.0), floori(cc.y / 7.0)))) % styles.rubber.size()]
-			ground.add_tri(_v3(p[0], center, lift), _v3(p[1], center, lift), _v3(p[2], center, lift), Vector3.UP, tc, lay, sc)
+			if turn != 0.0:
+				ground.add_tri_uv(_v3(p[0], center, lift), _v3(p[1], center, lift), _v3(p[2], center, lift), Vector3.UP, tc, lay,
+					(p[0] + center).rotated(-turn) / sc, (p[1] + center).rotated(-turn) / sc, (p[2] + center).rotated(-turn) / sc)
+			else:
+				ground.add_tri(_v3(p[0], center, lift), _v3(p[1], center, lift), _v3(p[2], center, lift), Vector3.UP, tc, lay, sc)
 			if paved:
 				for e in 3:
 					var p1: Vector2 = p[e]
@@ -118,6 +125,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		_add_fence(bld, cut, boxes, fv as Array, styles, center, m)
 	if Meshes.fine and d.has("calle"):
 		Street.add(ground, det, boxes, d["calle"], center, m, styles.L, styles.curb)
+	var worn := RoadDetail.build(ground, boxes, road, center, m, styles.curb)
 	var cars: Array = []
 	for pv: Variant in d.get("props", []):
 		if pv["type"] == "parked_car":     # no es malla de la celda: es un auto al que se puede subir (ParkedCars)
@@ -126,7 +134,12 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 			cars.append({"pos": _v3(cp, center, 0.03) + Vector3(center.x, 0, center.y), "yaw": atan2(-cf.x, -cf.y),
 				"color": str(pv.get("color", "gris"))})
 			continue
-		Props.add(det.hito()[0] if pv.has("hito") else bld, cut, boxes, labels, pv as Dictionary, styles, center, m)
+		var into := bld
+		if pv.has("hito"):
+			into = det.hito()[0]
+		elif pv.has("cerca"):      # muebles y rejas finas: sólo se dibujan a menos de 90 m
+			into = det.near(Vector3(float(pv["pos"][0]) * m.x, 0, float(pv["pos"][1]) * m.y))[0]
+		Props.add(into, cut, boxes, labels, pv as Dictionary, styles, center, m)
 	for sv: Variant in d.get("signs", []):
 		_add_corner_sign(bld, labels, sv as Dictionary, styles, center, m)
 	if d.has("maqueta"):
@@ -158,7 +171,7 @@ static func build(path: String, styles: Styles, center: Vector2, mirror_x: bool,
 		"ground": ground.arrays(), "buildings": bld.arrays() if not bld.is_empty() else [],
 		"cutout": cut.arrays() if not cut.is_empty() else [],
 		"boxes": boxes, "detalle": det.arrays(), "cars": cars, "trees": trees, "labels": labels, "halos": halos.arrays() if not halos.is_empty() else [],
-		"decals": decals.arrays() if not decals.is_empty() else [],
+		"decals": decals.arrays() if not decals.is_empty() else [], "calzada": worn.arrays() if not worn.is_empty() else [],
 		"tris": (ground.verts.size() + bld.verts.size() + cut.verts.size()) / 3,
 		"build_ms": (Time.get_ticks_usec() - t0) / 1000.0,
 	}
@@ -825,7 +838,8 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 			bm.surface_set_material(bm.get_surface_count() - 1, Meshes.cutout_material())
 		bmi.mesh = bm
 		root.add_child(bmi)
-	for extra: Array in [[result["halos"], Meshes.corona_material()], [result["decals"], Meshes.decal_material()]]:
+	for extra: Array in [[result["halos"], Meshes.corona_material()], [result["decals"], Meshes.decal_material()],
+			[result["calzada"], RoadDetail.material()]]:
 		if (extra[0] as Array).is_empty():
 			continue
 		var hm := ArrayMesh.new()

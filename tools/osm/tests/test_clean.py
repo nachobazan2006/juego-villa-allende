@@ -20,7 +20,7 @@ def test_calles_libres(path):
     d = json.loads(path.read_text(encoding="utf-8"))
     road, walk, path_ = (_area(d["ground"].get(k, [])) for k in ("road", "sidewalk", "path"))
     walk = unary_union([walk] + [_area(d["ground"].get(k, [])) for k in ("vereda_cemento", "vereda_vieja", "vereda_tierra")])
-    road = unary_union([road, _area(d["ground"].get("cuneta", []))])
+    road = unary_union([road] + [_area(t) for k, t in d["ground"].items() if k == "cuneta" or (k.startswith("road_") and k != "road_adoquin")])   # el adoquín es playa de estacionamiento, con árboles
     paved = unary_union([road, walk, path_])
     for b in d["buildings"]:
         p = Polygon(list(zip(b["ring"][::2], b["ring"][1::2]))).buffer(0)
@@ -39,3 +39,13 @@ def test_calles_libres(path):
             if ty not in ("street", "lamp", "palm", "jacaranda", "crespon", "tipa", "ramificado",
                           "farol", "paraiso", "ligustro", "aguaribay", "pindo"):    # arbolado y postes de vereda
                 assert not side.contains(Point(x, z)), (ty, x, z)
+
+
+def test_paso_angosto_marcado_en_las_dos_manos():
+    """Si sólo lo sabe el que se corre, los que vienen de frente chocan."""
+    import traffic
+    zone = json.loads((CELLS[0].parent / "zone.json").read_text(encoding="utf-8"))
+    lanes = [{"p": list(zip(v["p"][::2], v["p"][1::2])), "n": list(v["n"])} for v in zone["traffic"]["lanes"]]
+    traffic._share(lanes)
+    faltan = [k for k, v in enumerate(lanes) if v["n"] != zone["traffic"]["lanes"][k]["n"]]
+    assert not faltan, faltan[:10]

@@ -14,6 +14,7 @@ varying vec4 wpos;  // xyz mundo, w = cuánto es pared (0 piso, 1 pared)
 varying flat float lit;
 varying float under;
 //NOCHE_DATOS
+//VIDRIO
 void vertex() {
 	lit = step(99.5, UV2.x);
 	layer = UV2.x - lit * 100.0;
@@ -23,6 +24,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 t = texture(layers, vec3(UV, layer)).rgb;
+	vec3 face = NORMAL;
 	// Manchas anchas del mundo: brillo, pasto seco o asfalto gastado, y tierra. Rompen la repetición y lo parejo.
 	vec3 spot = texture(layers, vec3(wpos.xz * 0.0117 + wpos.y * 0.021, SPOTS)).rgb;
 	float shade = 0.86 + 0.26 * spot.r;
@@ -40,7 +42,7 @@ void fragment() {
 	// Relieve barato: la luminosidad de la textura hace de altura (derivadas de pantalla, sin más lecturas).
 	float near = 1.0 - smoothstep(6.0, 26.0, -VERTEX.z);
 	if (near > 0.0) {
-		float h = dot(t, vec3(0.33)) * 0.022 * near;
+		float h = dot(t, vec3(0.33)) * 0.03 * near;
 		vec3 dx = dFdx(VERTEX);
 		vec3 dy = dFdy(VERTEX);
 		vec3 r1 = cross(dy, NORMAL);
@@ -53,8 +55,81 @@ void fragment() {
 	// Sombra de contacto angosta al pie de las paredes.
 	float foot = mix(1.0, mix(0.74, 1.0, smoothstep(0.0, 0.55, wpos.y)), clamp(wpos.w, 0.0, 1.0));
 	ALBEDO = t * (COLOR.rgb * COLOR.rgb) * foot * shade;
+	float flat_k = 1.0 - smoothstep(0.02, 0.2, wpos.w);
+	ALBEDO *= 1.0 - mojado * mix(0.14, layer == GRASS || layer == WORN ? 0.14 : 0.27, flat_k);
 	ROUGHNESS = 1.0;
+	// Vidrios: reflejan cielo y la vereda de enfrente, y las vidrieras tienen un local adentro. Asfalto: brillo rasante.
+	vec3 shine = vec3(0.0);
+	float room = 1.0;
+	bool shop = layer == GLASS_S || layer == GLASS_G;
+	bool tar = layer == TAR_A || layer == TAR_B || layer == TAR_C;
+	if (shop || layer == GLASS_W || tar) {
+		vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+		vec3 n = normalize((INV_VIEW_MATRIX * vec4(tar ? NORMAL : face, 0.0)).xyz);
+		vec3 r = reflect(look, n);
+		float graze = 1.0 - clamp(abs(dot(look, n)), 0.0, 1.0);
+		if (tar) {
+			shine = mix(horizonte, sol_col * 0.5, pow(max(dot(r, sol_dir), 0.0), 10.0)) * pow(graze, 5.0) * 0.16 * (0.5 + spot.g);
+			if (mojado > 0.0) {
+				float pool = smoothstep(0.62, 0.74, texture(layers, vec3(wpos.xz * 0.045, SPOTS)).g) * mojado;
+				vec3 above = mix(horizonte, cielo, smoothstep(0.05, 0.7, r.y));
+				shine += above * mojado * mix(0.04, 0.6, pow(graze, 3.0)) * mix(0.45, 1.9, pool);
+				ALBEDO *= 1.0 - 0.25 * pool;
+			}
+		} else {
+			float pane = layer == GLASS_G ? 1.0 : smoothstep(1.12, 1.35, t.b / max(t.r, 0.02));
+			if (shop && -VERTEX.z < 45.0) {
+				vec3 inside = local_adentro(wpos.xyz, look, n);
+				room = mix(1.0, 0.35 + 2.2 * dot(inside, vec3(0.33)), pane);
+				ALBEDO = mix(ALBEDO, inside * 0.55 * (0.45 + COLOR.rgb), pane * 0.8 * smoothstep(45.0, 25.0, -VERTEX.z));
+			}
+			vec3 hit = wpos.xyz + r * 16.0 / max(length(r.xz), 0.15);
+			float roof = 2.0 + 7.0 * texture(layers, vec3((hit.xz + hit.zx * 0.3) * 0.009, SPOTS)).g;
+			vec3 sky = mix(horizonte, cielo, smoothstep(0.05, 0.6, r.y));
+			vec3 seen = mix(horizonte * vec3(0.20, 0.23, 0.19), sky, smoothstep(-0.5, 0.5, hit.y - roof));
+			shine = seen * pane * mix(0.24, 0.85, pow(graze, 3.0));
+			shine += sol_col * pane * smoothstep(0.996, 0.9995, dot(r, sol_dir)) * 1.5;
+		}
+	}
 //NOCHE_LUZ
+	EMISSION = EMISSION * (shop ? room : 1.0) + shine;
+}
+"""
+## Cielo que se refleja (DayNight) y un local de mentira detrás de cada vidriera: tres paredes, piso, techo y estanterías.
+const GLASS_CODE := """
+uniform float mojado = 0.0;
+uniform vec3 cielo = vec3(0.12, 0.3, 0.7);
+uniform vec3 horizonte = vec3(0.6, 0.7, 0.75);
+uniform vec3 sol_dir = vec3(0.0, 1.0, 0.0);
+uniform vec3 sol_col = vec3(0.0);
+float al_azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 local_adentro(vec3 p, vec3 look, vec3 n) {
+	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), n));
+	vec3 size = vec3(4.6, 3.1, 3.4);
+	float along = dot(p, side);
+	float id = floor(along / size.x);
+	vec3 o = vec3(along - id * size.x, clamp(p.y, 0.02, 60.0), 0.0);
+	float level = floor(o.y / size.y);
+	o.y -= level * size.y;
+	vec3 d = vec3(dot(look, side), look.y, max(-dot(look, n), 0.02));
+	d += vec3(equal(d, vec3(0.0))) * 0.0001;
+	vec3 k = (step(vec3(0.0), d) * size - o) / d;
+	float m = min(min(k.x, k.y), k.z);
+	vec3 h = o + d * m;
+	float tone = al_azar(vec2(id, level + floor(dot(p, n) / 3.0)));
+	vec3 wall = mix(vec3(0.62, 0.55, 0.45), vec3(0.5, 0.56, 0.58), tone);
+	vec3 c = wall * 0.75;
+	if (m == k.y) {
+		c = d.y > 0.0 ? vec3(0.75) + 1.2 * step(abs(h.x - 2.3), 0.9) * step(abs(h.z - 1.7), 0.15) : vec3(0.34, 0.27, 0.21);
+	} else {
+		float run = m == k.z ? h.x : h.z;
+		vec2 cell = vec2(floor(run / 0.17), floor(h.y / 0.45));
+		float good = step(0.2, al_azar(cell + id * 7.0)) * step(h.y, 2.2) * step(0.1, fract(h.y / 0.45)) * step(fract(h.y / 0.45), 0.45 + 0.45 * al_azar(cell + 3.3)) * step(0.12, fract(run / 0.17));
+		vec3 item = 0.2 + 0.5 * vec3(al_azar(cell + 1.7), al_azar(cell + 5.1), al_azar(cell + 9.4));
+		item = mix(vec3(dot(item, vec3(0.33))) * vec3(1.1, 1.0, 0.86), item, 0.3 + 0.35 * step(0.85, al_azar(cell + 6.6)));
+		c = mix(h.y < 2.2 ? wall * 0.4 : c, item, good);
+	}
+	return c * mix(1.0, 0.45, h.z / size.z);
 }
 """
 ## Follaje: COLOR.a menor que 1 = cuánto lo mueve el viento.
@@ -86,8 +161,11 @@ void fragment() {
 	// Un ramillete visto de canto se ve como rayas: no se dibuja.
 	if (layer == 33.0 && abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), normalize(VERTEX))) < 0.3) { discard; }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }  // las hojas usan siempre la normal de la copa
-	ALBEDO = t.rgb * (COLOR.rgb * COLOR.rgb);
+	// La copa es más oscura abajo y deja pasar algo de sol.
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	ALBEDO = t.rgb * (COLOR.rgb * COLOR.rgb) * mix(0.84, 1.14, smoothstep(-0.7, 0.8, up));
 	ROUGHNESS = 1.0;
+	BACKLIGHT = ALBEDO * vec3(0.42, 0.45, 0.18);
 	EMISSION = ALBEDO * lamp;
 }
 """
@@ -146,8 +224,8 @@ void sky() {
 ## Entre LOD y LOD_END metros cada árbol se funde de la malla completa a la simple. En las mallas con dos versiones UV2.y dice
 ## cuál es: 1 completa, 2 simple. Fuera de su tramo se junta en un punto y no pinta nada: cada árbol cambia solo, sin nodos de más.
 ## Lo opaco (tronco y ramas de la completa) no se funde, para no poner 'discard' en todo el mapa: dura hasta LOD_END.
-const LOD := 62.0
-const LOD_END := 92.0
+const LOD := 48.0
+const LOD_END := 74.0
 const LOD_CODE := """if (UV2.y > 0.5 && (UV2.y < 1.5) == (distance(MODEL_MATRIX[3].xz, foco.xz) > LOD_B)) { VERTEX = vec3(0.0); }"""
 const FADE_CODE := """fade = 0.0;
 	if (UV2.y > 2.5) {        // mata de pasto: se achica hasta desaparecer, sin salto
@@ -160,6 +238,7 @@ const FADE_CODE := """fade = 0.0;
 
 
 static func with_layers(code: String) -> String:
+	code = code.replace("//VIDRIO", GLASS_CODE).replace("GLASS_W", "%d.0" % Meshes.layer("window")).replace("GLASS_S", "%d.0" % Meshes.layer("shopfront")).replace("GLASS_G", "%d.0" % Meshes.layer("glass")).replace("TAR_A", "%d.0" % Meshes.layer("asphalt")).replace("TAR_B", "%d.0" % Meshes.layer("asfalto_viejo")).replace("TAR_C", "%d.0" % Meshes.layer("asfalto_nuevo"))
 	return code.replace("//LOD", LOD_CODE).replace("//FUNDIDO", FADE_CODE).replace("LOD_A", "%.1f" % LOD).replace("LOD_B", "%.1f" % LOD_END).replace("uniform vec3 noche", "uniform vec3 foco = vec3(0.0);\nuniform vec3 noche") \
 		.replace("SPOTS", "%d.0" % Meshes.layer("manchas")).replace("GRASS", "%d.0" % Meshes.layer("grass")).replace("WORN", "%d.0" % Meshes.layer("pasto_gastado")) \
 		.replace("TAR)", "%d.0)" % Meshes.layer("asphalt"))
@@ -196,8 +275,8 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	env.tonemap_exposure = 0.74
 	env.tonemap_white = 1.9
 	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.0      # con más, los colores oscuros se aplastan a negro puro
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.05      # con más, los colores oscuros se aplastan a negro puro
+	env.adjustment_saturation = 1.06
 	env.fog_light_color = Color(0.76, 0.81, 0.85)
 	env.fog_depth_begin = radius * 0.2
 	env.fog_depth_curve = 1.5
@@ -206,7 +285,7 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	sun.light_energy = 1.4
 	sun.shadow_opacity = 0.92
 	sun.shadow_blur = 1.0
-	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_max_distance = 64.0
 	sun.directional_shadow_split_1 = 0.18
 	sun.directional_shadow_fade_start = 0.75
 
@@ -425,6 +504,7 @@ static func replace_trees(out: Dictionary) -> void:
 	out["pindo"] = _palm(6.6, 0.5, 0.62)
 	out["canaria"] = _palm(7.6, 1.45, 1.5)
 	out["washingtonia"] = _palm(12.5, 0.55, 0.7)
+	out["palma_vestida"] = _palm(7.6, 0.85, 0.8, 2.4)      # jardín de Valkiria
 	out["santarita"] = _bush("blossom_clump", Color(1.0, 0.36, 0.62), 0.85)
 	out["cortadera"] = _pampas()
 	out["farol"] = _street_pole()
@@ -578,8 +658,8 @@ static func _bush(lay_name := "leaf_clump", col := Color(0.98, 1.0, 0.9), wide :
 
 
 ## Palmera de Canarias: tronco grueso con cicatrices en rombo, copa llena de hojas arqueadas y pollera seca.
-## 'k' afina el tronco y 'full' ralea la copa (pindó).
-static func _palm(h := 5.9, k_r := 1.0, full := 1.0) -> ArrayMesh:
+## 'k' afina el tronco, 'full' ralea la copa (pindó) y 'pollera' son los metros de hojas secas colgadas del tronco.
+static func _palm(h := 5.9, k_r := 1.0, full := 1.0, pollera := 0.0) -> ArrayMesh:
 	var b := Meshes.Builder.new()
 	var cut := Meshes.Builder.new()
 	var trunk := Meshes.layer("tronco_palmera")
@@ -601,6 +681,12 @@ static func _palm(h := 5.9, k_r := 1.0, full := 1.0) -> ArrayMesh:
 			var a := TAU * (k + rng.randf_range(-0.25, 0.25)) / n + float(ring[1])
 			_frond(cut, Vector3(0, h + float(ring[5]), 0), a, deg_to_rad(float(ring[1]) + rng.randf_range(-7, 7)), deg_to_rad(float(ring[2])),
 				float(ring[3]) * rng.randf_range(0.9, 1.1), (ring[4] as Color).darkened(rng.randf_range(0.0, 0.14)), leaf)
+	var rows := ceili(pollera / 0.6)
+	for i in rows:
+		for k in 9:
+			var a := TAU * (k + 0.5 * (i % 2) + rng.randf_range(-0.2, 0.2)) / 9.0
+			_frond(cut, Vector3(0, h - 0.1 - pollera * i / rows, 0), a, deg_to_rad(-62.0 + rng.randf_range(-8, 8)), deg_to_rad(24.0),
+				rng.randf_range(1.3, 1.8), Color(1.0, 0.76, 0.5).darkened(rng.randf_range(0.05, 0.3)), leaf)
 	return b.to_mesh(cut)
 
 

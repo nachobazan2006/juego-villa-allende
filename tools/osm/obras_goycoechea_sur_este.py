@@ -10,6 +10,8 @@ import math
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import alto, cajones, cerco, costado, fascia, pizarra, vid
 from obras_goycochea import murete, parada, seto, terraza
+import obras_goycoechea_sur_zonas as zonas
+import obras_valkiria as valkiria
 from obras_goycoechea_sur import BRICK, BRICK_LT, CREAM, PIEDRA, TILE, G_ne, Sur
 from obras_yrigoyen import B, C, P, awning, bars, glass, hip
 from volumen import lona, marco
@@ -121,30 +123,10 @@ def _tramo_rotonda_disco(q: Sur) -> None:
                    + [C(12.9, 0.55, "gs_autoexpress", 2.3, 0.12)], d=11.0)
     terraza(kc, 0.0, 15.4, 1.8, 0.42, 3, "#cbc6bc")
     hip(kc, -0.3, 15.7, -10.8, 0.5, 3.25, 4.95, 3.8, TILE)
-    q.suelo_ne(192.8, 197.0, 8.3, 22.0, "concrete")
+    q.suelo_ne(192.4, 194.9, 8.3, 22.0, "concrete")
 
-    # --- Predio esquinero Valkiria (1399, s = 197.5..222.0, esq. NO Alfonsina Storni, #058) ---
-    q.suelo_ne(197.5, 222.0, 8.3, 30.0, "green")
-    kv = q.eje_ne(197.5, 222.0, 9.0)[2]
-    for i in range(7):
-        a0 = i * 3.5
-        cerco(kv, a0 + 0.45, a0 + 3.5, 0.0, 0.72, "#ece6d8", "plaster", 1.15, "#232528")
-        kv.box(a0, a0 + 0.45, 0.0, 1.85, -0.25, 0.2, "#efeadc", "plaster", True)
-        if i in (5, 6):
-            kv.ball(a0 + 0.22, 2.02, -0.02, 0.16, "#25282c", "metal")
-    kv.calco(19.5, 1.2, -0.6, "gs_valkiria", 1.5, 0.62)
-    for sp in (200.5, 204.5, 208.0, 212.5, 217.0):
-        q.arbol_ne(sp, 12.2, "washingtonia")
-    for sp in (202.5, 210.5, 219.5):
-        q.arbol_ne(sp, 10.6, "santarita")
-    # Salón al fondo con frontón triangular naranja vivo VALKIRIA y pérgola negra
-    kv = q.eje_ne(202.0, 220.0, 9.0)[2]
-    kv.box(2.5, 14.5, 0.0, 3.4, -24.0, -13.0, "#3a3836", "plaster", True)
-    kv.prof([(2.2, 3.35), (14.8, 3.35), (8.5, 5.65)], -24.2, -12.8, "#e56a1e", "plaster")
-    kv.face([[2.0, 3.3, -12.6], [8.5, 5.75, -12.6], [8.5, 5.75, -24.4], [2.0, 3.3, -24.4]], TILE, "roof_tiles")
-    kv.face([[8.5, 5.75, -12.6], [15.0, 3.3, -12.6], [15.0, 3.3, -24.4], [8.5, 5.75, -24.4]], TILE, "roof_tiles")
-    kv.calco(8.5, 4.32, -12.75, "gs_valkiria", 3.6, 1.45, luz=0.55)
-    kv.box(3.0, 14.0, 2.75, 2.9, -13.0, -9.8, "#23252a", "metal")
+    # --- Predio esquinero Valkiria (1399, esq. NO Alfonsina Storni): el modelo del usuario ---
+    valkiria.armar(q)
 
 
 def _tramo_storni_alto(q: Sur) -> None:
@@ -465,31 +447,7 @@ def _tramo_emun_cementerio(q: Sur) -> None:
     # --- EMUN Pádel (s = 919..945, #005 y #007) ---
     q.suelo_ne(919.0, 945.6, 6.8, 52.0, "green")
     ke = q.eje_ne(919.5, 945.5, 7.4)[2]
-    # Dos pilares negros de acceso (2013), cerco vivo y gran cartel azul EMUN
-    for xp in (3.0, 7.2):
-        ke.box(xp - 0.35, xp + 0.35, 0.0, 1.65, -0.35, 0.25, "#23262a", "plaster", True)
-    seto(ke, 12.0, 25.4, -0.3, 1.8)
-    ke.box(14.5, 23.0, 2.6, 5.3, -1.6, -1.35, "#1b64b0", "metal")
-    ke.calco(18.75, 3.95, -1.30, "gs_emun", 7.8, 2.6, luz=0.6)
-    # Gran galpón de pádel al fondo, largo, techo celeste y gris (#005 y #007)
-    ke.box(1.0, 25.0, 0.0, 7.6, -44.5, -31.0, "#23262b", "corrugated", True)
-    ke.prof([(0.8, 7.6), (25.2, 7.6), (13.0, 9.1)], -44.6, -30.9, "#8fb4c8", "corrugated")
-    # Las canchas van una detrás de la otra: el eje x entra al lote (d = 12..22 y 26..36)
-    (xa, za), (xb, zb) = G_ne(945.0, 6.0), G_ne(945.0, 36.0)
-    ke = Obra((xa, za), (xb - xa, zb - za), q.bag)
-    # Dos canchas de pádel exteriores de blindex con estructura negra y reflectores
-    for xc in (6.0, 20.0):
-        ke.box(xc, xc + 10.0, 0.0, 0.12, -18.5, -4.5, "#2c6b8e", "concrete")
-        for xw in (xc, xc + 10.0):
-            ke.box(xw - 0.05, xw + 0.05, 0.12, 3.0, -18.5, -4.5, "#6f8a96", "glass", True)
-        for zw in (-18.5, -4.5):
-            ke.box(xc, xc + 10.0, 0.12, 3.4, zw - 0.05, zw + 0.05, "#22252a", "reja", True)
-            ke.box(xc - 0.05, xc + 10.05, 3.36, 3.44, zw - 0.04, zw + 0.04, DARK, "metal")
-            for i in range(5):
-                ke.box(xc + i * 2.5 - 0.04, xc + i * 2.5 + 0.04, 0.12, 3.4, zw - 0.04, zw + 0.04, DARK, "metal")
-        for xp_l in (xc + 2.0, xc + 8.0):
-            ke.cyl(xp_l, 0.0, -4.3, 0.06, 5.8, DARK, "metal")
-            ke.box(xp_l - 0.25, xp_l + 0.25, 5.65, 5.85, -4.35, -4.15, "#eef4ff", "luz")
+    zonas.emun(q, ke)
     # Calle de asfalto hacia el fondo, entre EMUN y el cementerio (s = 946..957): OSM trae las dos manos, acá se tapa el hueco del medio
     q.suelo_ne(946.0, 957.6, 6.8, 53.0, "parking", borde=None)
 
@@ -505,13 +463,11 @@ def _tramo_emun_cementerio(q: Sur) -> None:
     for i in range(17):
         xf = 1.5 + i * 4.5
         kc.box(xf - 0.06, xf + 0.06, 0.0, 1.85, -5.5, -5.38, "#bfc2c6", "concrete")
-    # Hilera protagonista de 10 palmeras altas + arboleda interior y edificio blanco largo al fondo (s = 970..1022)
+    # Hilera protagonista de 10 palmeras altas + arboleda interior (el edificio largo del fondo es El Motel, en obras_goycoechea_sur_zonas)
     for i in range(10):
         q.arbol_ne(974.0 + i * 6.4, 9.2, "palm")
     for s_in, d_in in ((982.0, 22.0), (998.0, 26.0), (1016.0, 20.0), (1030.0, 25.0)):
         q.arbol_ne(s_in, d_in, "round")
-    kc.box(9.5, 61.0, 0.0, 3.6, -46.5, -37.5, "#f2f2ee", "plaster", True)
-    hip(kc, 9.1, 61.4, -46.8, -37.1, 3.55, 5.1, 4.2, TILE)
 
 
 def armar(q: Sur) -> None:

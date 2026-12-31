@@ -3,8 +3,8 @@ extends Node3D
 ## Todos los sonidos menos la radio. Los archivos los hace tools/audio/make_sounds.py.
 ## Pocas voces a la vez: los motores suenan sólo en los autos más cercanos.
 
-const LOOPS: Array[String] = ["motor", "derrape", "bocina", "bocina_grave", "dia", "noche"]
-const SHOTS: Array[String] = ["choque", "golpe", "aire", "paso1", "paso2", "paso3", "puerta", "mision", "mision_ok", "mision_mal",
+const LOOPS: Array[String] = ["motor", "derrape", "bocina", "bocina_grave", "dia", "noche", "lluvia"]
+const SHOTS: Array[String] = ["trueno", "choque", "golpe", "aire", "paso1", "paso2", "paso3", "puerta", "mision", "mision_ok", "mision_mal",
 	"benteveo", "paloma", "chicharras", "perro", "motito", "colectivo", "cortadora", "campana", "silbato"]
 ## Vida del barrio: [sonido, hora desde, hasta, peso, volumen, distancia mínima y máxima, altura].
 const LIFE := [
@@ -22,6 +22,7 @@ const GEARS := [0.0, 6.0, 12.0, 19.0, 27.0, 60.0]   ## m/s de cada cambio
 const PATIENCE := 2.5               ## s antes de que te toquen bocina
 
 var player: Player
+var weather: Weather
 var day: DayNight
 var traffic: Traffic
 var car: Car                         ## el que maneja el jugador (null = a pie)
@@ -37,6 +38,8 @@ var _horn: AudioStreamPlayer
 var _ui: AudioStreamPlayer
 var _day_p: AudioStreamPlayer
 var _night_p: AudioStreamPlayer
+var _rain_p: AudioStreamPlayer
+var _boom: AudioStreamPlayer
 var _pick_t := 0.0
 var _life: Array[AudioStreamPlayer3D] = []
 var _bell: AudioStreamPlayer3D
@@ -75,6 +78,9 @@ func _ready() -> void:
 	_ui = _make("mision")
 	_day_p = _make("dia")
 	_night_p = _make("noche")
+	_rain_p = _make("lluvia")
+	_boom = _make("trueno")
+	_boom.volume_db = -6.0
 
 
 func setup(p: Player, d: DayNight, t: Traffic, m: MissionRunner) -> void:
@@ -188,11 +194,18 @@ func _physics_process(delta: float) -> void:
 		_engines[i].pitch_scale = lerpf(_engines[i].pitch_scale, revs(c.moving()) * c.def.engine_pitch, clampf(delta * 6.0, 0.0, 1.0))
 
 
+func rumble() -> void:
+	_boom.pitch_scale = randf_range(0.85, 1.1)
+	_boom.play()
+
+
 func _ambience() -> void:
 	# de noche grillos, de día pájaros; adentro del auto se oyen menos
 	var base := -17.0 if car == null else -27.0
-	_blend(_day_p, base, 1.0 - day.night)
-	_blend(_night_p, base, day.night)
+	var dry := 1.0 - (weather.rain if weather else 0.0)
+	_blend(_day_p, base, (1.0 - day.night) * dry)
+	_blend(_night_p, base, day.night * dry)
+	_blend(_rain_p, -15.0 if car == null and not (weather and weather.covered()) else -21.0, 1.0 - dry)
 
 
 ## Cada tanto, algo del barrio según la hora; nunca más de LIFE_VOICES a la vez.

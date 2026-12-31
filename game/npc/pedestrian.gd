@@ -2,7 +2,7 @@ class_name Pedestrian
 extends Sparring
 ## Vecino que camina por la red peatonal. Se corre de los autos, escapa de las peleas y, si es bravo, devuelve.
 
-enum Mode { WALK, IDLE, FLEE, FIGHT, SIT, YIELD }
+enum Mode { WALK, IDLE, FLEE, FIGHT, SIT, YIELD, HANG }   ## HANG = parado en un lugar fijo
 enum Sit { GO, UP, STAY, DOWN }
 
 const JAB := preload("res://combat/defs/1_jab.tres")
@@ -13,6 +13,7 @@ const LOSE_DIST := 16.0
 var net: WalkNet
 var crowd: Pedestrians
 var brave := false
+var lose_dist := LOSE_DIST    ## m a los que deja de perseguir
 var mode := Mode.WALK
 var walk_speed := 1.4
 var run_speed := 4.8
@@ -40,6 +41,15 @@ var _anim_dt := 0.0
 var _frame := 0
 var _stare_t := 0.0           ## segundos que sigue mirando algo
 var _stare_at := Vector3.ZERO
+var company: Company          ## con quién camina o charla
+var post := Vector3.ZERO      ## HANG: dónde se queda
+var post_dir := Vector3.FORWARD
+var stop := {}                 ## parada donde espera el colectivo
+var phone_user := false       ## camina con el celular de a ratos
+var phone := ""
+var _phone_t := 0.0
+var _rest_s := 0.0            ## HANG: cuánto hace que está apoyado en su lugar
+var _aside := 0.0             ## cuánto se abre para no atravesar a los que están parados
 
 
 func start_at(node: int) -> void:
@@ -74,6 +84,29 @@ func take_hit(hit: Hit) -> void:
 	_leave_seat()
 	super(hit)
 	_react(hit)
+
+
+## Se queda parado en `at` mirando hacia `dir`; después sigue desde el punto `node` de la red.
+func hang(at: Vector3, dir: Vector3, node: int, seconds: float) -> void:
+	mode = Mode.HANG
+	position.y += 0.2             # que caiga sobre la vereda y no quede metido en ella
+	post = at
+	post_dir = dir
+	_to = node
+	_prev = -1
+	_mode_t = seconds
+
+
+## Deja de estar con otros (o parado) y sigue su camino.
+func move_on() -> void:
+	company = null
+	stop = {}
+	phone = ""
+	_visual.gaze = Vector3.INF
+	if mode == Mode.HANG:
+		mode = Mode.WALK
+		_best_d = INF
+		_stuck_t = 0.0
 
 
 func _react(hit: Hit) -> void:
@@ -197,6 +230,7 @@ func _sit_step(delta: float) -> void:
 
 
 func _calm() -> void:
+	move_on()
 	mode = Mode.WALK
 	_threat = null
 	_visual.guard = false
@@ -234,6 +268,9 @@ func _physics_process(delta: float) -> void:
 	if seat and _sit != Sit.GO:
 		_sit_step(delta)
 		return
+	_rest_s = _rest_s + delta if mode == Mode.HANG and is_on_floor() and velocity == Vector3.ZERO and _settled() else 0.0
+	if _rest_s > 0.4 and _hold_still(delta):      # antes termina de apoyarse en la vereda
+		return
 	_fall_step(delta)
 	var want := Vector3.ZERO
 	if is_down():
@@ -264,11 +301,43 @@ func _physics_process(delta: float) -> void:
 		_visual.keep_out(self)
 
 
+func _settled() -> bool:
+	return Vector2(post.x - global_position.x, post.z - global_position.z).length_squared() < 0.06
+
+
+## Parado en su lugar no hace falta mover el cuerpo físico. Devuelve falso si tiene que salir de ahí.
+func _hold_still(delta: float) -> bool:
+	_wait_fidget(delta)
+	if _dodge_t > 0.0 or is_down() or _through != null or crowd and crowd.car_dodge(global_position) != Vector3.ZERO:
+		return false
+	_mode_t -= delta
+	if _mode_t <= 0.0:
+		return false
+	rotation.y = lerp_angle(rotation.y, atan2(-post_dir.x, -post_dir.z), clampf(delta * 4.0, 0.0, 1.0))
+	_animate(delta, 0.0)
+	return true
+
+
+## En la parada: de a ratos mira el celular y de a ratos si viene el colectivo (los autos llegan por su izquierda).
+func _wait_fidget(delta: float) -> void:
+	if stop.is_empty():
+		return
+	_phone_t -= delta
+	if _phone_t > 0.0:
+		return
+	var r := randf()
+	phone = "mirar" if phone_user and r < 0.6 else ""
+	var left := Vector3(post_dir.z, 0, -post_dir.x)
+	_visual.gaze = global_position + left * 20.0 + post_dir * 8.0 if phone == "" and r > 0.45 else Vector3.INF
+	_phone_t = randf_range(8.0, 25.0) if phone != "" else randf_range(3.0, 8.0)
+
+
 ## Lejos de la cámara se anima cada varios cuadros.
 func _animate(delta: float, speed: float) -> void:
 	if _stare_t > 0.0:
 		_stare_t -= delta
 		_visual.gaze = _stare_at if _stare_t > 0.0 else Vector3.INF
+	_visual.phone = phone if mode in [Mode.WALK, Mode.IDLE, Mode.HANG] and _dodge_t <= 0.0 and not is_down() else ""
 	_anim_dt += delta
 	_frame += 1
 	var every := crowd.anim_step(global_position) if crowd else 1
@@ -293,7 +362,19 @@ func _decide(delta: float) -> Vector3:
 			_dodge_t = 0.45
 	if _dodge_t > 0.0:
 		return _dodge * run_speed
+	if phone_user and company == null and mode == Mode.WALK:
+		_phone_t -= delta
+		if _phone_t <= 0.0:
+			phone = ["mirar", "hablar"].pick_random() if phone == "" else ""
+			_phone_t = randf_range(12.0, 35.0)
 	match mode:
+		Mode.HANG:
+			if _mode_t <= 0.0 and company == null:
+				move_on()
+				return Vector3.ZERO
+			var go := post - global_position
+			go.y = 0.0
+			return Vector3.ZERO if _settled() else go.normalized() * minf(walk_speed, go.length() * 2.0)
 		Mode.IDLE:
 			if _mode_t <= 0.0:
 				mode = Mode.WALK
@@ -322,7 +403,14 @@ func _decide(delta: float) -> Vector3:
 	return _follow(delta)
 
 
+## Hacia dónde va por la red (sin contar corrimientos).
+func heading() -> Vector2:
+	return (net.points[_to] - net.points[_prev]).normalized() if _prev >= 0 else Vector2(-global_basis.z.x, -global_basis.z.z).normalized()
+
+
 func _follow(delta: float) -> Vector3:
+	if company and mode == Mode.WALK and company.leader() != self:
+		return company.beside(self, delta)
 	var goal := net.points[_to]
 	if _prev >= 0:
 		var seg := (goal - net.points[_prev]).normalized()
@@ -331,7 +419,7 @@ func _follow(delta: float) -> Vector3:
 	var d := off.length()
 	if d < 0.7:
 		var had := _to
-		if mode == Mode.WALK and _walk_t <= 0.0 and crowd:
+		if mode == Mode.WALK and _walk_t <= 0.0 and crowd and company == null:
 			var s := crowd.seat_near(had)
 			if s and randf() < 0.3:
 				take_seat(s)
@@ -364,7 +452,15 @@ func _follow(delta: float) -> Vector3:
 		_stuck_t = 0.0
 		return Vector3.ZERO
 	var dir := off / d
-	return Vector3(dir.x, 0, dir.y) * (run_speed if mode == Mode.FLEE else walk_speed)
+	if mode == Mode.FLEE:
+		return Vector3(dir.x, 0, dir.y) * run_speed
+	if crowd and _frame % 8 == 0:
+		_aside = crowd.step_aside(self, dir)
+	dir = (dir + Vector2(-dir.y, dir.x) * _aside).normalized()
+	var pace := walk_speed * (0.75 if phone == "mirar" else 1.0)
+	if company:
+		pace *= company.pace()
+	return Vector3(dir.x, 0, dir.y) * pace
 
 
 func _give_up() -> void:
@@ -380,7 +476,7 @@ func _fight(delta: float) -> Vector3:
 	var to := foe.global_position - global_position
 	to.y = 0.0
 	var d := to.length()
-	if d > LOSE_DIST:
+	if d > lose_dist:
 		_calm()
 		return Vector3.ZERO
 	if health.ratio() < 0.25:

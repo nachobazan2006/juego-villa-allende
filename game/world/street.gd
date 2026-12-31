@@ -3,6 +3,8 @@ extends RefCounted
 ## Detalles de calle de barrio que manda tools/osm/calle.py ("calle" de cada celda): cables, cestos, pilares, tapas,
 ## bocas de tormenta, parches, lomos y entradas de auto. Los postes van como "farol" en MultiMesh.
 
+const SHOW_BUMPS := false      ## eran inventados: el relevamiento vial sólo marca una lomada (RoadDetail)
+
 const SPAN := 5                ## tramos por cable
 
 
@@ -30,7 +32,7 @@ static func add(ground: Meshes.Builder, det: Detalle, boxes: Array, d: Dictionar
 		var y := Vector3(-f.z, 0, f.x) * float(v[4]) * 0.5
 		var k := float(v[5])
 		ground.add_quad(o - x - y, o + x - y, o + x + y, o - x + y, Vector3.UP, Color(0.62, 0.62, 0.64) if k < 0.7 else Color(0.86, 0.85, 0.82), L["asphalt"] if k < 0.85 else L["concrete"], 2.0)
-	for v: Array in d.get("lomo", []):
+	for v: Array in (d.get("lomo", []) if SHOW_BUMPS else []):
 		var o := _pos(v, center, m, 0.0)
 		var f := _dir(float(v[2]), m)
 		var side := Vector3(-f.z, 0, f.x)
