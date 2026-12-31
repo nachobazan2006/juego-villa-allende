@@ -11,6 +11,7 @@ import math
 
 from shapely.geometry import LineString
 
+import obras_barcelo as barcelo
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import alto, cerco, fascia, mesa, pizarra, sombrilla, vid
 from obras_goycochea import maceta, murete, parada, poste, terraza
@@ -194,9 +195,9 @@ def _barcelo(q: Sur) -> Obra:
                     "p": o.poly([(17.6, 5.85), (30.8, 5.85), (29.6, -2.2), (19.6, -2.2)])})
 
     o.box(3.4, 6.4, 0.0, 6.35, -24.0, -2.35, CORTEN, "corrugated", True)
-    o.box(6.4, 22.8, 0.0, 6.60, -24.0, -2.20, CHARCOAL, "plaster", True)
+    barcelo.cascara(o, CHARCOAL)
     o.box(3.35, 22.85, 6.46, 6.62, -24.05, -2.16, "#454950", "plaster")
-    o.box(4.0, 22.2, 6.20, 6.36, -23.4, -2.8, "#aeb3b8", "corrugated")
+    o.box(4.0, 6.4, 6.20, 6.36, -23.4, -2.8, "#aeb3b8", "corrugated")
     for xg in (10.8, 14.2, 19.4):
         o.box(xg - 0.08, xg + 0.08, 6.22, 6.36, -2.22, -1.94, CHARCOAL_DK, "metal")
 
@@ -213,16 +214,11 @@ def _barcelo(q: Sur) -> Obra:
         o.box(21.42, 21.62, 0.0, yh, z0, z1, "#9e9a92", "concrete")
         o.box(29.78, 29.98, 0.0, yh, z0, z1, "#9e9a92", "concrete")
 
-    o.box(22.8, 33.0, 0.0, 4.15, -16.0, -5.35, "#2d3036", "plaster", True)
     o.box(28.8, 33.2, 0.0, 3.05, -5.35, -2.35, "#33363d", "plaster", True)
     o.box(32.5, 33.2, 0.0, 3.02, -2.35, -1.75, "#3e424a", "plaster", True)
     o.prof([(33.2, 0.0), (34.1, 0.0), (33.2, 2.95)], -3.8, -2.2, "#373a41", "plaster")
 
-    o.box(24.3, 27.9, 0.38, 2.86, -5.36, -5.12, "#85898e", "metal")
-    o.box(24.52, 27.68, 0.42, 2.72, -5.20, -5.10, "#1c2229", "glass")
-    for xm in (25.3, 26.1, 26.9):
-        o.box(xm - 0.03, xm + 0.03, 0.42, 2.72, -5.16, -5.07, "#3a3e44", "metal")
-    o.box(24.55, 27.65, 1.42, 1.50, -5.14, -5.05, STEEL, "metal")
+    barcelo.puerta(o, "#85898e", STEEL)
     o.box(23.85, 24.12, 1.85, 2.15, -5.35, -5.28, "#bfc3c7", "plain")
 
     o.box(22.8, 33.4, 2.96, 3.06, -5.4, -1.55, CHARCOAL_DK, "plain")
@@ -269,6 +265,7 @@ def _barcelo(q: Sur) -> Obra:
     o.luz(26.1, 2.85, -3.6, 14, "#ffd7a3", 1.2, 0.25, 3.0)
     o.luz(16.8, 5.1, -0.7, 12, "#eef2ff", 0.7, 0.0, 6.5)
     o.luz(31.6, 3.8, -0.4, 11, "#ffe0aa", 0.75, 0.0, 4.8)
+    barcelo.interior(o)
     return o
 
 

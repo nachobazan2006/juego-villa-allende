@@ -365,3 +365,11 @@ Claves nuevas del sector: `"sin_estacionar"` (un estacionado sorteado en la boca
 
 Salen de fotos 360° con un error de ±15 %; ninguna es un dato oficial. En el centro cambiaron `cen-dieguito1` (9,5 m, tres niveles) y `cen-regina` (frontis a 6,4 y arco a 7,2; el salón de atrás queda en 4,6), las dos medidas, y `cen-indu_casa` (6,5 m), estimada por pisos. En el Sur, KAPA, el galpón gris, Disco, La Rotonda y la cerrajería se corrigieron con la decisión 91.
 `cen-riling` no se tocó: la esquina blanca y amarilla de la foto es el Bar Oviedo, del otro lado de la calle, que ya tiene dos plantas (6,5 m). El terreno sigue plano.
+
+## 94. Complejo Barceló por dentro
+
+El salón dejó de ser una caja maciza: `tools/osm/obras_barcelo.py` arma paredes, piso, techo, puerta y todo lo de adentro; el exterior aprobado sigue en `obras_goycoechea_sur.py` y sólo cambió que las dos hojas del medio de la puerta están abiertas.
+**Confirmado por el plano del usuario** (manda sobre los videos): entrada a la derecha con pasillo que entra por la pared derecha; cabina de DJ en la pared izquierda; baño de hombres en la esquina izquierda del fondo y el de mujeres al lado; barra 1 en el resto del fondo; barra 2 contra la calle con el VIP encima; pista libre con columnas finas; "COMPLEJO barceló" en la pared derecha, panel de listones, vigas, estructura curva y en cubo, cartel verde de salida.
+**Del video público:** mesa de DJ rojiza con frente negro, parlantes en trípode, neón azul "VIP" del lado de la calle y azul dominante con toques magenta, verde y rojo.
+**Estimado:** todas las medidas, el lugar y la forma de la escalera (contra la pared izquierda), cantidad y lugar de columnas, mesas, cabezales y parlantes, y el dibujo de los LED. La cenefa de la barra 1 no se lee en el video: lleva el logo de Barceló. Los cartelitos luminosos de la pared derecha no se hicieron (confianza baja).
+La luz es la pintada de siempre (decisión 66), con radios que terminan antes de la pared, más piezas de capa `"luz"`; no hay luces nuevas de Godot. En una escalera dibujada con cajas, los escalones de menos de 30 cm de fondo y las tiras de más de 1 m frenan al jugador, porque el juego los toma por barandas. `game/bench/barcelo_check.gd` recorre todo caminando.
