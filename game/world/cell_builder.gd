@@ -854,7 +854,7 @@ static func attach(result: Dictionary, parent: Node3D, center: Vector2, tree_mes
 		mmi.multimesh = mm
 		if ty.begins_with("tuft"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mmi.visibility_range_end = 70.0
+			mmi.visibility_range_end = 90.0      # antes de eso ya se achicó del todo (FineLook.FADE_CODE)
 		root.add_child(mmi)
 	for lv: Variant in result["labels"]:
 		var l: Dictionary = lv

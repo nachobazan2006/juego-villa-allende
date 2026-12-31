@@ -62,6 +62,9 @@ func setup(zone_id: String) -> void:
 	add_child(_target_marker)
 
 
+var _on_foot := false      ## parado a pie en el marcador de una misión de auto
+
+
 func connect_world(p: Player, folk: Pedestrians, t: Traffic, d: DayNight, box: DialogBox, camera: CameraRig) -> void:
 	player = p
 	people = folk
@@ -106,8 +109,13 @@ func tick(delta: float, pos: Vector3, driving: bool) -> void:
 			if at.distance_to(_still) < 5.0:
 				return
 			_still = Vector2.INF
+		_on_foot = false
 		for m in missions:
 			if m.steps.is_empty() and at.distance_to(m.start_xz) < 3.0:
+				if m.require_vehicle and not driving:      # a pie no arranca: avisa que hace falta un auto
+					_on_foot = true
+					last_result = ""
+					return
 				_begin(m)
 				return
 		return
@@ -224,7 +232,10 @@ func cancel() -> void:
 
 ## El jugador quedó K.O.
 func knocked_out() -> void:
-	if active == null or active.steps.is_empty():
+	if active == null:
+		return
+	if active.steps.is_empty():
+		_finish("Quedaste K.O. Volvé al marcador amarillo para reintentar.", false)
 		return
 	if active.steps[_step].knocked_out(self):
 		_respawn = _pos(active.ko_xz) + Vector3.UP * 0.1 if active.ko_xz != Vector2.INF else Vector3.INF
@@ -484,6 +495,8 @@ func _arrow(to: Vector2, cam_yaw: float) -> String:
 ## Texto para el HUD. 'cam_yaw' para la flecha relativa a la cámara.
 func hud_text(pos: Vector3, cam_yaw: float) -> String:
 	if active == null:
+		if _on_foot:
+			return "Para esta misión necesitás un auto o una moto."
 		if last_result != "":
 			return last_result
 		return "Misiones: buscá las marcas amarillas (%d)." % missions.filter(available).size()

@@ -34,6 +34,7 @@ void fragment() {
 	} else if (layer == TAR) {
 		float worn = texture(layers, vec3(wpos.zx * 0.061, SPOTS)).g;
 		shade *= 0.84 + 0.3 * worn;
+		shade = mix(0.97, shade, 0.4);                           // a media distancia parecían sombras de nubes
 		t *= mix(vec3(1.0), vec3(1.05, 1.0, 0.92), spot.g);      // polvo de tierra
 	}
 	// Relieve barato: la luminosidad de la textura hace de altura (derivadas de pantalla, sin más lecturas).
@@ -149,7 +150,9 @@ const LOD := 62.0
 const LOD_END := 92.0
 const LOD_CODE := """if (UV2.y > 0.5 && (UV2.y < 1.5) == (distance(MODEL_MATRIX[3].xz, foco.xz) > LOD_B)) { VERTEX = vec3(0.0); }"""
 const FADE_CODE := """fade = 0.0;
-	if (UV2.y > 0.5) {
+	if (UV2.y > 2.5) {        // mata de pasto: se achica hasta desaparecer, sin salto
+		VERTEX *= 1.0 - smoothstep(44.0, 62.0, distance(MODEL_MATRIX[3].xz, foco.xz));
+	} else if (UV2.y > 0.5) {
 		float k = clamp((distance(MODEL_MATRIX[3].xz, foco.xz) - LOD_A) / (LOD_B - LOD_A), 0.0, 1.0);
 		if (UV2.y < 1.5) { fade = k; } else { fade = k < 1.0 ? -k : 0.0; }
 		if ((UV2.y < 1.5) ? k >= 1.0 : k <= 0.0) { VERTEX = vec3(0.0); }
@@ -193,7 +196,7 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	env.tonemap_exposure = 0.74
 	env.tonemap_white = 1.9
 	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.09
+	env.adjustment_contrast = 1.0      # con más, los colores oscuros se aplastan a negro puro
 	env.adjustment_saturation = 1.12
 	env.fog_light_color = Color(0.76, 0.81, 0.85)
 	env.fog_depth_begin = radius * 0.2

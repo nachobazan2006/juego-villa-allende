@@ -5,7 +5,7 @@ extends RefCounted
 ## Ejes del modelo: x = derecha de quien lo mira de frente, y = arriba, z = hacia adelante ('yaw' del objeto).
 
 
-static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary, center: Vector2, m: Vector2) -> void:
+static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary, center: Vector2, m: Vector2, cut: Meshes.Builder = null) -> void:
 	var pa: Array = p["pos"]
 	var q := Vector2(float(pa[0]), float(pa[1])) * m
 	var o := Vector3(q.x, Terrain.height_at(q.x + center.x, q.y + center.y), q.y)
@@ -17,7 +17,10 @@ static func add(bld: Meshes.Builder, boxes: Array, labels: Array, p: Dictionary,
 		match str(v[0]):
 			"caja":       # centro, tamaño, color, capa, giro en grados alrededor de z y de x
 				var r := Basis(Vector3.BACK, deg_to_rad(float(v[5]) if v.size() > 5 else 0.0)) * Basis(Vector3.RIGHT, deg_to_rad(float(v[6]) if v.size() > 6 else 0.0))
-				bld.add_box(o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r, Meshes.layer(str(v[4])), float({"brick": 2.6, "piedra": 2.2, "ladrillo_viejo": 2.0}.get(str(v[4]), 1.0)))
+				if cut and str(v[4]) == "reja":
+					_bars(cut, o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r)
+				else:
+					bld.add_box(o + bs * _v(v[1]), _v(v[2]), Color.html(str(v[3])), bs * r, Meshes.layer(str(v[4])), float({"brick": 2.6, "piedra": 2.2, "ladrillo_viejo": 2.0}.get(str(v[4]), 1.0)))
 				if r.y.y > 0.95:
 					CellBuilder.maybe_solid(auto, o + bs * _v(v[1]), _v(v[2]), turn, o.y)
 			"cono":       # centro de la base, radio de abajo y de arriba, alto, lados, giro, color, capa
@@ -179,3 +182,19 @@ static func _roof(bld: Meshes.Builder, o: Vector3, bs: Basis, pts: PackedVector2
 			n = -n
 		bld.add_quad(o + bs * Vector3(low[k].x, y0, low[k].y), o + bs * Vector3(low[j].x, y0, low[j].y), o + bs * Vector3(pts[j].x, y1, pts[j].y),
 			o + bs * Vector3(pts[k].x, y1, pts[k].y), bs * Vector3(n.x, -0.3 if inset > 0.0 else 0.0, n.y).normalized(), side, Meshes.layer("plain"))
+
+
+## Reja: barrotes calados (material recortado). Fina es una sola lámina; con cuerpo, las cuatro caras.
+static func _bars(cut: Meshes.Builder, c: Vector3, size: Vector3, col: Color, b: Basis) -> void:
+	var h := size * 0.5
+	var up := b * Vector3(0, h.y, 0)
+	var x := b * Vector3(h.x, 0, 0)
+	var z := b * Vector3(0, 0, h.z)
+	var faces: Array = [[z, x], [-z, x], [x, z], [-x, z]]      # [del centro a la cara, medio ancho]
+	if minf(size.x, size.z) < 0.15:
+		faces = [[Vector3.ZERO, x if size.x > size.z else z]]
+	for f: Array in faces:
+		var o := c + (f[0] as Vector3)
+		var u: Vector3 = f[1]
+		cut.add_quad_uv(o - u - up, o + u - up, o + u + up, o - u + up, u.cross(up).normalized(), Color.WHITE.lerp(col, 0.4), Meshes.layer("reja"),
+			0.0, u.length() * 2.0, 0.0, maxf(1.0, roundf(size.y / 1.2)))

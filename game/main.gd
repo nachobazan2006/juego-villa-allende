@@ -615,19 +615,26 @@ func _exit_spot() -> Vector3:
 
 
 func _on_crash(impact: float) -> void:
+	rig.shake(clampf(impact / 11.0, 0.45, 1.0), 0.3)
 	if impact > 3.5:
 		barks.near("choque", car.global_position, 18.0)
 	# el cinturón aguanta los toques; un choque fuerte lastima
 	if driving and car.def.bike and impact > 7.0:
-		var v := car.velocity * 0.4 - car.global_basis.z * impact * 0.25
+		var v := car.throw_velocity()
+		var seat := car.global_position + Vector3.UP * 0.4
+		var yaw := car.rotation.y
+		car.fallen = true
 		_set_driving(false)
-		player.tumble(v + Vector3.UP * 1.5, 3.0)
+		player.global_position = seat         # sale desde el asiento, por arriba del manubrio
+		player.rotation.y = yaw
+		player.tumble(v, 3.2)
 		player.take_hit(Hit.make((impact - 5.0) * 4.0, Vector3.ZERO, 0.0, null))
 	elif driving and impact > 11.0:
 		player.take_hit(Hit.make((impact - 11.0) * 3.0, Vector3.ZERO, 0.0, null))
 
 
 func _on_ran_over(t: Node3D) -> void:
+	rig.shake(clampf(car.moving() / 14.0, 0.3, 0.9), 0.2)
 	if people:
 		people.alarm(t.global_position, 18.0)
 		barks.near("choque", t.global_position, 18.0, t)

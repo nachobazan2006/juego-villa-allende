@@ -303,6 +303,13 @@ def build(zone_id: str, root: Path = ROOT, out_root: Path | None = None) -> dict
         ext["fences"] = fences = tapias
     else:
         trees, fences = calle.especies(vestidos), tapias
+    # entradas de autos que cortan la vereda (clave "entradas" de un sector). Al final, para no mover el sorteo de casas y árboles
+    entradas = unary_union([Polygon(q) for s in (rec["sectores"] if rec else []) for q in s.get("entradas", [])])
+    for lay in [layers] + ([ext["layers"]] if ext else []):
+        for k in ("sidewalk", "cuneta", "vereda_cemento", "vereda_vieja", "vereda_tierra"):
+            if k in lay and not entradas.is_empty and lay[k].intersects(entradas):
+                lay["road"] = unary_union([lay["road"], lay[k].intersection(entradas)])
+                lay[k] = lay[k].difference(entradas)
 
     out_dir = (out_root or (root / "game" / "generated")) / zone_id
     if out_dir.exists():

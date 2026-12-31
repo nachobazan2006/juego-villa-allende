@@ -41,6 +41,22 @@ const TRUNK := {"Head": 0.09, "Spine2": 0.12, "Spine1": 0.1, "Pelvis": 0.11}
 const LEGS := {"L Calf": 0.06, "R Calf": 0.06, "L Foot": 0.0, "R Foot": 0.0, "L Toe0": 0.03, "R Toe0": 0.03}      # pies: además, el alto del hueso al estar parado
 
 
+## Grosor del cuerpo mientras rueda, alrededor de cada hueso.
+const ROUND := {"Head": 0.1, "Spine2": 0.13, "Pelvis": 0.13, "L Calf": 0.06, "R Calf": 0.06, "L Foot": 0.05, "R Foot": 0.05,
+	"L Forearm": 0.05, "R Forearm": 0.05, "L Hand": 0.03, "R Hand": 0.03}
+
+
+## Rodando: brazos y piernas sueltos, recogidos y a destiempo. k = 0 a 1.
+static func flop(p: Array, t: float, k: float) -> void:
+	var a := sin(t * 13.0)
+	var b := sin(t * 10.0 + 1.7)
+	var to := [Vector3(0.12, 0.35 + 0.3 * a, 0.9), Vector3(0.05, -0.45 + 0.25 * b, 0.85), Vector3(-0.12, 0.3 - 0.3 * b, 0.9), Vector3(-0.05, -0.55 - 0.25 * a, 0.8),
+		Vector3(0.5, 0.35 + 0.3 * b, 0.6), Vector3(-0.35, 0.7, -0.45 + 0.4 * a), Vector3(-0.5, 0.3 - 0.3 * a, 0.5), Vector3(0.3, 0.75, -0.4 - 0.4 * b)]
+	for i in to.size():
+		p[THIGH_L + i] = (p[THIGH_L + i] as Vector3).lerp(to[i], k * 0.85)
+	p[SPINE] = (p[SPINE] as Vector3) + Vector3(0.3 + 0.15 * b, 0.3 * a, 0.2 * b) * k
+
+
 ## Entre estos segundos de la levantada el pie derecho queda clavado en el piso.
 const PLANT := Vector2(0.45, 1.5)
 

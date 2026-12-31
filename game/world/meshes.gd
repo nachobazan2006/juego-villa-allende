@@ -587,8 +587,11 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 		var side := Vector3(cos(q * 1.57 + 0.4), 0, sin(q * 1.57 + 0.4)) * 0.28
 		var up := Vector3.UP * 0.34
 		var lay := layer("grass_tuft")
-		tuft.add_tri_smooth(up - side, up + side, side, Vector3.UP, Vector3.UP, Vector3.UP, Color.WHITE, lay, Vector2(0, 0.02), Vector2(1, 0.02), Vector2(1, 1))
-		tuft.add_tri_smooth(up - side, side, -side, Vector3.UP, Vector3.UP, Vector3.UP, Color.WHITE, lay, Vector2(0, 0.02), Vector2(1, 1), Vector2(0, 1))
+		var tint := Color(0.71, 0.81, 0.65)      # el color se eleva al cuadrado: el verde del pasto, no casi blanco
+		tuft.add_tri_smooth(up - side, up + side, side, Vector3.UP, Vector3.UP, Vector3.UP, tint, lay, Vector2(0, 0.02), Vector2(1, 0.02), Vector2(1, 1))
+		tuft.add_tri_smooth(up - side, side, -side, Vector3.UP, Vector3.UP, Vector3.UP, tint, lay, Vector2(0, 0.02), Vector2(1, 1), Vector2(0, 1))
+	for i in tuft.uv2s.size():
+		tuft.uv2s[i].y = 3.0
 	out["tuft"] = Builder.new().to_mesh(tuft)
 	var bin := Builder.new()
 	var green := Color(0.35, 0.48, 0.38)

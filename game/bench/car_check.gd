@@ -53,7 +53,7 @@ func _run() -> void:
 	(_main.get("traffic") as Traffic).clear()   # el tráfico tiene su propia prueba
 	(_main.get("people") as Pedestrians).clear()   # los vecinos tienen su propia prueba
 	await _ticks(40)
-	var p: Node3D = _main.get("player")
+	var p: Player = _main.get("player")
 	var s: Node3D = _main.get("sparring")
 	var rig: Node3D = _main.get("rig")
 	rig.set_process_unhandled_input(false)
@@ -164,7 +164,7 @@ func _run() -> void:
 	_check((body.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(cars[1].paint),
 			"el sedán conserva su color tras abollarse")
 	_check(absf(mine.global_position.y - floor_y) < 0.04, "el auto apoya en el piso, no se hunde")
-	await _ticks(120)
+	await _ticks(160)                      # rueda un poco antes de parar
 	_check(not other.is_physics_processing(), "el chocado se vuelve a dormir")
 
 	# Pared a fondo hasta fundirlo.
@@ -200,6 +200,53 @@ func _run() -> void:
 		_main.call("_toggle_car")
 	_check(not _main.get("driving") and p.visible, "se baja")
 	_check(mine.call("gap_to", p.global_position) < 1.0, "baja al lado del auto")
+
+	# Tocar de atrás a uno que va casi igual de rápido no es chocar una pared.
+	var a := cars[1]
+	var b := other as Car
+	a.health.revive()
+	b.health.revive()
+	for k: Array in [[a, 0.0, 16.6], [b, -7.0, 13.9]]:
+		var c := k[0] as Car
+		c.wake()
+		c.rotation = Vector3.ZERO
+		c.global_position = Vector3(40, floor_y + 0.02, k[1])
+		c.speed = k[2]
+		c.velocity = Vector3(0, 0, -k[2])
+	await _ticks(60)
+	_check(a.health.ratio() > 0.95 and b.health.ratio() > 0.95, "un toque de atrás casi no daña (%.2f)" % a.health.ratio())
+
+	# Al jugador lo tira al piso, no lo lleva parado.
+	p.get("health").call("revive")
+	p.global_position = Vector3(40, floor_y + 0.05, 40)
+	await _ticks(10)
+	a.global_position = Vector3(40, floor_y + 0.02, 46)
+	a.rotation = Vector3.ZERO
+	a.speed = 9.0
+	a.velocity = Vector3(0, 0, -9)
+	var top := 0.0
+	for z in 60:
+		await _ticks(1)
+		top = maxf(top, p.global_position.y - floor_y)
+	_check(p.body().down and top > 0.15 and not p.health.is_dead(), "el auto lo tira al piso (saltó %.2f m)" % top)
+	await _ticks(260)
+	_check(p.can_act() and p.get_collision_exceptions().is_empty(), "se levanta y vuelve a chocar con los autos")
+
+	# Un auto frenado justo encima: sale rodando al costado antes de pararse.
+	p.health.revive()
+	p.tumble(Vector3(0, 2, 0), 3.0)
+	await _ticks(50)
+	a.global_position = Vector3(p.global_position.x + 0.3, floor_y + 0.02, p.global_position.z)
+	a.rotation = Vector3.ZERO
+	a.speed = 0.0
+	a.velocity = Vector3.ZERO
+	await _ticks(4)
+	for z in 480:
+		await _ticks(1)
+		if not p.body().down:
+			break
+	_check(not p.body().down and a.gap_to(p.global_position) >= 0.4, "no se para adentro del auto (%.2f m)" % a.gap_to(p.global_position))
+	await _ticks(200)
 	await _ticks(300)
 
 	# Recorrido por la calle para mirar el mapa.

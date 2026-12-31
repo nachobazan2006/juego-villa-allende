@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 PASO = 1.0
 ALTO = 25.0
-FAROL = ("#ffb866", 19.0, 1.05, 6.7)          # naranja de sodio, radio, fuerza, altura
+FAROL = ("#ffdb66", 19.0, 1.05, 6.7)          # sodio (más naranja, el asfalto queda violeta), radio, fuerza, altura
 KIND_SHOP = {"retail", "commercial", "supermarket", "shop", "kiosk", "local"}
 
 

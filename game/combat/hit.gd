@@ -6,6 +6,7 @@ var damage := 0.0
 var dir := Vector3.ZERO  ## horizontal, normalizado: hacia donde sale despedido el que recibe
 var knockback := 0.0     ## m/s de empuje
 var heavy := false       ## golpe fuerte (último de la combinación): tumba más fácil
+var lift := 0.0          ## m/s hacia arriba: lo atropellaron y sale por el aire
 var source: Node3D
 var ground := false      ## patada al que ya está en el piso
 var kind := ""           ## golpe de HumanFight.MOVES ("" = el de siempre)

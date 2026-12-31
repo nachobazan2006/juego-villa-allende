@@ -5,6 +5,7 @@ import base64
 
 import numpy as np
 import shapely
+import shapely.prepared
 from shapely.geometry import box
 from shapely.ops import unary_union
 
@@ -27,15 +28,41 @@ def cell_box(i: int, j: int, size_m: float, cell_m: float):
     return box(x0, z0, x0 + cell_m, z0 + cell_m)
 
 
-def triangulate(geom, cx: float, cz: float) -> list[float]:
-    """Lista plana [x,z, x,z, x,z, ...] de triángulos (cada 6 números = 1 triángulo)."""
-    out: list[float] = []
-    for p in polygons_of(geom):
-        if p.area < 0.05:
+def _simple(p):
+    p = p.simplify(0.05)
+    return p.buffer(0) if p.is_empty or not p.is_valid else p
+
+
+def slits(layers: dict, solid=None) -> dict:
+    """Ranuras de hasta 5 cm que quedan entre dos pisos al simplificar cada uno por su lado: {capa que las tapa: forma}.
+
+    Se ven como rayitas de pasto. Las tapa la primera capa de la lista que las toque; contra lo verde no se notan.
+    Las veredas van primero: si ganara la calle, árboles y postes del borde quedarían parados sobre asfalto. solid: edificios, ahí no hace falta."""
+    hard = {k: v for k, v in layers.items() if k in FILL and not v.is_empty}
+    if not hard:
+        return {}
+    drawn = unary_union([_simple(p) for v in layers.values() for p in polygons_of(v) if p.area >= 0.05])
+    gaps = unary_union(list(layers.values())).difference(drawn)
+    if solid is not None:
+        gaps = gaps.difference(solid)
+    near = {k: shapely.prepared.prep(hard[k].buffer(0.01)) for k in FILL if k in hard}
+    out: dict = {}
+    for p in polygons_of(gaps):
+        if p.area < 0.002:
             continue
-        p = p.simplify(0.05)
-        if p.is_empty or not p.is_valid:
-            p = p.buffer(0)
+        touch = [k for k in near if near[k].intersects(p)]
+        if touch:
+            out.setdefault(touch[0], []).append(p)
+    return out
+
+
+FILL = ("sidewalk", "vereda_cemento", "vereda_vieja", "road", "cuneta", "path", "concrete", "parking", "plaza")
+
+
+def triangulate(geom, cx: float, cz: float, extra: list | None = None) -> list[float]:
+    """Lista plana [x,z, x,z, x,z, ...] de triángulos (cada 6 números = 1 triángulo). extra: ranuras, sin simplificar."""
+    out: list[float] = []
+    for p in [_simple(q) for q in polygons_of(geom) if q.area >= 0.05] + (extra or []):
         for sub in polygons_of(p):
             tris = shapely.constrained_delaunay_triangles(sub)
             for t in tris.geoms:
@@ -108,12 +135,15 @@ def build_cell(i: int, j: int, cbox, layers: dict, buildings: list[dict], trees:
                props: list | None = None, signs: list | None = None, fences: list | None = None,
                zone_half: float | None = None, maq: dict | None = None, hole=None, relief: list | None = None) -> dict:
     cx, cz = cbox.centroid.x, cbox.centroid.y
-    ground = {}
+    ground, parts = {}, {}
     used = []
     for kind, geom in layers.items():
         g = geom.intersection(cbox)
         used.append(g)
-        ground[kind] = triangulate(g, cx, cz)
+        parts[kind] = g
+    fill = slits(parts, unary_union([b["poly"] for b in buildings if b["kind"] != "roof" and b["poly"].intersects(cbox)]))
+    for kind, g in parts.items():
+        ground[kind] = triangulate(g, cx, cz, fill.get(kind))
     base = cbox.difference(unary_union(used))
     if hole is not None:
         base = base.difference(hole)

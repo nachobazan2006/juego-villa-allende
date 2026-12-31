@@ -103,6 +103,9 @@ func _old() -> void:
 		var m := _def(id)
 		_put(m.start_xz)
 		await _ticks(5)
+		if m.require_vehicle:
+			_check(_r.active == null and _r.hud_text(Vector3.ZERO, 0.0).contains("auto"), id + ": a pie no arranca y avisa")
+			_r.tick(0.0, Vector3(m.start_xz.x, 0, m.start_xz.y), true)
 		_check(_r.active == m, id + ": arranca en su marcador")
 		if m.require_vehicle:
 			_put(m.target_xz)
@@ -114,6 +117,12 @@ func _old() -> void:
 			await _ticks(5)
 		_check(_r.active == null and _r.won.has(id), id + ": se gana al llegar")
 		await _ticks(190)
+	_put(_def("a_pie_cartel").start_xz)
+	await _ticks(5)
+	_r.knocked_out()
+	_check(_r.active == null and _r.last_result.contains("K.O."), "quedar K.O. corta una misión vieja")
+	_put(Vector2(-200, 0))
+	await _ticks(200)
 	_put(_def("a_pie_cartel").start_xz)
 	await _ticks(5)
 	_r.cancel()

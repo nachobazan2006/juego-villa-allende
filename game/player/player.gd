@@ -48,6 +48,8 @@ var _already: Array[Node3D] = []
 var _attack_dir := Vector3.FORWARD
 var _guard_t := 0.0
 var _down_t := 0.0         ## tirado en el piso (se cayó de la moto)
+var _loose: Array[Car] = []  ## despedido: no choca con el auto que lo tiró ni con los que le pasan por encima
+var _under_t := 0.0          ## cuánto lleva esperando salir de abajo de un auto
 ## Sólo para capturas de control: --pose=<m/s> anima el cuerpo a esa velocidad sin moverlo.
 var _pose_speed := -1.0
 
@@ -117,9 +119,11 @@ func _physics_process(delta: float) -> void:
 			target_v *= clampf((_low_gap() - LOW_STAND) / 0.2, -1.0, 1.0)
 		elif fluid:                        # no se le mete encima: queda a distancia de brazo
 			target_v *= clampf((_gap() - ARM) / 0.25, 0.0, 1.0)
-	var accel := 14.0 if is_on_floor() else 4.0
-	velocity.x = move_toward(velocity.x, target_v.x, accel * speed * delta)
-	velocity.z = move_toward(velocity.z, target_v.z, accel * speed * delta)
+	var accel := (14.0 if is_on_floor() else 4.0) * speed
+	if _down_t > 0.0:                      # tirado resbala; en el aire casi no frena
+		accel = Sparring.SLIDE if is_on_floor() and velocity.y <= 0.0 else 0.5
+	velocity.x = move_toward(velocity.x, target_v.x, accel * delta)
+	velocity.z = move_toward(velocity.z, target_v.z, accel * delta)
 	var look := _attack_dir if _attack else dir
 	if face != Vector3.INF and not controls_enabled:
 		look = face - global_position
@@ -130,12 +134,20 @@ func _physics_process(delta: float) -> void:
 	if was_airborne and is_on_floor() and fall_speed > SAFE_FALL_SPEED:
 		take_hit(Hit.make((fall_speed - SAFE_FALL_SPEED) * FALL_DAMAGE, Vector3.ZERO, 0.0, null))
 	if _down_t > 0.0:
-		_down_t -= delta
+		_let_pass(1.0, 0.5)
+		if _slide_out(delta) and _down_t < HumanFall.RISE_S + 0.1 and _under_t < 3.0:
+			_under_t += delta
+		else:
+			_down_t -= delta
 		_visual.down = _down_t > HumanFall.RISE_S or health.is_dead()
 	_guard_t = maxf(0.0, _guard_t - delta)
 	_visual.guard = _guard_t > 0.0
 	var hs := Vector2(velocity.x, velocity.z).length() if _pose_speed < 0.0 else _pose_speed
 	_visual.animate(delta, hs, is_on_floor())
+	if _visual.down:
+		_visual.keep_out(self)
+	if _down_t <= 0.0 and not _loose.is_empty():
+		_clear_of_cars()
 
 
 func _update_attack(delta: float) -> void:
@@ -256,13 +268,18 @@ func _gap() -> float:
 func take_hit(hit: Hit) -> void:
 	if invulnerable or health.is_dead():
 		return
-	velocity += hit.dir * hit.knockback
+	if hit.source is Car and _down_t > 0.0:      # ya está en el piso: no lo siguen golpeando
+		return
+	if hit.lift > 0.0:
+		tumble(hit.dir * hit.knockback + Vector3.UP * hit.lift, 3.5)
+	else:
+		velocity += hit.dir * hit.knockback
 	_guard_t = GUARD_S
 	if health.apply(hit):
 		_attack = null
 		_queued = false
 		_visual.down = true
-	else:
+	elif _down_t <= 0.0:
 		_visual.flinch(hit.kind)
 
 
@@ -281,7 +298,52 @@ func tumble(v: Vector3, seconds: float) -> void:
 	velocity = v
 	_down_t = seconds
 	_attack = null
-	_visual.down = true
+	_queued = false
+	_under_t = 0.0
+	_let_pass(1.6, 0.0)
+	var was := rotation.y
+	_down_t = maxf(seconds, _visual.launch(v, was) + HumanFall.RISE_S + 0.6)
+	if rig and v.length() > 5.0:
+		rig.shake(1.0, 0.25)
+
+
+## No choca con los autos que tenga a menos de `gap` metros y vayan al menos a `speed` m/s.
+func _let_pass(gap: float, speed: float) -> void:
+	for c: Car in get_tree().get_nodes_in_group("cars"):
+		if not _loose.has(c) and c.global_position.distance_squared_to(global_position) < 25.0 and c.moving() >= speed and c.gap_to(global_position) < gap:
+			_loose.append(c)
+			add_collision_exception_with(c)
+
+
+## Si un auto frenó encima, se va corriendo hacia el costado libre. Devuelve si todavía está abajo.
+func _slide_out(delta: float) -> bool:
+	var under := false
+	for v: Variant in _loose:
+		if not is_instance_valid(v):
+			continue
+		var c := v as Car
+		if c.moving() > 0.5 or c.gap_to(global_position) >= 0.5 or absf(c.global_position.y - global_position.y) > 1.5:
+			continue
+		under = true
+		var x := c.to_local(global_position).x
+		var s := 1.0 if x >= 0.0 else -1.0
+		var out := c.global_basis.x.slide(Vector3.UP).normalized() * s
+		var need := c.def.size.x * 0.5 + 0.5 - absf(x)
+		if test_move(global_transform.translated(Vector3.UP * 0.1), out * need) and _under_t < 1.5:
+			out = -out
+		move_and_collide(out * 1.6 * delta)
+	return under
+
+
+## Vuelve a chocar con cada auto cuando ya no lo tiene encima.
+func _clear_of_cars() -> void:
+	for i in range(_loose.size() - 1, -1, -1):
+		var v: Variant = _loose[i]
+		if is_instance_valid(v) and (v as Car).gap_to(global_position) < 0.4:
+			continue
+		if is_instance_valid(v):
+			remove_collision_exception_with(v)
+		_loose.remove_at(i)
 
 
 func body() -> Human:

@@ -347,7 +347,7 @@ func _on_crashed(impact: float, c: Car) -> void:
 	if c.ai == null:
 		return
 	if c.def.bike and impact > FALL_OFF:
-		throw_rider(c, c.velocity * 0.5)
+		throw_rider(c, c.throw_velocity(), true)
 	elif c.is_wrecked():
 		evict(c, null)
 	else:
@@ -359,7 +359,7 @@ func _on_punched(hit: Hit, c: Car) -> void:
 	if c.ai == null:
 		return
 	if c.def.bike and hit.heavy:
-		throw_rider(c, hit.dir * 3.0)
+		throw_rider(c, hit.dir * 3.0 + Vector3.UP * 2.0)
 	elif c.is_wrecked() or (hit.source is Player and randf() < 0.2 and c.speed < 1.5):
 		var p := evict(c, null)
 		if p and hit.source is Player and not c.is_wrecked():
@@ -370,9 +370,14 @@ func _on_punched(hit: Hit, c: Car) -> void:
 
 
 ## El de la moto sale despedido y queda en el piso un rato.
-func throw_rider(c: Car, v: Vector3) -> void:
+## over = sale para adelante desde el asiento, no para el costado.
+func throw_rider(c: Car, v: Vector3, over := false) -> void:
+	c.fallen = true
 	var p := evict(c, null)
 	if p:
+		if over:
+			p.global_position = c.global_position + Vector3.UP * 0.4
+		p.rotation.y = c.rotation.y
 		p.fall(v, 3.2)
 
 

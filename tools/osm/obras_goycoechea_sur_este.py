@@ -484,6 +484,9 @@ def _tramo_emun_cementerio(q: Sur) -> None:
             ke.box(xw - 0.05, xw + 0.05, 0.12, 3.0, -18.5, -4.5, "#6f8a96", "glass", True)
         for zw in (-18.5, -4.5):
             ke.box(xc, xc + 10.0, 0.12, 3.4, zw - 0.05, zw + 0.05, "#22252a", "reja", True)
+            ke.box(xc - 0.05, xc + 10.05, 3.36, 3.44, zw - 0.04, zw + 0.04, DARK, "metal")
+            for i in range(5):
+                ke.box(xc + i * 2.5 - 0.04, xc + i * 2.5 + 0.04, 0.12, 3.4, zw - 0.04, zw + 0.04, DARK, "metal")
         for xp_l in (xc + 2.0, xc + 8.0):
             ke.cyl(xp_l, 0.0, -4.3, 0.06, 5.8, DARK, "metal")
             ke.box(xp_l - 0.25, xp_l + 0.25, 5.65, 5.85, -4.35, -4.15, "#eef4ff", "luz")

@@ -36,6 +36,10 @@ var _guard_k := 0.0
 var _air_k := 0.0
 var _fall_t := -1.0           ## segundos de caída o de levantada (-1 = de pie)
 var _rising := false
+var _rolls := 0.0            ## vueltas que da rodando (el signo dice para qué lado)
+var _roll_t := 0.0
+var _roll_s := 0.0           ## segundos desde el golpe hasta que deja de rodar
+var _whirl := 0.0            ## lo que le falta girar al que sale despedido
 var _sit_k := 0.0
 var _sit_h := 0.45
 var _twist := 0.0
@@ -103,6 +107,57 @@ func flinch(kind := "") -> void:
 	_atk = null
 
 
+## Lo despiden con esa velocidad. Con poca fuerza cae de espaldas; con más, queda atravesado, gira en el aire y rueda
+## hasta frenar. Orienta al cuerpo que lo lleva (`was` = hacia dónde miraba) y devuelve cuánto tarda en quedar quieto.
+func launch(v: Vector3, was: float) -> float:
+	var carrier := get_parent() as Node3D
+	var hs := Vector2(v.x, v.z).length()
+	_rolls = 0.0
+	_roll_t = 0.0
+	_roll_s = maxf(v.y, 0.0) * 0.1 + hs / Sparring.SLIDE
+	if hs > 1.0:
+		carrier.rotation.y = atan2(v.x, v.z)
+	if hs > 5.5:
+		var side := 1.0 if wrapf(was - carrier.rotation.y, -PI, PI) > 0.0 else -1.0      # por el lado más corto
+		carrier.rotation.y += side * PI * 0.5
+		_rolls = side * clampf(roundf(hs / 7.0), 1.0, 2.0)
+	fling(wrapf(was - carrier.rotation.y, -PI, PI))
+	return _roll_s
+
+
+## Tirado, el cuerpo es mucho más largo que la cápsula que choca: si la cabeza o los pies se meten en algo, corre a `who`.
+func keep_out(who: CharacterBody3D) -> void:
+	if _skel == null or not down:
+		return
+	var skip: Array[RID] = [who.get_rid()]
+	for b in who.get_collision_exceptions():
+		skip.append(b.get_rid())
+	for b: String in ["Head", "L Foot", "R Foot"]:
+		var tip := _skel.global_transform * _skel.get_bone_global_pose(_bones[b]).origin
+		tip.y = maxf(tip.y, who.global_position.y + 0.25)
+		var from := Vector3(who.global_position.x, tip.y, who.global_position.z)
+		if from.distance_squared_to(tip) < 0.01:
+			continue
+		tip += from.direction_to(tip) * 0.14
+		var q := PhysicsRayQueryParameters3D.create(from, tip, CellBuilder.WORLD_LAYER | CellBuilder.TRUNK_LAYER | Car.CAR_LAYER, skip)
+		var r := who.get_world_3d().direct_space_state.intersect_ray(q)
+		if r.is_empty() or absf(r.normal.y) > 0.6:
+			continue
+		var n := Vector3(r.normal.x, 0.0, r.normal.z).normalized()
+		who.move_and_collide(n * maxf(0.0, (r.position - tip).dot(n)))
+		var into := minf(0.0, who.velocity.dot(n))
+		who.velocity -= n * into
+
+
+## Sale despedido: cae ya desarmado y gira en el aire desde donde miraba.
+func fling(from_yaw: float) -> void:
+	down = true
+	_rising = false
+	_fall_t = 0.3
+	_whirl = from_yaw
+	rotation.y = _whirl
+
+
 ## Se encoge al recibir una patada estando tirado.
 func jolt() -> void:
 	_jolt_t = JOLT_S
@@ -134,6 +189,10 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 		_stop_t -= delta
 		position.x = randf_range(-_shake, _shake) if _stop_t > 0.0 else 0.0
 		return
+	if _whirl != 0.0:
+		_whirl = move_toward(_whirl, 0.0, delta * 9.0)
+		rotation.y = _whirl
+	_roll_t += delta
 	_step_fall(delta)
 	_jolt_t = maxf(0.0, _jolt_t - delta)
 	if _fall_t >= 0.0:
@@ -183,6 +242,7 @@ func _step_fall(delta: float) -> void:
 	elif _fall_t >= 0.0:
 		if not _rising:
 			_rising = true
+			_rolls = 0.0
 			_fall_t = 0.0
 		_fall_t += delta
 		if _fall_t >= HumanFall.RISE_S:
@@ -194,6 +254,10 @@ func stand() -> void:
 	down = false
 	_rising = false
 	_fall_t = -1.0
+	_rolls = 0.0
+	if _whirl != 0.0:
+		_whirl = 0.0
+		rotation.y = 0.0
 	_skel.position = _base
 
 
@@ -208,6 +272,9 @@ func _fall_pose() -> float:
 		p[HumanFall.SPINE] += Vector3(0.45, 0.3, 0) * k
 		for leg: int in [HumanFall.THIGH_L, HumanFall.THIGH_R]:
 			p[leg] += Vector3(0, 0.45, 0) * k
+	var loose := _roll_k()
+	if loose > 0.0:
+		HumanFall.flop(p, _roll_t, loose)
 	var spine: Vector3 = p[HumanFall.SPINE]
 	_skel.set_bone_pose_rotation(0, Quaternion.from_euler(Vector3(tilt.x, 0, tilt.z)) * _skel.get_bone_pose_rotation(0))
 	_turn("Spine1", Quaternion.from_euler(Vector3(spine.x, spine.z, 0)))
@@ -233,9 +300,29 @@ func _fall_pose() -> float:
 	# manos y pies que quedaron por debajo del piso: se apoyan
 	for i in 2:
 		var s := 1.0 if i == 0 else -1.0
-		_support([SIDES[i] + " Thigh", SIDES[i] + " Calf", SIDES[i] + " Foot"], ankle, Vector3(0.2 * s, 0.6, 1), w)
-		_support([SIDES[i] + " UpperArm", SIDES[i] + " Forearm", SIDES[i] + " Hand"], 0.08, Vector3(s, 0.5, -0.4), w)
+		_support([SIDES[i] + " Thigh", SIDES[i] + " Calf", SIDES[i] + " Foot"], ankle, Vector3(0.2 * s, 0.6, 1), w * (1.0 - loose))
+		_support([SIDES[i] + " UpperArm", SIDES[i] + " Forearm", SIDES[i] + " Hand"], 0.08, Vector3(s, 0.5, -0.4), w * (1.0 - loose))
+	if loose > 0.0:
+		_roll_over(loose)
 	return w
+
+
+## Cuánto manda el revolcón sobre la postura (0 = ya quedó quieto).
+func _roll_k() -> float:
+	return 0.0 if _rolls == 0.0 or _rising else smoothstep(_roll_s, _roll_s * 0.72, _roll_t)
+
+
+## Da vuelta el cuerpo entero sobre su largo, cada vez más lento, y lo apoya en lo que quede más abajo.
+func _roll_over(k: float) -> void:
+	var left := pow(1.0 - clampf(_roll_t / _roll_s, 0.0, 1.0), 2.0)
+	var hip := _skel.get_bone_global_pose(_bones["Pelvis"]).origin
+	_skel.set_bone_pose_rotation(0, Quaternion(Vector3.BACK, _rolls * TAU * left) * _skel.get_bone_pose_rotation(0))
+	var moved := _skel.get_bone_global_pose(_bones["Pelvis"]).origin
+	var low := INF
+	for b: String in HumanFall.ROUND:
+		low = minf(low, _skel.get_bone_global_pose(_bones[b]).origin.y - float(HumanFall.ROUND[b]))
+	_skel.position += (_skel.basis * Vector3(hip.x - moved.x, 0.0, hip.z - moved.z))
+	_skel.position.y = lerpf(_skel.position.y, -low * _size, smoothstep(0.0, 0.5, k))
 
 
 func _lowest(touch: Dictionary) -> float:

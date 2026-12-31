@@ -18,7 +18,7 @@ static func add(bld: Meshes.Builder, cut: Meshes.Builder, boxes: Array, labels: 
 		BorderProps.add(bld, cut, boxes, p, center, m)
 		return
 	if ty == "piezas":
-		Piezas.add(bld, boxes, labels, p, center, m)
+		Piezas.add(bld, boxes, labels, p, center, m, cut)
 		return
 	var pa: Array = p["pos"]
 	var pos2 := Vector2(float(pa[0]), float(pa[1])) * m

@@ -12,6 +12,10 @@ const BODY_MASK := 8 | 2           ## peatones (Melee.NPC_LAYER) y jugador a pie
 const CRASH_MIN := 4.0             ## m/s de golpe que ya abollan
 const CRASH_DAMAGE := 3.2          ## daño por cada m/s por encima
 const RUN_OVER_MIN := 2.5
+const FLY_MIN := 4.2               ## m/s: más despacio sólo lo empuja
+const OVER_MIN := 13.0             ## m/s: desde acá pasa por arriba del capot
+const BOUNCE := 0.2
+const LYING := 1.38                ## moto tirada en el piso
 const PUNCH_K := 0.35              ## la chapa aguanta más que una persona
 const PARKED_RANGE := 170.0
 const STAND := 0.14                ## moto apoyada en la pata
@@ -45,6 +49,10 @@ var _beam: SpotLight3D
 var _smoke: CPUParticles3D
 var _hit_t: Dictionary = {}        ## cuerpo -> segundos hasta poder atropellarlo de nuevo
 var _crash_t := 0.0
+var _yaw_v := 0.0                  ## rad/s de trompo que deja un choque
+var fallen := false                ## moto volcada, hasta que alguien la levante
+var last_v := Vector3.ZERO         ## velocidad en el plano justo antes de moverse (para saber cuánto traía al chocar)
+static var _sparks: CPUParticles3D ## uno solo para todos
 var _bumper_shape: BoxShape3D
 
 
@@ -129,6 +137,7 @@ func _build_moving() -> void:
 func _sleep() -> void:
 	velocity = Vector3.ZERO
 	speed = 0.0
+	_yaw_v = 0.0
 	set_physics_process(false)
 	set_process(false)
 
@@ -157,6 +166,7 @@ func set_rider(model: String) -> void:
 		rider = null
 	if model == "" or not def.bike:
 		return
+	fallen = false
 	rider = Human.new()
 	rider.model = model
 	_tilt.add_child(rider)
@@ -206,6 +216,8 @@ func _physics_process(delta: float) -> void:
 	# Giro: más fuerte a baja velocidad, nunca parado.
 	var sf := clampf(absf(speed) / (3.0 if ai else 6.0), 0.0, 1.0) * (1.0 - 0.45 * absf(speed) / def.max_speed)
 	rotation.y += steer * def.steer_rate * sf * signf(speed) * delta
+	rotation.y += _yaw_v * delta
+	_yaw_v = move_toward(_yaw_v * exp(-3.5 * delta), 0.0, 0.6 * delta)
 	_steer_vis = steer
 	var fwd := -global_basis.z
 	var desired := fwd * speed
@@ -214,33 +226,79 @@ func _physics_process(delta: float) -> void:
 	velocity.x = horiz.x
 	velocity.z = horiz.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - gravity * delta
+	last_v = horiz
 	_run_over(delta, horiz)
 	move_and_slide()
 	_crash_t -= delta
-	_check_crash(horiz)
+	var hit := _check_crash(horiz, delta)
 	# Si una pared frena al auto, la velocidad interna se ajusta a la real.
 	var actual := get_real_velocity().dot(fwd)
-	if absf(actual) < absf(speed) - 4.0:
+	if not hit and absf(actual) < absf(speed) - 4.0:
 		speed = actual
-	if not driven and ai == null and absf(speed) < 0.1 and horiz.length() < 0.1 and is_on_floor():
+	if not driven and ai == null and absf(speed) < 0.1 and horiz.length() < 0.1 and absf(_yaw_v) < 0.1 and is_on_floor() and _settled():
 		_sleep()
 
 
-func _check_crash(before: Vector3) -> void:
+## Choque contra una pared u otro auto. Cuenta la velocidad de uno respecto del otro y se reparte según el peso.
+func _check_crash(before: Vector3, delta: float) -> bool:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var n := c.get_normal()
 		if absf(n.y) > 0.5:
 			continue
-		var impact := maxf(0.0, -before.dot(n))
+		n = Vector3(n.x, 0.0, n.z).normalized()
 		var other := c.get_collider() as Car
-		if other and impact > 0.5:
-			other.shove(-n * impact * 0.6, c.get_position(), impact)
-		if impact > 1.0:
-			speed *= 0.65 if other else 0.4
+		var theirs := Vector3(other.velocity.x, 0.0, other.velocity.z) if other else Vector3.ZERO
+		var impact := maxf(0.0, (theirs - before).dot(n))
+		var at := Vector3.ZERO
+		for k in c.get_collision_count():
+			at += c.get_position(k) / c.get_collision_count()
+		var kick := (1.0 + (BOUNCE if impact > CRASH_MIN else 0.0)) * impact
+		var felt := impact                       # lo que se siente adentro: contra otro auto, menos que contra una pared
+		if other:
+			var mine := kick * other._mass() / (_mass() + other._mass())
+			other.shove(-n * (kick - mine), at, impact * 0.75)
+			kick = mine
+			felt *= 0.75
+		var after := before + n * kick
+		var fwd := -global_basis.z
+		velocity.x = after.x
+		velocity.z = after.z
+		speed = after.dot(fwd)
 		if impact > CRASH_MIN:
-			crash(impact, c.get_position())
-		return
+			_twirl(n * kick * (1.0 if other else 0.5), at)
+		if other == null and absf(fwd.dot(n)) < 0.6 and absf(speed) > 1.0:      # roza la pared: se acomoda a lo largo
+			var along := (fwd - n * fwd.dot(n)).normalized()
+			rotation.y = rotate_toward(rotation.y, atan2(-along.x, -along.z), 2.2 * delta)
+			speed = move_toward(speed, 0.0, 3.0 * delta)
+		if felt > CRASH_MIN:
+			crash(felt, at)
+		return true
+	return false
+
+
+func _mass() -> float:
+	return 0.2 if def.bike else 1.0
+
+
+## Un golpe lejos del centro lo hace girar.
+func _twirl(push: Vector3, at: Vector3) -> void:
+	_yaw_v = clampf(_yaw_v + (at - global_position).cross(push).y * 0.2, -4.0, 4.0)
+
+
+## Con qué velocidad sale el que va en la moto al chocar.
+func throw_velocity() -> Vector3:
+	var v := last_v * 0.55
+	return v + Vector3.UP * clampf(2.5 + last_v.length() * 0.2, 3.0, 6.0)
+
+
+func _rest_lean() -> float:
+	return LYING if fallen else STAND
+
+
+## La moto sola no se duerme a medio caer.
+func _settled() -> bool:
+	return not def.bike or _tilt == null or absf(_tilt.rotation.z - _rest_lean()) < 0.03
 
 
 ## Una piña: abolla apenas, sacude la carrocería y avisa al que maneja.
@@ -264,9 +322,65 @@ func take_hit(hit: Hit) -> void:
 ## Lo empuja otro auto.
 func shove(push: Vector3, at: Vector3, impact: float) -> void:
 	wake()
+	last_v = Vector3(velocity.x, 0.0, velocity.z)
 	velocity += Vector3(push.x, 0.0, push.z)
+	speed = velocity.dot(-global_basis.z) * (1.0 if driven or ai else 0.6)      # sin nadie adentro rueda menos
 	if impact > CRASH_MIN:
-		crash(impact * 0.8, at)
+		_twirl(push, at)
+		crash(impact, at)
+
+
+## Cabecea hacia donde le pegaron.
+func _nod(impact: float, at: Vector3) -> void:
+	if def.bike or _body == null:
+		return
+	var p := to_local(at)
+	var k := clampf(impact * 0.005, 0.02, 0.075)
+	var a := Vector3(signf(p.z) * k, 0.0, 0.0) if absf(p.z) / def.size.z > absf(p.x) / def.size.x else Vector3(0.0, 0.0, -signf(p.x) * k)
+	var tw := create_tween()
+	for s: Array in [[a, 0.06], [a * -0.45, 0.13], [Vector3.ZERO, 0.16]]:
+		tw.tween_property(_body, "rotation", s[0], s[1])
+		tw.parallel().tween_property(_lights, "rotation", s[0], s[1])
+
+
+## Chispas y vidrios: un solo emisor que va a donde es el choque.
+func _burst(at: Vector3, impact: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(at) > 60.0:
+		return
+	if not is_instance_valid(_sparks):
+		_sparks = CPUParticles3D.new()
+		_sparks.one_shot = true
+		_sparks.emitting = false
+		_sparks.explosiveness = 1.0
+		_sparks.amount = 18
+		_sparks.lifetime = 0.55
+		_sparks.local_coords = false
+		_sparks.direction = Vector3.UP
+		_sparks.spread = 75.0
+		_sparks.gravity = Vector3(0, -14, 0)
+		_sparks.scale_amount_min = 0.5
+		_sparks.scale_amount_max = 1.3
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.45, 0.5, 1.0])
+		ramp.colors = PackedColorArray([Color(1.0, 0.85, 0.45), Color(1.0, 0.55, 0.15), Color(0.8, 0.9, 0.95), Color(0.75, 0.85, 0.9)])
+		ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		_sparks.color_initial_ramp = ramp
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.07, 0.07)
+		qm.material = m
+		_sparks.mesh = qm
+		_sparks.finished.connect(_sparks.hide)
+		get_tree().root.add_child(_sparks)      # no en el tráfico: ahí sólo van autos
+	_sparks.global_position = Vector3(at.x, global_position.y + def.belt_h * 0.7, at.z)
+	_sparks.initial_velocity_min = 2.0
+	_sparks.initial_velocity_max = clampf(impact * 0.6, 4.0, 9.0)
+	_sparks.show()
+	_sparks.restart()
 
 
 func crash(impact: float, at: Vector3) -> void:
@@ -274,9 +388,26 @@ func crash(impact: float, at: Vector3) -> void:
 		return
 	_crash_t = 0.35
 	health.apply(Hit.make((impact - CRASH_MIN) * CRASH_DAMAGE, Vector3.ZERO, 0.0, null))
-	_dent(at, clampf(impact * 0.018, 0.06, 0.3))
+	_dent(at, clampf(impact * 0.026, 0.06, 0.42))
+	_nod(impact, at)
+	if impact > 6.0:
+		_burst(at, impact)
 	_update_smoke()
 	crashed.emit(impact)
+
+
+## Despacio, empujón para el costado; más rápido sale volando para adelante; muy rápido pasa por arriba del auto.
+func _body_hit(sp: float, dir: Vector3, side: Vector3) -> Hit:
+	if sp <= FLY_MIN:
+		return Hit.make((sp - 1.0) * 2.0, dir + side * 2.5, sp * 1.3, self)
+	var over := sp > OVER_MIN and not def.bike
+	if over:                               # además se va para un lado: si el auto frena, no le cae adentro
+		var across := dir.cross(Vector3.UP)
+		var k := side.dot(across)
+		side = across * (signf(k) if absf(k) > 0.05 else [-1.0, 1.0].pick_random()) * 0.55
+	var h := Hit.make((sp - 1.0) * 6.0, dir + side, sp * 0.45 if over else minf(sp * 1.15, 15.0), self, true)
+	h.lift = clampf(5.0 + sp * 0.12, 6.5, 8.5) if over else 1.8 + sp * 0.16
+	return h
 
 
 ## Golpea a las personas que toca. Cuanto más rápido, más daño y más lejos salen.
@@ -302,7 +433,9 @@ func _run_over(delta: float, v: Vector3) -> void:
 			continue     # quedó atrás: no lo toca la trompa
 		_hit_t[b.get_instance_id()] = 1.0
 		var side := (to - v / sp * to.dot(v / sp)).normalized() * 0.35
-		b.call("take_hit", Hit.make((sp - 1.0) * 6.0, v / sp + side, sp * 0.75, self, sp > 4.0))
+		b.call("take_hit", _body_hit(sp, v / sp, side))
+		if sp <= FLY_MIN:
+			_hit_t[b.get_instance_id()] = 0.3      # sigue adelante de la trompa: lo vuelve a empujar
 		speed *= 0.88
 		ran_over.emit(b)
 
@@ -349,6 +482,7 @@ func _update_smoke() -> void:
 		_smoke.position = Vector3(0, def.hood_h, def.axle_front * def.size.z)
 		_smoke.amount = 18
 		_smoke.lifetime = 1.8
+		_smoke.preprocess = 1.8      # sin esto, las que no nacieron se ven como una bola negra
 		_smoke.local_coords = false
 		_smoke.direction = Vector3.UP
 		_smoke.spread = 15.0
@@ -390,8 +524,9 @@ func _process(delta: float) -> void:
 		if i < _wheels.size() / 2:
 			_wheels[i].rotation.y = lerpf(_wheels[i].rotation.y, _steer_vis * (0.12 if def.bike else 0.45), clampf(delta * 12.0, 0.0, 1.0))
 	if def.bike:
-		var lean := STAND if rider == null else clampf(_steer_vis * absf(speed) * 0.045, -0.6, 0.6)
+		var lean := _rest_lean() if rider == null else clampf(_steer_vis * absf(speed) * 0.045, -0.6, 0.6)
 		_tilt.rotation.z = lerpf(_tilt.rotation.z, lean, clampf(delta * 6.0, 0.0, 1.0))
+		_tilt.position.y = def.size.x * 0.3 * smoothstep(0.7, LYING, _tilt.rotation.z)
 	var braking := driven and Input.get_axis("move_back", "move_forward") < 0.0 and speed > 0.5
 	if ai:
 		braking = ai.throttle < -0.1 or ai.limit < 0.3

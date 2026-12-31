@@ -360,13 +360,16 @@ def _tramo_deportivo_alem(q: Sur) -> None:
 
     # Carteleras grandes (s = 702..746) + largo muro negro con pilastras verde esmeralda + garita + pórtico esmeralda (s = 749..786, #013-#016)
     kw = q.eje_sw(706.0, 786.0, 7.2)[2]
-    # Tramo SE (x = 0..37 -> s = 786..749): muro negro con zócalo de piedra, pilastras y cornisa verdes + pórtico esmeralda en esquina Alem
-    kw.box(0.0, 5.8, 0.0, 3.8, -4.5, 0.1, "#3aae5e", "plaster", True)
-    kw.box(5.8, 37.0, 0.0, 0.55, -0.35, 0.05, PIEDRA, "piedra", True)
-    kw.box(5.8, 37.0, 0.55, 2.85, -0.30, 0.0, "#26282b", "plaster", True)
-    kw.box(5.8, 37.0, 2.85, 3.12, -0.35, 0.08, "#38a673", "plaster")
-    for i in range(9):
-        xp = 5.8 + i * 3.88
+    # Tramo SE (s = 786..749): muro negro con zócalo de piedra, pilastras y cornisa verdes + pórtico esmeralda en esquina Alem
+    # Pórtico: dos pilares y dintel, desde x = 3.6 (antes de eso ya es la vereda de Alem)
+    for xp in (3.6, 7.4):
+        kw.box(xp, xp + 0.6, 0.0, 3.1, -0.65, 0.05, "#3aae5e", "plaster", True)
+    kw.box(3.5, 8.1, 3.1, 3.8, -0.72, 0.12, "#3aae5e", "plaster")
+    kw.box(8.0, 37.0, 0.0, 0.55, -0.35, 0.05, PIEDRA, "piedra", True)
+    kw.box(8.0, 37.0, 0.55, 2.85, -0.30, 0.0, "#26282b", "plaster", True)
+    kw.box(8.0, 37.0, 2.85, 3.12, -0.35, 0.08, "#38a673", "plaster")
+    for i in range(1, 9):
+        xp = 8.0 + i * 3.6
         kw.box(xp - 0.18, xp + 0.18, 0.55, 2.95, -0.34, 0.08, "#38a673", "plaster")
     # Techo largo de tejas coloniales que asoma detrás del muro + garita de colectivo adelante (#015)
     hip(kw, 8.0, 35.0, -11.0, -2.5, 2.8, 4.4, 3.6, TILE)

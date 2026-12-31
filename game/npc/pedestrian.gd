@@ -220,6 +220,9 @@ func fall(v: Vector3, seconds: float) -> void:
 	_down_t = seconds
 	_visual.down = true
 	_solid(false)
+	if v.y > 0.0:
+		var was := rotation.y
+		_fly(v.y, was)
 
 
 func _physics_process(delta: float) -> void:
@@ -231,7 +234,7 @@ func _physics_process(delta: float) -> void:
 	if seat and _sit != Sit.GO:
 		_sit_step(delta)
 		return
-	velocity.y = 0.0 if is_on_floor() else velocity.y - gravity * delta
+	_fall_step(delta)
 	var want := Vector3.ZERO
 	if is_down():
 		_was_down = true
@@ -246,7 +249,7 @@ func _physics_process(delta: float) -> void:
 			_was_down = false
 			_rest_t = 0.9
 		want = _decide(delta)
-	var acc := FRICTION if is_down() or _visual_flinching() else 12.0
+	var acc := _friction() if is_down() or _visual_flinching() else 12.0
 	velocity.x = move_toward(velocity.x, want.x, acc * delta)
 	velocity.z = move_toward(velocity.z, want.z, acc * delta)
 	var face := want
@@ -257,6 +260,8 @@ func _physics_process(delta: float) -> void:
 	_part()
 	move_and_slide()
 	_animate(delta, Vector2(velocity.x, velocity.z).length() if not is_down() else 0.0)
+	if is_down():
+		_visual.keep_out(self)
 
 
 ## Lejos de la cámara se anima cada varios cuadros.

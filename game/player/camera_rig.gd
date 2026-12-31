@@ -12,6 +12,7 @@ var auto_follow := false  ## en el auto y en el recorrido automático, la cámar
 var closeup: Node3D        ## con quién está hablando: la cámara se arrima a los dos
 var _close_k := 0.0
 var _close_at := Vector3.ZERO
+var _shake_m := 0.09       ## m de la sacudida más fuerte
 var _shake := 0.0          ## 0 a 1; baja sola
 var _arm: SpringArm3D
 var camera: Camera3D
@@ -48,8 +49,8 @@ func set_target(t: Node3D, length: float, height: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 4.5)
-	camera.h_offset = randf_range(-1.0, 1.0) * _shake * _shake * 0.09
-	camera.v_offset = randf_range(-1.0, 1.0) * _shake * _shake * 0.09
+	camera.h_offset = randf_range(-1.0, 1.0) * _shake * _shake * _shake_m
+	camera.v_offset = randf_range(-1.0, 1.0) * _shake * _shake * _shake_m
 	if target == null:
 		return
 	if auto_follow:
@@ -67,8 +68,9 @@ func _physics_process(delta: float) -> void:
 	_arm.spring_length = lerpf(_arm.spring_length, arm_length * (1.0 - 0.36 * near), clampf(delta * 4.0, 0.0, 1.0))
 
 
-## Sacudida de impacto (0 a 1).
-func shake(k: float) -> void:
+## Sacudida de impacto (0 a 1). meters = cuánto se corre la más fuerte.
+func shake(k: float, meters := 0.09) -> void:
+	_shake_m = meters
 	_shake = maxf(_shake, k)
 
 

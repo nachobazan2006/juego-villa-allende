@@ -349,6 +349,26 @@ El menú es `StreetMenu`, pintado en el asfalto (parche del usuario): al empezar
 Tramo de 1,1 km desde la salida sudeste de la rotonda de Av. Bodereau (~1267) hasta Complejo Barceló (~2160, pasando Del Niágara), relevado con 74 capturas del usuario (casi todas de enero de 2026), trazas de OSM (`data/raw/recorrido_sur`, que conserva intacto `data/raw/recorrido` para `"antes"`) y parcelas catastrales de IDECOR: `tools/osm/obras_goycoechea_sur.py` (ejes curvilíneos sobre cada mano de OSM, cantero central con cordón amarillo, alumbrado, semáforos, carteles viales y Barceló), `obras_goycoechea_sur_este.py` (vereda impar NE: GNC La Cañada, Baterías Marín, Disco, Auto Express, Valkiria, Ferrocons, Bridgestone, Alto Village, Cloro Super, Lagarez/Todo Suspensión, monoblocks, El Arriero, Taller Allocco, Ferremar, Pupy/Nutribon, La Previa, Ferrucci, EMUN y Cementerio Parque) y `obras_goycoechea_sur_oeste.py` (vereda par SO: La Rotonda, Naranja X, Monk, Electro Mundo, Villa Vet, Las Piedritas/Karú, Okey, Menzi Almada, JGL, Bolaños, Seguros, Casa D'Agostino, MF/Durlock, Kapa, Predio Deportivo, canchas, Algarrobo, tira blanca con escalinata y La Granja); 64 carteles en `carteles_goycoechea_sur.py`. Calzadas de 7 m (`"anchos"`) para respetar el cantero central; lo tapado por árboles o ilegible va sin nombre; anchos finos, alturas y retiros interiores son estimados. En `recorrido.json` (`"sin_trafico"`, que vale sólo para su etapa) se marcan sin tráfico dos derivadores cortos de la rotonda de Bodereau que partían el anillo por debajo del largo mínimo de `traffic.py`.
 Al integrarlo en `misiones`, el mapa anterior completo (con Río, iglesia y plaza Belgrano) pasó a ser la etapa `"antes"` del sector: `recorrido.json` queda con tres etapas encadenadas. Comparado celda por celda: fuera del sector, casas y árboles quedan idénticos.
 
+## 89. Choques y atropellos
+
+- **Autos:** el choque se calcula con la velocidad de uno respecto del otro y se reparte según el peso. Hay rebote, trompo si el golpe es lejos del centro y cabeceo. Rozar una pared acomoda el auto a lo largo en vez de frenarlo.
+- **Atropellos** (`Car._body_hit`): hasta 15 km/h empuja; más rápido sale volando para adelante; desde 47 km/h pasa por arriba del auto y cae a un costado. `Hit.lift` marca que sale por el aire, y sirve igual para gente y jugador. `Human.launch` lo deja atravesado y lo hace girar y rodar hasta frenar; con poca fuerza sólo cae de espaldas.
+- **Tirado, el jugador no choca con el auto que lo tiró** ni con los que le pasan por encima (`Player._loose`), ni recibe otro atropello. Si uno frena encima, rueda al costado antes de pararse.
+- **Paredes:** el cuerpo acostado mide el triple que la cápsula que choca; `Human.keep_out` tira tres rayos (cabeza y pies) y corre a la persona lo que se haya metido.
+- **Moto:** el conductor sale desde el asiento con la velocidad que traía (`last_v`) y la moto queda volcada (`fallen`) hasta que alguien la use.
+- **Chispas:** un solo emisor para todos los autos, colgado de la raíz. No va dentro de `Traffic`, que espera que todos sus hijos sean autos.
+- El humo necesita `preprocess`: en Compatibility las partículas que no nacieron se ven como una bola negra.
+
+## 90. Arreglos de imagen y de misiones viejas
+
+- **Iconos de la pantalla:** en una sola lámina (`ui/iconos.dat`, se rehace con `bench/iconos.gd`). Trazo por trazo eran hasta 265 llamadas de dibujo, un tercio del total; ahora el panel entero son 10.
+- **Contraste 1.0** (era 1.09): aplastaba a negro puro las paredes y maderas oscuras.
+- **Faroles `#ffdb66`:** con el naranja anterior, asfalto y vereda quedaban violeta al sumarse el azul de la noche. Está pintado en `luz.dat`: cambiarlo obliga a rehacerlo.
+- **Matas de pasto** teñidas y achicadas entre 44 y 62 m (`UV2.y` = 3); el fundido de Godot no anda en Compatibility. **Asfalto** con las manchas al 40 %.
+- **Misiones de ir de un lugar a otro:** las de auto no arrancan a pie (avisan), y quedar K.O. las corta.
+
+Sigue la 90 (mapa): el pórtico de Alem son dos pilares y un dintel (era un bloque verde macizo); las rejas dibujadas con piezas van al material recortado (`piezas.gd`, `cut`) y las canchas de EMUN se ven por dentro; las ranuras de hasta 5 cm entre pisos toman la capa vecina (`cells.py`, `slits`); y la clave `entradas` de un sector corta la vereda y deja asfalto. `entradas` se aplica al final de `build.py`: si actúa antes, se vuelven a sortear casas y árboles de zonas terminadas.
+
 ## 91. Goycoechea Sur corregida con el relevamiento de noche
 
 Con `docs/relevamiento_noche.md` (sólo confianza alta o media) se corrigió `_at_line`: a 10 m pedidos daba 8,6 u 11,7. Se rehicieron el cantero central (cortes, cuñas, árboles y farolas en su lugar) y la ubicación, el ancho o el aspecto de unos 50 frentes. Quedan abiertos los cortes del cantero que usa el tránsito (s ≈ 517–523, 796–802, 810–814 y 1043–1060).
