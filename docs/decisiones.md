@@ -373,3 +373,11 @@ El salón dejó de ser una caja maciza: `tools/osm/obras_barcelo.py` arma parede
 **Del video público:** mesa de DJ rojiza con frente negro, parlantes en trípode, neón azul "VIP" del lado de la calle y azul dominante con toques magenta, verde y rojo.
 **Estimado:** todas las medidas, el lugar y la forma de la escalera (contra la pared izquierda), cantidad y lugar de columnas, mesas, cabezales y parlantes, y el dibujo de los LED. La cenefa de la barra 1 no se lee en el video: lleva el logo de Barceló. Los cartelitos luminosos de la pared derecha no se hicieron (confianza baja).
 La luz es la pintada de siempre (decisión 66), con radios que terminan antes de la pared, más piezas de capa `"luz"`; no hay luces nuevas de Godot. En una escalera dibujada con cajas, los escalones de menos de 30 cm de fondo y las tiras de más de 1 m frenan al jugador, porque el juego los toma por barandas. `game/bench/barcelo_check.gd` recorre todo caminando.
+
+## 95. Carteles de Goycoechea Sur
+
+Los 20 del relevamiento se rehicieron mirando las fotos citadas ahí. Tres formas de volumen (`tools/osm/volumen.py`): letras corpóreas, chapa con marco y lona sobre bastidor. Las letras corpóreas salen de `tools/textures/letras_gs.py`, que se corre a mano y deja los triángulos en `tools/osm/letras_gs.json`; `build.py` no necesita las fuentes.
+**Sin cambiar nombre ni fondo** (la foto contradice las capturas del usuario): La Rotonda, Las Piedritas, GNC, Cerrajería Córdoba, Sepelios y Centro Financiero.
+**Estimado:** el reparto de colores de Todo Suspensión (la foto está a contraluz) y "Fisiatría" en Lic. Bolaños. **Sin leyenda, porque no se lee:** dos marcas de la banda de KAPA, el tercer renglón de Bolaños y los renglones chicos de Race Sport y del Centro Deportivo. El punto amarillo de Monk no se puso: en la foto parece un reflejo del sol.
+"Marina I" necesitó un frente de chapa en el alero de KAPA, que sube con el techo. La resolución se sube cartel por cartel con `ppm=`; después de regenerar la lámina hay que importar el proyecto una vez.
+En Barceló, "COMPLEJO" también es corpóreo, y el pasillo y la barra 2 son `CLARO` veces más claros con sus luces bajadas a mano, midiendo capturas: de noche el brillo queda a menos del 4 % del anterior.

@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 from obras_vas import _bar
+from volumen import letras as corporeas
 
 P = 0.39                      # piso, 1 cm sobre la explanada de la puerta para que no titilen las dos caras
 X0, X1, Z0, Z1 = 6.65, 22.55, -23.75, -2.45      # caras de adentro
@@ -20,6 +21,25 @@ AZUL, MAGENTA, VERDE, ROJO, BLANCO = "#3f62ff", "#ff35c8", "#2dff7a", "#ff3b30",
 BOTELLAS = ("#3f7f4a", "#b5792c", "#d9dde0", "#7a2a2a", "#2f5f9a", "#c9b45a")
 
 
+CLARO = 1.45                  # cuánto más claros son de día el pasillo y la barra 2; sus luces están bajadas a mano (medido en capturas) para que de noche se vea como antes
+
+
+def _claro(col: str, k: float = 1.0) -> str:
+    """El juego usa el color elevado a 2 × 0,62: con este factor la luz que devuelve sube CLARO veces."""
+    return "#" + "".join(f"{min(255, round(int(col[i:i + 2], 16) * CLARO ** (k / 1.24))):02x}" for i in (1, 3, 5))
+
+
+def _aclarar(o, desde: dict) -> None:
+    """Aclara lo dibujado después de `desde` que cae debajo del VIP o en él, y en el pasillo; lo que brilla solo no cambia."""
+    for key, b in o.bag.items():
+        for v in b["p"][desde.get(key, 0):]:
+            if v[0] not in ("caja", "cil") or "luz" in v:
+                continue
+            if key[1] == round(o.yaw, 3) and v[1][2] + key[2][1] < VZ - 0.1 and v[1][0] + key[2][0] < X1:
+                continue                                  # escalera y pista
+            v[:] = [_claro(c) if isinstance(c, str) and c[:1] == "#" else c for c in v]
+
+
 def cascara(o, col: str) -> None:
     """Paredes de 25 cm donde antes había una caja maciza: las caras de afuera quedan en el mismo lugar."""
     o.box(6.4, X0, 0.0, 6.46, -24.0, -2.2, col, "plaster", True)
@@ -29,7 +49,10 @@ def cascara(o, col: str) -> None:
     o.box(X1, 22.8, 0.0, 6.46, PASO[1], Z1, col, "plaster", True)
     o.box(X1, 22.8, VB - 0.05, 6.46, *PASO, col, "plaster", True)
     o.box(X0, X1, TECHO, 6.46, Z0, Z1, NEGRO, "plain", True)
-    o.box(X0, X1, 0.0, P, Z0, Z1, "#747887", "concrete", True)
+    # el piso se aclara de a poco hacia la barra 2, sin una raya que corte la pista
+    o.hit(X0, X1, 0.0, P, Z0, Z1); o.box(X0, X1, 0.0, P, Z0, -8.6, "#747887", "concrete")
+    for i in range(8):
+        o.box(X0, X1, 0.0, P, -8.6 + i * 0.4, -8.2 + i * 0.4 if i < 7 else Z1, _claro("#747887", (i + 1) / 8), "concrete")
     # el salón cae sobre dos celdas del mapa: el piso va anotado también en la otra, si no ahí crecen matas de pasto
     o.side((X1, Z1), (X0, Z1)).hit(0.0, X1 - X0, 0.0, P, 0.0, Z1 - Z0)
     # cuerpo de entrada: macizo salvo el pasillo
@@ -40,7 +63,7 @@ def cascara(o, col: str) -> None:
     o.box(22.8, 24.3, 0.0, 3.2, PASO[1], -5.35, c, "plaster", True)
     o.box(27.9, 28.3, 0.0, 3.2, PASO[1], -5.35, c, "plaster", True)
     o.box(24.3, 27.9, 2.86, 3.2, PASO[1], -5.35, c, "plaster", True)
-    o.box(X1, 28.3, 0.0, P, PASO[0], -5.12, "#8b90a0", "concrete", True)
+    o.box(X1, 28.3, 0.0, P, PASO[0], -5.12, _claro("#8b90a0"), "concrete", True)
 
 
 def puerta(o, marco: str, tirador: str) -> None:
@@ -112,12 +135,17 @@ def _cabriada(k, x0, x1, y0, y1, n, col=CANO):
 
 
 def interior(o) -> None:
-    _pasillo(o)
+    antes = {k: len(b["p"]) for k, b in o.bag.items()}
+    _pasillo(o); _barra_2(o); _vip(o)
+    # paredes de esa zona, un centímetro por delante del revestimiento general
+    o.box(X0 + 0.04, X0 + 0.05, P, TECHO, VZ, Z1, MURO, "plaster"); o.box(X0, X1, P, TECHO, Z1 - 0.05, Z1 - 0.04, MURO, "plaster")
+    o.box(X1 - 0.05, X1 - 0.04, P, TECHO, PASO[1], Z1, MURO, "plaster"); o.box(X1 - 0.05, X1 - 0.04, VB - 0.05, TECHO, VZ, PASO[1], MURO, "plaster")
+    _aclarar(o, antes)
     # revestimiento oscuro de las paredes
     o.box(X0, X0 + 0.04, P, TECHO, Z0, Z1, MURO, "plaster"); o.box(X0, X1, P, TECHO, Z0, Z0 + 0.04, MURO, "plaster"); o.box(X0, X1, P, TECHO, Z1 - 0.04, Z1, MURO, "plaster")
     for a, b, y in ((Z0, PASO[0], P), (PASO[1], Z1, P), (*PASO, VB - 0.05)):
         o.box(X1 - 0.04, X1, y, TECHO, a, b, MURO, "plaster")
-    _escenario(o); _banos(o); _barra_1(o); _barra_2(o); _vip(o); _pared_letras(o); _techo(o)
+    _escenario(o); _banos(o); _barra_1(o); _pared_letras(o); _techo(o)
     for x in (11.4, 18.4):                                # columnas finas negras
         for z in (-9.6, -19.0):
             o.cyl(x, P, z, 0.08, TECHO - P, NEGRO, "metal"); o.hit(x - 0.09, x + 0.09, P, TECHO, z - 0.09, z + 0.09)
@@ -125,9 +153,9 @@ def interior(o) -> None:
     for x, z, r, c, k in ((14.6, -14.0, 9.6, "#5f7dff", 2.0), (11.6, -11.0, 5.2, MAGENTA, 0.9), (18.2, -17.0, 4.6, VERDE, 0.4), (18.6, -11.0, 4.6, ROJO, 0.5),
                           (8.6, -15.7, 5.2, "#c86bff", 1.7), (21.4, -14.8, 5.6, "#6f8cff", 1.8), (8.8, -20.0, 3.9, "#8ea0ff", 1.7), (8.0, -9.4, 4.4, "#7f95ff", 1.6),
                           (13.6, -20.4, 3.5, BLANCO, 1.6), (17.0, -20.4, 3.5, BLANCO, 1.6), (20.4, -20.4, 3.5, BLANCO, 1.6),
-                          (8.6, -5.6, 3.5, "#ffd9b0", 1.1), (12.2, -5.6, 3.5, "#cfd6ff", 1.1), (15.8, -5.6, 3.5, "#ffd9b0", 1.1), (19.4, -5.6, 3.5, "#cfd6ff", 1.1),
-                          (20.8, -8.8, 3.0, "#c86bff", 1.0), (25.4, -7.6, 3.0, "#ffc7a0", 1.4)):
-        o.luz(x, 4.6, z, r, c, k, 0.0, 6.5)
+                          (8.6, -5.6, 3.5, "#ffd9b0", 0.2), (12.2, -5.6, 3.5, "#cfd6ff", 0.2), (15.8, -5.6, 3.5, "#ffd9b0", 0.2), (19.4, -5.6, 3.5, "#cfd6ff", 0.2),
+                          (20.8, -8.8, 3.0, "#c86bff", 0.7), (25.4, -7.6, 3.0, "#ffc7a0", 0.2)):
+        o.luz(x, 4.6, z, r, c, round(k, 2), 0.0, 6.5)
 
 
 def _pasillo(o) -> None:
@@ -256,7 +284,7 @@ def _vip(o) -> None:
 def _pared_letras(o) -> None:
     k = o.side((X1 - 0.04, -20.8), (X1 - 0.04, PASO[0]))
     letras(k, 1.6, 2.35, 0.0215, "#8fa8ff")
-    k.text(6.1, 4.65, 0.12, "COMPLEJO", 3.4, "#dfe6ff")
+    corporeas(k, "complejo", 6.1, 4.72, 0.05, 0.475, "#dfe6ff", 0.18, "luz")
 
 
 def _techo(o) -> None:

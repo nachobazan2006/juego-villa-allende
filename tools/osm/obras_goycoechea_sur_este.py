@@ -12,6 +12,7 @@ from obras_centro import alto, cajones, cerco, costado, fascia, pizarra, vid
 from obras_goycochea import murete, parada, seto, terraza
 from obras_goycoechea_sur import BRICK, BRICK_LT, CREAM, PIEDRA, TILE, G_ne, Sur
 from obras_yrigoyen import B, C, P, awning, bars, glass, hip
+from volumen import lona, marco
 
 
 def _yaw(a, b) -> float:
@@ -48,10 +49,14 @@ def _tramo_rotonda_disco(q: Sur) -> None:
     k.box(24.6, 25.0, 0.0, 2.9, -18.0, -1.5, "#c5c8cc", "plaster", True)
     f_med = k.side((24.55, -2.0), (24.55, -13.0))
     f_med.calco(5.5, 1.75, 0.06, "gs_gnc_canada", 6.2, 2.2, luz=0.45)
-    k.cyl(19.5, 0.0, -1.6, 0.18, 6.6, WHITE, "metal")
+    k.cyl(19.5, 0.0, -1.6, 0.18, 4.42, WHITE, "metal")
     k.hit(19.3, 19.7, 0.0, 3.0, -1.8, -1.4)
     k.box(18.1, 20.9, 4.4, 6.5, -1.75, -1.45, "#d63228", "plain")
-    k.calco(19.5, 5.45, -1.42, "gs_gnc_box", 2.2, 1.1, luz=0.65)
+    marco(k, 19.5, 5.45, 2.76, 2.06, -1.80, -1.40, "#eceeee", 0.05)          # caja de luz de dos caras
+    k.box(18.36, 20.64, 4.86, 6.04, -1.45, -1.41, WHITE)
+    k.calco(19.5, 5.45, -1.39, "gs_gnc_box", 2.2, 1.1, luz=0.65)
+    k.box(18.36, 20.64, 4.86, 6.04, -1.79, -1.75, WHITE)
+    k.calco(19.5, 5.45, -1.81, "gs_gnc_box", 2.2, 1.1, luz=0.65, back=True)
     for s_tr, d_tr in ((65.5, 13.0), (69.0, 15.5), (71.0, 11.5)):
         q.arbol_ne(s_tr, d_tr, "street")
 
@@ -308,13 +313,12 @@ def _tramo_lagarez_monoblocks(q: Sur) -> None:
         "todo_suspension", 547.0, 576.0, 13.0, 6.7, "#a85740",
         [B(i * wts / 4 - 0.2, i * wts / 4 + 0.2, 0, 6.7, 0, 0.2, "#944a35", "brick") for i in range(5)]
         + [C(3.6, 5.95, "gs_lagarez", 4.6, 0.22),
-           B(wts * 0.25, wts * 0.75, 3.35, 5.45, 0, 0.28, "#183e7a"),
-           C(wts * 0.50, 4.40, "gs_todosusp", wts * 0.49, 0.31, 2.05),
            C(wts * 0.50, 1.45, "gs_corven", 8.0, 0.16)]
         + glass(0.8, wts * 0.24, 3.6, 5.2, 2) + glass(wts * 0.76, wts - 0.8, 3.7, 5.1, 2, WHITE)
         + vid(wts, "VVPVVPV", 2.8, 0.2, "#e0b826"),
         d=9.2, material="ladrillo",
     )
+    lona(kts, "gs_todosusp", wts * 0.5, 4.55, 10.6, 2.6, 0.2, "#f3f4f2")
     kts.luz(wts * 0.5, 3.1, 1.2, 16, "#ffe4b5", 1.1, 0.2, 5.5)
 
     # Dos lotes parquizados amplios 1741-1747 (#027)

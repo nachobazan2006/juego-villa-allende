@@ -12,6 +12,7 @@ from obras_centro import alto, cerco, costado, fascia, mesa, sombrilla, vid
 from obras_goycochea import murete, parada, seto, terraza
 from obras_goycoechea_sur import BRICK, BRICK_LT, CREAM, PIEDRA, TILE, G_sw, Sur
 from obras_yrigoyen import B, C, P, awning, bar, bars, glass, hip
+from volumen import chapa, letras, lona, marco, reflector
 
 
 def _yaw(a, b) -> float:
@@ -24,7 +25,8 @@ def _tramo_bodereau_penaloza(q: Sur) -> None:
     kb = q.eje_sw(40.0, 42.2, 9.0)[2]
     cerco(kb, 0.1, 2.0, 0.0, 2.2, "#e8e6e0", "plaster")
     kr = q.lote_sw("la_rotonda", 42.4, 54.4, 10.0, 4.0, "#e07a2c",
-                   [B(0.0, 12.0, 2.6, 3.9, 0, 0.25, "#c6262a"), C(6.0, 3.25, "gs_larotonda", 4.3, 0.28)] + vid(12.0, "VPVPV", 2.45, 0.2), d=9.0)
+                   [B(0.0, 12.0, 2.6, 3.9, 0, 0.25, "#c6262a")] + vid(12.0, "VPVPV", 2.45, 0.2), d=9.0)
+    chapa(kr, "gs_larotonda", 6.0, 3.27, 4.3, 1.22, 0.25, "#c6262a", "#8e191c")
     for i in range(16):
         x = 0.4 + i * 0.75
         kr.prof([(x - 0.16, 2.58), (x + 0.16, 2.58), (x, 2.24)], 0.27, 0.29, ("#f0c22c", "#2458a6", "#f4f4f0", "#2f8a4a")[i % 4])
@@ -43,11 +45,11 @@ def _tramo_bodereau_penaloza(q: Sur) -> None:
 
     # Local de cañas/varillas en abanico MONK (s = 88.7..98.7, #068)
     km = q.lote_sw("monk", 88.7, 98.7, 10.0, 3.3, "#b89668",
-                   [P(0.9, 3.9, 0.05, 2.4, "#3a2a1e", "shutter", 1), P(6.0, 9.0, 0.05, 2.4, "#3a2a1e", "shutter", 1),
-                    C(4.95, 2.35, "gs_monk", 1.8, 0.24, 1.1)], d=9.0, material="madera")
+                   [P(0.9, 3.9, 0.05, 2.4, "#3a2a1e", "shutter", 1), P(6.0, 9.0, 0.05, 2.4, "#3a2a1e", "shutter", 1)], d=9.0, material="madera")
     for i in range(24):
         xm = 0.2 + i * 0.42
         bar(km, 5.0 + (xm - 5.0) * 0.82, 2.45, xm, 3.5 + (i % 3) * 0.14, 0.08, 0.10, "#c6a476" if i % 2 else "#a8865a", "slats")
+    chapa(km, "gs_monk", 4.95, 2.6, 1.9, 1.9, 0.12, "#17181b", "#0e0f11", t=0.03)
     # Camino de tierra con una casa de piedra a dos aguas al fondo
     q.suelo_sw(98.9, 102.2, 8.6, 22.0, "dirt")
     kpi = q.lote_sw("casa_piedra_fondo", 96.5, 104.5, 7.0, 3.0, PIEDRA, vid(8.0, "WDW", 2.2, 0.9), d=22.5)
@@ -60,11 +62,17 @@ def _tramo_bodereau_penaloza(q: Sur) -> None:
     kc = q.eje_sw(110.0, 116.8, 9.2)[2]
     kc.box(0.2, 6.5, 2.55, 2.72, -8.0, -0.5, "#dfe2e6", "corrugated")
     cerco(kc, 0.1, 6.6, 0.0, 0.4, "#a6543e", "brick", 0.9, "#22252a")
-    q.lote_sw("electro_mundo", 117.0, 127.5, 11.5, 6.4, "#a6543e",
-              [B(0.6, 9.9, 3.5, 5.9, 0, 0.22, "#24272c"), C(5.25, 4.7, "gs_electro_rayo", 2.0, 0.26, 2.0),
-               B(0, 10.5, 2.55, 3.35, 0, 0.35, "#24272c"), C(5.25, 2.95, "gs_electromundo", 8.2, 0.38),
+    kem = q.lote_sw("electro_mundo", 117.0, 127.5, 11.5, 6.4, "#a6543e",
+              [B(0.6, 9.9, 3.5, 5.9, 0, 0.22, "#24272c"),
+               B(0, 10.5, 2.55, 3.35, 0, 0.35, "#1c1a26"),
                P(6.2, 10.1, 0.05, 2.5, "#8c9196", "shutter", 1)]
               + glass(0.4, 3.6, 0.2, 2.5, 2) + glass(4.0, 5.6, 0.05, 2.5, 1), d=9.0, material="ladrillo")
+    kem.calco(5.25, 4.7, 0.26, "gs_electro_rayo", 2.1, 2.1, luz=0.5)
+    for x in (3.7, 6.8):                          # el ventanal de arriba tiene tres paños
+        kem.box(x - 0.04, x + 0.04, 3.5, 5.9, 0.22, 0.25, "#101114", "metal")
+    chapa(kem, "gs_electromundo", 5.25, 2.95, 8.4, 0.78, 0.35, "#1c1a26", "#3a3846", t=0.03)
+    for x in (2.6, 7.9):                          # tubos de luz sobre el cartel
+        kem.box(x - 1.9, x + 1.9, 3.42, 3.47, 0.44, 0.50, "#f4f6ff", "luz")
     kvv = q.lote_sw("villa_vet", 128.4, 138.9, 11.0, 3.7, "#ac5840",
                     fascia(10.5, "#f4f5f6", 2.65, 3.55, "gs_villavet", 9.8, 0.22) + vid(10.5, "WPDW", 2.4, 0.75, WHITE),
                     d=9.0, material="ladrillo")
@@ -75,10 +83,14 @@ def _tramo_bodereau_penaloza(q: Sur) -> None:
 def _tramo_piedritas_race(q: Sur) -> None:
     """s = 152..326: Vidrios DVH, Parrilla Las Piedritas + Karú, casas, Cerrajería Córdoba, Okey, galpón gris, Centro Financiero y Race."""
     # Esquina SE R. V. Peñaloza: Vidrios Cañete (chapa blanca + vidrio espejado verde azulado, s = 154..166, #063)
-    q.lote_sw("vidrios_dvh", 154.0, 166.0, 11.0, 4.9, "#eceeee",
-              [B(0, 12.0, 3.1, 4.9, 0, 0.25, "#f2f4f6", "corrugated"), C(6.4, 4.0, "gs_vidrios_canete", 7.4, 0.28, 1.4),
-               B(0.3, 9.0, 0.15, 3.0, 0, 0.06, "#4f8f93", "glass"), C(10.4, 1.75, "gs_vidrios", 2.4, 0.12, 1.75)]
+    kvi = q.lote_sw("vidrios_dvh", 154.0, 166.0, 11.0, 4.9, "#eceeee",
+              [B(0, 12.0, 3.1, 4.9, 0, 0.25, "#f2f4f6", "corrugated"),
+               B(0.3, 9.0, 0.15, 3.0, 0, 0.06, "#4f8f93", "glass")]
               + [B(0.3 + i * 2.17, 0.38 + i * 2.17, 0.15, 3.0, 0.05, 0.10, "#e8eaec", "metal") for i in range(5)], d=9.0)
+    lona(kvi, "gs_vidrios", 10.45, 1.75, 2.75, 1.95, 0.02, "#1d2150")
+    for n, x, y, cap in (("canete_logo", 7.75, 4.02, 0.52), ("canete_1", 9.75, 4.2, 0.40), ("canete_2", 10.25, 3.62, 0.25)):
+        letras(kvi, n, x, y, 0.26, cap, "#6d747c", 0.07)
+    kvi.box(8.45, 9.35, 3.60, 3.625, 0.26, 0.30, "#6d747c")
     # Casa crema de una planta con murete claro, reja y árbol grande en la vereda
     kcr = q.lote_sw("blanco_1363", 166.8, 174.6, 9.0, 3.2, "#e8dfc6", vid(7.8, "WDW", 2.3, 0.9, WHITE), d=12.4)
     cerco(kcr, 0.1, 7.6, 3.2, 0.55, "#efe9d8", "plaster", 1.1, "#2a2b2e")
@@ -90,7 +102,9 @@ def _tramo_piedritas_race(q: Sur) -> None:
     kp.box(0.0, 20.4, 2.50, 2.62, 2.6, 2.75, "#5a3e2e", "slats")
     for xc in (0.3, 5.2, 10.1, 15.1, 20.1):
         kp.box(xc - 0.1, xc + 0.1, 0.0, 2.55, 2.55, 2.75, "#4a3224", "slats", True)
-    kp.calco(7.2, 3.62, 2.82, "gs_piedritas", 6.0, 1.75, luz=0.55)
+    chapa(kp, "gs_piedritas", 7.2, 3.62, 6.0, 1.75, 2.72, "#2b1d16", "#5a3e2e", 0.55, 0.14)
+    for x in (4.9, 9.5):
+        kp.box(x - 0.04, x + 0.04, 2.72, 4.3, 2.60, 2.72, "#3a2a20", "metal")
     kp.calco(17.2, 3.3, 2.82, "gs_karu", 2.4, 1.15, luz=0.45)
     for xm in (4.0, 8.0, 12.5, 17.0):
         mesa(kp, xm, 1.4)
@@ -110,8 +124,11 @@ def _tramo_piedritas_race(q: Sur) -> None:
     cerco(kbd, 0.2, 14.0, 0.0, 0.45, BRICK, "brick", 1.1, "#222428")
     q.arbol_sw(225.0, 13.5, "round")
     q.arbol_sw(231.5, 16.0, "street")
-    q.lote_sw("cerrajeria_1401", 235.8, 244.6, 10.0, 2.9, "#eb8a2c",
-              fascia(8.8, "#f09a24", 2.6, 5.2, "gs_cerrajeria", 8.2, 0.22) + vid(8.8, "VPV", 2.5, 0.25, "#d9701c"), d=9.0)
+    kce = q.lote_sw("cerrajeria_1401", 235.8, 244.6, 10.0, 2.9, "#eb8a2c",
+              fascia(8.8, "#f09a24", 2.6, 5.2, d=0.22) + vid(8.8, "VPV", 2.5, 0.25, "#d9701c"), d=9.0)
+    lona(kce, "gs_cerrajeria", 4.4, 3.9, 8.2, 2.54, 0.22, "#f09a24", 0.2)
+    for x in (2.4, 6.4):
+        reflector(kce, x, 5.24, 0.1, k=0.35)
     # Jardín con reja y casa retirada atrás
     q.suelo_sw(244.8, 248.8, 8.6, 20.0, "green")
     kj = q.eje_sw(244.8, 248.8, 9.2)[2]
@@ -134,12 +151,15 @@ def _tramo_piedritas_race(q: Sur) -> None:
     wa = math.dist(*q.eje_sw(262.2, 283.0, 16.0)[:2])
     ka = q.lote_sw("galpon_gris", 262.2, 283.0, 16.0, 9.5, "#464a50",
                    [P(0.7, 5.3, 0.05, 6.0, "#7c8086", "garage", 1), P(wa - 5.3, wa - 0.7, 0.05, 6.0, "#7c8086", "garage", 1),
-                    P(5.8, 8.6, 0.05, 3.4, "#7c8086", "garage", 1), C(wa * 0.5, 7.8, "gs_akrova", 13.0, 0.06)]
+                    P(5.8, 8.6, 0.05, 3.4, "#7c8086", "garage", 1)]
                    + glass(9.1, wa - 5.8, 0.1, 3.4, 4, DARK), d=16.0, material="chapa")
+    letras(ka, "akrova", wa * 0.5, 7.95, 0.05, 1.3, WHITE, 0.14)
+    letras(ka, "akrova_2", wa * 0.5, 6.75, 0.05, 0.36, WHITE, 0.06)
     ka.luz(wa * 0.5, 6.5, 2.0, 18, "#eef2ff", 1.0, 0.0, 6.0)
     # Edificio claro 2P con reja oscura y dos árboles grandes en la vereda (#052)
     kcf = q.lote_sw("centro_financiero", 286.0, 298.0, 11.5, 6.3, "#f1f2f0",
-                    [C(3.4, 3.05, "gs_financiero", 5.8, 0.22)] + vid(12.0, "VPVPV", 2.6, 0.2) + alto(12.0, 2, 4.0, 5.3, DARK), d=10.5)
+                    vid(12.0, "VPVPV", 2.6, 0.2) + alto(12.0, 2, 4.0, 5.3, DARK), d=10.5)
+    chapa(kcf, "gs_financiero", 3.4, 3.12, 5.8, 1.38, 0.12, "#88cf36", "#e8ebe6")
     for x0, x1 in ((0.2, 4.4), (6.4, 11.8)):
         cerco(kcf, x0, x1, 1.7, 0.3, "#d9d6cc", "plaster", 1.2, "#26282c")
     q.arbol_sw(288.5, 7.9, "round")
@@ -151,9 +171,10 @@ def _tramo_piedritas_race(q: Sur) -> None:
     wr = math.dist(a_rc, b_rc)
     q.lote_sw("menzi_race", 310.0, 323.2, 13.0, 5.2, "#383b40", vid(wr, "VVPVV", 2.9, 0.15), d=14.2)
     krc.box(0.0, wr, 3.0, 5.3, 0.0, 3.6, WHITE, "plaster")
-    krc.calco(wr * 0.5, 4.25, 3.64, "gs_race", 6.4, 1.96, luz=0.6)
-    for xc in (1.75, wr - 1.75):
-        krc.calco(xc, 4.2, 3.64, "gs_race_sport", 2.9, 1.5, luz=0.5)
+    krc.box(wr * 0.5 - 3.8, wr * 0.5 + 3.8, 5.3, 6.0, 3.42, 3.6, WHITE, "plaster")
+    lona(krc, "gs_race", wr * 0.5, 4.99, 7.6, 2.0, 3.6, "#f1f2f4", 0.2)
+    for xc in (wr * 0.25, wr * 0.75):
+        chapa(krc, "gs_race_sport", xc, 3.47, 2.4, 0.91, 3.6, "#cf232a", "#dfe2e5", 0.5, 0.08, 0.04)
     for xc in (0.4, wr * 0.5, wr - 0.4):
         krc.box(xc - 0.16, xc + 0.16, 0.0, 3.0, 3.25, 3.55, WHITE, "plaster", True)
     q.autos.append([krc.w(2.5, 1.7), krc.w(wr - 2.5, 1.7), 3, _yaw(a_rc, b_rc) + 90])
@@ -178,8 +199,9 @@ def _tramo_seguros_austral(q: Sur) -> None:
     q.suelo_sw(338.6, 359.8, 8.6, 11.5, "plaza")
     q.lote_sw("jgl", 339.0, 345.9, 12.0, 5.8, "#2b2e33",
               [C(3.4, 4.3, "gs_jgl", 5.6, 0.2, 2.45)] + vid(6.8, "GP", 2.7, 0.1), d=10.5)
-    q.lote_sw("bolanos", 346.1, 352.5, 12.0, 5.8, "#191b1f",
-              [B(0, 6.3, 3.0, 5.8, 0, 0.16, "#f4f5f6"), C(3.15, 4.4, "gs_bolanos", 4.7, 0.2, 2.6)] + vid(6.3, "VPV", 2.8, 0.1), d=10.5)
+    kbo = q.lote_sw("bolanos", 346.1, 352.5, 12.0, 5.8, "#191b1f",
+              [B(0, 6.3, 3.0, 5.8, 0, 0.16, "#f4f5f6")] + vid(6.3, "VPV", 2.8, 0.1), d=10.5)
+    chapa(kbo, "gs_bolanos", 3.15, 4.4, 5.9, 2.55, 0.16, "#eef0f1", "#3a3d43", 0.15, t=0.05)
     ks = q.lote_sw("seguros", 352.8, 359.6, 12.0, 5.8, "#1a3566",
                    [B(0, 2.7, 0, 5.8, 0, 0.12, "#8f9499"), C(4.7, 4.2, "gs_seguros", 3.6, 0.2, 1.62)]
                    + glass(0.4, 2.3, 0.15, 2.8, 1, STEEL) + glass(3.1, 6.3, 0.15, 2.8, 2, STEEL), d=10.5)
@@ -199,7 +221,7 @@ def _tramo_seguros_austral(q: Sur) -> None:
     # Dos muros ciegos de ladrillo visto con el cartel celeste SEPELIOS sobre el muro (#046)
     kd.box(wk - 9.2, wk - 5.0, 0.0, 2.7, -0.35, 0.0, "#a6553e", "brick", True)
     kd.box(wk - 4.2, wk - 0.4, 0.0, 2.7, -0.35, 0.0, "#a6553e", "brick", True)
-    kd.calco(wk - 7.1, 1.75, 0.05, "gs_sepelios", 3.8, 1.19)
+    chapa(kd, "gs_sepelios", wk - 7.1, 1.75, 3.8, 1.19, 0.0, "#f2f5f8", "#e6eaee", t=0.05)
     q.casa_sw("dagostino", 362.0, 377.5, 3.5, "#a6553e", "WWDWW", 9.5, 2.1, TILE, d=12.8, material="ladrillo")
     q.casa_sw("casa_roja_austral", 384.5, 394.5, 5.8, "#a4483e", "WDW", 8.0, 0.0, TILE, arriba=2, d=16.0)
 
@@ -208,10 +230,14 @@ def _tramo_durlock_kapa(q: Sur) -> None:
     """s = 424..510: MF Construcciones / Durlock (esq. SE Pje. Austral), obra 2P en construcción, Lubricentro y showroom KAPA."""
     # MF Construcciones / Durlock (s = 424..436): chapa negra, el amarillo es sólo un paño; cartel viejo oxidado en el techo (#038 y #042)
     kmf = q.lote_sw("mf_durlock", 424.0, 435.6, 12.5, 4.4, "#25282c",
-                    fascia(11.5, "#1c1e22", 2.9, 4.35, "gs_mf", 9.2, 0.28)
-                    + [B(0.2, 4.0, 0.3, 2.6, 0, 0.08, "#ecc226"), C(2.1, 1.5, "gs_durlock", 3.4, 0.10)]
+                    fascia(11.5, "#1c1e22", 2.9, 4.35, d=0.28, tex="corrugated")
+                    + [B(0.2, 4.0, 0.3, 2.6, 0, 0.08, "#ecc226"), C(2.1, 1.45, "gs_durlock", 2.25, 0.05)]
                     + glass(4.4, 7.4, 0.35, 2.6, 2) + glass(7.7, 9.2, 0.05, 2.6, 1) + [P(9.5, 11.3, 0.05, 2.6, "#7c8186", "shutter", 1)],
                     d=9.2, material="chapa")
+    letras(kmf, "mf", 2.25, 3.64, 0.28, 1.05, "#d62828", 0.12)
+    letras(kmf, "mf_2", 7.05, 3.52, 0.28, 0.50, WHITE, 0.08)
+    for x in (2.3, 7.0):
+        reflector(kmf, x, 4.40, 0.1)
     costado(kmf, (11.5, 0), (11.5, -12.5), "#1c1e22", None, y=(2.9, 4.35), vano=((3.0, 6.0), (7.5, 10.5)))
     kmf.box(2.0, 8.5, 5.0, 6.8, -1.6, -1.5, "#8a5a40", "metal")
     for xc in (2.6, 5.2, 7.9):
@@ -245,13 +271,24 @@ def _tramo_durlock_kapa(q: Sur) -> None:
     a_k, b_k, _ = q.eje_sw(462.6, 500.0, 16.0)
     wk = math.dist(a_k, b_k)
     kk = q.lote_sw("kapa", 462.6, 500.0, 9.0, 7.2, "#24272b",
-                   [B(0.3 + i * 3.6, 3.8 + i * 3.6, 3.0, 3.8, 0, 0.12, ("#ecc426", "#a9aeb4", "#f1f2f0")[i % 3]) for i in range(10)]
-                   + [C(5.2, 5.0, "gs_kapa", 5.0, 0.14, 1.9), C(wk - 4.4, 5.0, "gs_marina", 6.4, 0.14)]
-                   + vid(wk, "VVPVVVVPVV", 2.9, 0.15, "#3a3e44"), d=16.0)
+                   [B(0.2, wk - 0.2, 2.95, 6.34, 0, 0.08, "#1b1d20")] + vid(wk, "VVPVVVVPVV", 2.9, 0.15, "#3a3e44"), d=16.0)
     kk.prof([(0.0, 7.15), (wk, 7.15), (wk, 10.0)], -9.0, 0.0, "#24272b", "metal")
     kk.box(-0.4, wk + 0.4, 6.42, 6.9, -0.05, 3.2, "#1c1e21", "metal")
     kk.box(-0.3, wk + 0.3, 6.34, 6.42, 0.05, 3.1, "#a8703e", "slats")
-    costado(kk, (0, -8.5), (0, 0), "#222428", "gs_kapa", 4.4, (3.2, 5.4), ((1.5, 7.0),))
+    # vinilos sobre los paños altos: KAPA en la esquina y la banda de marcas; el logo va además en letras corpóreas
+    wm = wk - 5.5
+    kk.calco(0.3 + 2.45, 4.65, 0.09, "gs_kapa", 4.9, 3.1, luz=0.2)
+    kk.calco(5.2 + wm / 2, 4.65, 0.09, "gs_marcas", wm, 3.1)
+    for x in (0.3, 1.59, *(5.2 + wm * c / 3180 for c in (0, 640, 960, 1300, 1650, 1960, 2400, 2710, 2925, 3172))):      # parantes entre marca y marca
+        kk.box(x - 0.04, x + 0.04, 2.95, 6.34, 0.08, 0.15, "#1b1d20", "metal")
+    letras(kk, "kapa_barra", 0.3, 6.2, 0.16, 1.0, "#eeb72a", 0.12)
+    letras(kk, "kapa_k", 0.3, 6.2, 0.16, 1.0, WHITE, 0.12)
+    letras(kk, "kapa_apa", 3.92, 5.08, 0.16, 0.84, WHITE, 0.12)
+    # frente de chapa del alero, que sube con el techo, con "Marina I" sobre la punta alta
+    kk.prof([(-0.4, 6.42), (wk + 0.4, 6.42), (wk + 0.4, 8.7), (-0.4, 7.15)], 3.02, 3.22, "#1c1e21", "corrugated")
+    letras(kk, "marina", wk - 5.0, 7.42, 3.22, 1.2, WHITE, 0.14)
+    kk.luz(wk - 5.0, 7.4, 4.4, 6, "#fff2dc", 0.9, 0.0, 8.6)
+    costado(kk, (0, -8.5), (0, 0), "#222428", "gs_kapa", 3.4, (3.2, 5.4), ((1.5, 7.0),))
     terraza(kk, 0.0, 12.0, 1.6, 0.3, 2, "#c3beb4")
     for xc in (8.0, 19.0, 30.0):
         kk.luz(xc, 5.9, 1.4, 16, "#fff2dc", 1.1, 0.2, 6.2)
@@ -289,8 +326,11 @@ def _tramo_deportivo_alem(q: Sur) -> None:
     arc_d = [(9.5 + 3.1 * math.cos(math.pi * i / 14), 3.0 + 2.1 * math.sin(math.pi * i / 14)) for i in range(15)]
     arc_in = [(9.5 - 2.45 * math.cos(math.pi * i / 14), 3.0 + 1.55 * math.sin(math.pi * i / 14)) for i in range(15)]
     ka.prof(arc_d + arc_in, -0.35, 0.25, "#a6543e", "brick")
-    ka.box(13.4, 17.2, 1.1, 2.7, -1.2, -1.05, "#1c58a6", "metal")
-    ka.calco(15.3, 1.9, -1.01, "gs_deportivo", 3.6, 1.48)
+    letras(ka, "predio_1", 9.5, 3.0, 0.25, 1.0, WHITE, 0.05)
+    letras(ka, "predio_2", 9.5, 3.0, 0.25, 1.0, WHITE, 0.04)
+    chapa(ka, "gs_deportivo", 15.3, 1.9, 3.6, 1.48, -1.2, "#1c67b4", "#cfd6dc", 0.5, 0.13, 0.04)
+    for x in (13.7, 16.9):
+        ka.box(x - 0.04, x + 0.04, 0.0, 2.6, -1.28, -1.2, "#8d9298", "metal")
 
     # Parque muy arbolado (1760-1853, s = 571..701) con alambrado, lonas, quincho sobre la calle y pabellón adentro (#019-#026)
     kp = q.eje_sw(571.0, 701.0, 7.2)[2]

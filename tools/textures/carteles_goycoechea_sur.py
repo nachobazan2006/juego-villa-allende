@@ -25,6 +25,33 @@ def _cruz(h, x, y, r, col):
     h.rect(x - r * 0.34, y - r, x + r * 0.34, y + r, col)
 
 
+def _ojales(h, w, alto, n):
+    """Ojales de lona: bordes con dobladillo y argollas."""
+    h.rect(1, 1, w - 1, alto - 1, None, 0, "#c9ccd0", 1.6)
+    for i in range(n + 1):
+        for y in (6, alto - 6):
+            h.oval(8 + (w - 16) * i / n, y, 2.6, 2.6, "#6f757c"); h.oval(8 + (w - 16) * i / n, y, 1.2, 1.2, "#24262a")
+
+
+def _rayo(h, x, y, r):
+    """Logo de Electro Mundo: disco celeste con el rayo naranja."""
+    k = r / 100
+    m = h.map(x, y, k)
+    h.oval(x, y, r, r, "#15264e"); h.oval(x, y, 92 * k, 92 * k, "#3f97d8"); h.oval(x - 14 * k, y - 16 * k, 70 * k, 68 * k, "#6cb8ea")
+    h.poly(m([(34, -98), (-52, 6), (-8, 6), (-40, 98), (54, -16), (8, -16)]), "#15264e", smooth=False)
+    h.poly(m([(26, -82), (-38, -1), (6, -1), (-22, 74), (40, -9), (-4, -9)]), "#f0862e", smooth=False)
+    h.poly(m([(26, -82), (-38, -1), (-20, -1), (18, -66)]), "#f8c04a", smooth=False)
+
+
+def _race(h, x, y, k):
+    """RACE SPORT con la barra de tres cortes. El renglón chico de abajo no se lee y no va."""
+    m = h.map(x, y, k)
+    for a, b, c, d in ((0, 30, 18, 4), (34, 66, 36, 40), (70, 112, 54, 76)):
+        h.poly(m([(18, a if a else 14), (46, 0 if not a else a - 8), (46, b - 12), (18, b)]), WH, smooth=False)
+    h.tx(*m([(214, 34)])[0], "RACE", "agency", 62 * k, WH, w=300 * k, ln=WH, lw=2.0 * k)
+    h.tx(*m([(142, 92)])[0], "SPORT", "agency", 32 * k, WH, w=154 * k, ln=WH, lw=0.8 * k)
+
+
 # ================================================================ BARCELÓ (#001, ya aprobado)
 
 @sign("gs_barcelo", 450, 145)
@@ -133,7 +160,10 @@ def _(h):
     h.tx(310, 136, "COMBUSTIBLES", "arial", 20, "#193366", w=250)
 
 
-_placa("gs_gnc_box", 180, 90, "#1b4f9c", (90, 46, "GNC", "blk", 46, WH, 136), bd=WH, bw=4)
+@sign("gs_gnc_box", 180, 90, "#1b4f9c", ppm=150)
+def _(h):
+    h.rect(5, 5, 175, 85, None, 5, WH, 3)
+    h.tx(90, 46, "GNC", "blk", 47, WH, w=140)
 
 
 @sign("gs_salida", 200, 64, "#7a4a2a")
@@ -330,13 +360,16 @@ _placa("gs_lagarez", 260, 90, None,
        (130, 66, "LAGAREZ 1731", "goth", 24, "#e5e3dc", 242))
 
 
-@sign("gs_todosusp", 520, 130, "#183e7a")
+@sign("gs_todosusp", 1060, 260, "#f3f4f2", ppm=78)
 def _(h):
-    h.poly([(330, 130), (395, 0), (450, 0), (385, 130)], WH, smooth=False)
-    h.poly([(385, 130), (450, 0), (520, 0), (520, 130)], "#cf232a", smooth=False)
-    h.tx(56, 48, "t", "blki", 54, WH, w=32)
-    h.tx(96, 48, "s", "blki", 54, "#e02b2f", w=42)
-    h.tx(180, 98, "TODO SUSPENSIÓN", "blki", 26, WH, w=308)
+    """Lona blanca, azul y roja en diagonal. El reparto de los colores es a ojo: en la foto la tapa el sol."""
+    h.poly([(560, 260), (690, 0), (1060, 0), (1060, 260)], "#1d4f9e", smooth=False)
+    h.poly([(745, 260), (875, 0), (960, 0), (830, 260)], WH, smooth=False)
+    h.poly([(830, 260), (960, 0), (1060, 0), (1060, 260)], "#d0262c", smooth=False)
+    h.tx(94, 96, "t", "blki", 104, "#183e7a", w=62)
+    h.tx(176, 96, "s", "blki", 104, "#d0262c", w=86)
+    h.tx(318, 204, "TODO SUSPENSIÓN", "blki", 44, "#183e7a", w=520)
+    _ojales(h, 1060, 260, 9)
 
 
 @sign("gs_corven", 380, 80, "#32363c")
@@ -443,9 +476,12 @@ def _(h):
 
 # ================================================================ VEREDA SW PAR (de norte 1289 a sur 2150)
 
-_placa("gs_larotonda", 320, 96, "#c6262a",
-       (160, 26, "REPUESTOS", "arial", 18, WH, 186),
-       (160, 66, '"LA ROTONDA"', "blk", 28, WH, 286))
+@sign("gs_larotonda", 430, 122, "#c6262a", ppm=150)
+def _(h):
+    h.rect(5, 5, 425, 117, None, 4, WH, 2.4)
+    h.tx(215, 30, "REPUESTOS", "arial", 22, WH, w=236, tr=0.06)
+    h.tx(217, 81, '"LA ROTONDA"', "blk", 40, "#6d1013", w=384, ln="#6d1013", lw=1.5)
+    h.tx(215, 79, '"LA ROTONDA"', "blk", 40, WH, w=384)
 
 
 @sign("gs_naranjax", 320, 130, "#f4f6f8")
@@ -456,7 +492,10 @@ def _(h):
     h.tx(120, 92, "15%   25%", "blk", 34, "#ef6a1e", w=186)
 
 
-_placa("gs_monk", 180, 110, "#17181b", (90, 56, "MON<", "goth", 44, WH, 146))
+@sign("gs_monk", 190, 190, "#17181b", ppm=130)
+def _(h):
+    h.tx(95, 80, "MONK", "goth", 36, "#e9ebee", w=146, tr=0.12)
+    h.tx(95, 124, "TALLER", "goth", 13, "#d9dce0", w=86, tr=0.22)
 
 
 @sign("gs_embragues", 320, 150, "#e6dec8")
@@ -467,14 +506,16 @@ def _(h):
     h.tx(160, 116, "435 500", "blk", 30, "#1a1c1f", w=188)
 
 
-_placa("gs_electromundo", 380, 84, "#24272c", (190, 43, "ELECTRO MUNDO", "blk", 32, WH, 336))
-
-
-@sign("gs_electro_rayo", 180, 180, "#24272c")
+@sign("gs_electromundo", 860, 80, "#1c1a26", ppm=95)
 def _(h):
-    h.oval(90, 90, 72, 72, "#1f6fb8", line="#f2c424", lw=6)
-    h.oval(90, 90, 52, 52, "#cf242a")
-    h.poly([(98, 36), (66, 94), (92, 94), (78, 144), (116, 82), (90, 82)], "#f6d636", smooth=False)
+    h.tx(222, 41, "ELECTRO", "agency", 46, "#f2f3f8", w=352, tr=0.04)
+    h.tx(588, 41, "MUNDO", "agency", 46, "#cbd63a", w=316, tr=0.08)
+    _rayo(h, 806, 40, 34)
+
+
+@sign("gs_electro_rayo", 200, 200, ppm=130)
+def _(h):
+    _rayo(h, 100, 100, 97)
 
 
 @sign("gs_villavet", 440, 86, "#f4f5f6")
@@ -485,29 +526,55 @@ def _(h):
     h.oval(414, 50, 12, 16, K); h.oval(414, 30, 9, 9, K)
 
 
-@sign("gs_vidrios", 240, 175, "#1f5a8a")
+@sign("gs_vidrios", 275, 195, "#1d2150", ppm=165)
 def _(h):
+    # edificio vidriado de esquina redonda: dibujo propio
+    h.rect(148, 0, 275, 195, "#8fb8e6")
+    for i in range(14):
+        x0, x1 = 160 + i * i * 0.0 + i * 8.3, 160 + (i + 1) * 8.3
+        k = math.sin(math.pi * (i + 0.6) / 15)
+        h.poly([(x0, 195), (x0, 34 - 26 * k), (x1, 34 - 26 * math.sin(math.pi * (i + 1.6) / 15)), (x1, 195)], "#%02x%02x%02x" % (round(28 + 50 * k), round(62 + 78 * k), round(140 + 80 * k)), smooth=False)
+        h.line([(x0, 195), (x0, 34 - 26 * k)], "#24356f", 0.9, False)
+    for j in range(11):
+        h.line([(160 + i * 5.8, 22 + j * 17 - 20 * math.sin(math.pi * i / 20)) for i in range(21)], "#1f2d63", 1.6, False)
+    h.poly([(0, 0), (150, 0), (170, 195), (0, 195)], "#1d2150", smooth=False)
+    h.poly([(0, 62), (34, 58), (104, 112), (160, 195), (138, 195), (88, 128), (0, 96)], "#3f8fe0", smooth=False)
     for i, s in enumerate(("LAMINADOS", "TEMPLADOS", "MAMPARAS", "ESPEJOS", "FABRICA DVH")):
-        h.oval(22, 24 + i * 31, 5, 5, "#6ad2f0")
-        h.tx(132, 24 + i * 31, s, "arial", 18, WH, w=186)
+        y = 23 + i * 37
+        h.rect(12, y - 7, 26, y + 7, None, 2.5, WH, 1.8); h.line([(16, y + 3), (22, y - 3)], WH, 1.8, False)
+        h.tx(38, y, s, "lato", 12.5, WH, al="l")
+    _ojales(h, 275, 195, 5)
 
 
-_placa("gs_piedritas", 360, 105, "#2b1d16",
-       (180, 28, "PARRILLA", "georgia", 22, "#efe6d4", 180),
-       (180, 74, "Las Piedritas", "georgia", 36, "#f6f0e2", 312), bd="#5a3e2e", bw=3)
+@sign("gs_piedritas", 600, 175, "#2b1d16", ppm=100)
+def _(h):
+    # manuscrita gruesa y despareja: cada letra sube, baja y se inclina un poco
+    def fila(s, x0, x1, y, cap, grande):
+        an = [{"i": 0.5, "I": 0.5, "r": 0.72, "t": 0.72, "s": 0.8, " ": 0.45, "L": 0.95, "P": 1.15}.get(c, 1.0) for c in s]
+        xs = [x0 + (x1 - x0) * (sum(an[:i]) + an[i] / 2) / sum(an) for i in range(len(s))]
+        for i, (c, x) in enumerate(zip(s, xs)):
+            if c != " ":
+                k = 1.22 if c.isupper() and grande else 1.0
+                h.tx(x, y + (-1.5, 1.8, 0.4, -0.8, 1.2)[i % 5], c, "maian", cap * k, "#f6f0e2", rot=(3, -2, 2, -3, 1)[i % 5], ln="#f6f0e2", lw=cap * 0.055)
+    fila("PARRILLA", 178, 452, 42, 32, False)
+    fila("Las Piedritas", 52, 560, 118, 54, True)
 
 
 _placa("gs_karu", 150, 74, "#191b1e", (75, 38, "KARÚ", "goth", 30, WH, 114))
 
 
-@sign("gs_cerrajeria", 420, 130, "#f09a24")
+@sign("gs_cerrajeria", 820, 254, "#f09a24", ppm=92)
 def _(h):
-    h.tx(130, 40, "CÓRDOBA", "blk", 36, "#b81d24", w=224, ln="#f6e042", lw=3)
-    whats(h, 40, 96, 18)
-    h.tx(148, 96, "351 6981227", "blk", 22, WH, w=168)
+    h.tx(254, 80, "CÓRDOBA", "blk", 72, "#7c1216", w=440, ln="#7c1216", lw=5)
+    h.tx(250, 76, "CÓRDOBA", "blk", 72, "#c01f26", w=440, ln="#f6e042", lw=5)
+    whats(h, 74, 190, 34)
+    h.tx(290, 192, "351 6981227", "blk", 44, "#8a4a08", w=346)
+    h.tx(287, 189, "351 6981227", "blk", 44, WH, w=346)
     for i, s in enumerate(("CERRAJERÍA 24 HS", "ALARMAS · 4x4")):
-        h.rect(256, 20 + i * 50, 408, 56 + i * 50, "#b81d24", r=4)
-        h.tx(332, 38 + i * 50, s, "arial", 15, WH, w=138)
+        y = 76 + i * 102
+        h.rect(500, y - 37, 796, y + 37, "#b81d24", 8, "#f6e042", 3)
+        h.tx(648, y, s, "arial", 29, WH, w=264)
+    _ojales(h, 820, 254, 8)
 
 
 @sign("gs_okey", 320, 96, "#383c42")
@@ -517,22 +584,25 @@ def _(h):
     h.tx(160, 48, "OKEY", "blk", 52, WH, w=226)
 
 
-@sign("gs_financiero", 360, 86, "#88cf36")
+@sign("gs_financiero", 580, 138, "#88cf36", ppm=115)
 def _(h):
-    h.tx(152, 43, "CENTRO FINANCIERO", "blk", 24, "#193666", w=272)
-    h.oval(324, 43, 24, 24, "#247a38", line=WH, lw=2.5)
-    h.tx(324, 43, "$", "blk", 26, WH, w=18)
+    h.rect(7, 7, 573, 131, None, 5, "#193666", 2.2)
+    h.tx(246, 70, "CENTRO FINANCIERO", "blk", 38, "#193666", w=438)
+    h.oval(522, 69, 39, 39, "#247a38", line=WH, lw=4)
+    h.tx(522, 69, "$", "blk", 42, WH, w=29)
 
 
-@sign("gs_race", 440, 135, "#f3f4f6")
+@sign("gs_race", 700, 185, "#f1f2f4", ppm=105)
 def _(h):
-    h.tx(220, 26, "MENZI ALMADA", "georgia", 24, "#23262b", w=280)
-    h.rect(0, 52, 440, 82, "#eb6e1e")
-    h.tx(220, 67, "EQUIPAMIENTOS", "arial", 18, WH, w=246)
-    h.rect(0, 82, 440, 135, "#cf232a")
-    for x in (48, 66):
-        h.poly([(x, 130), (x + 14, 88), (x + 22, 88), (x + 8, 130)], WH, smooth=False)
-    h.tx(236, 108, "RACE", "blki", 36, WH, w=180)
+    g = "#3c4450"
+    h.rect(0, 137, 700, 185, "#d3262b")
+    for s, x0, x1 in (("MENZI", 62, 268), ("ALMADA", 402, 646)):
+        h.tx(x0, 65, s[0], "gara", 50, g, al="l")
+        a = 68 if s[0] == "M" else 55
+        h.tx((x0 + a + x1) / 2, 69, s[1:], "gara", 40, g, w=x1 - x0 - a)
+    h.oval(334, 68, 54, 54, None, line=g, lw=3)
+    h.tx(334, 70, "MA", "tw", 32, g, w=80, ln=g, lw=0.8)
+    h.tx(350, 161, "EQUIPAMIENTOS", "arial", 25, WH, w=560, tr=0.55)
 
 
 @sign("gs_jgl", 260, 115, "#2b2e33")
@@ -542,12 +612,17 @@ def _(h):
     h.tx(130, 87, "BATERÍAS", "blk", 20, WH, w=164)
 
 
-@sign("gs_bolanos", 280, 155, "#f4f5f6")
+@sign("gs_bolanos", 590, 255, "#eef0f1", ppm=105)
 def _(h):
-    h.tx(140, 30, "Lic. Pablo Bolaños", "georgia", 22, "#5c6066", w=246)
-    h.rect(0, 62, 280, 155, "#191b1f")
-    h.pl([(46, 140, 12), (88, 78, 12), (130, 138, 12)], WH, 6)
-    h.pl([(130, 138, 12), (172, 78, 12), (214, 140, 12), (242, 98, 12)], "#5be038", 6)
+    """Silueta de espalda en trazo negro. "Fisiatría" sale del relevamiento; hay un tercer renglón que no se lee y no va."""
+    n = "#24262b"
+    for t in ([(118, 26, 3), (114, 46, 6), (106, 66, 4), (120, 78, 5), (142, 92, 4)], [(106, 70, 3), (84, 86, 4), (62, 100, 5), (54, 124, 7), (46, 160, 6), (34, 198, 8), (22, 232, 3)],
+              [(142, 92, 4), (160, 110, 7), (168, 140, 5), (184, 176, 5), (202, 212, 6), (212, 240, 2)], [(128, 104, 3), (138, 132, 9), (134, 166, 13), (142, 200, 9), (150, 238, 3)],
+              [(76, 128, 3), (84, 160, 5), (82, 192, 4), (76, 238, 3)], [(104, 84, 2), (110, 120, 3), (110, 170, 3), (108, 214, 2)]):
+        h.pl(t, n)
+    h.tx(384, 56, "Lic. Pablo Bolaños", "forte", 40, "#c6cacf", w=372, ln="#2f3238", lw=2.2)
+    h.tx(384, 128, "Kinesiología", "forte", 28, "#c6cacf", w=222, ln="#2f3238", lw=1.7)
+    h.tx(384, 186, "Fisiatría", "forte", 28, "#c6cacf", w=154, ln="#2f3238", lw=1.7)
 
 
 @sign("gs_seguros", 300, 135, "#1a3566")
@@ -564,23 +639,30 @@ def _(h):
         h.tx(29, 50 + i * 24, ch, "blk", 20, WH, w=32)
 
 
-@sign("gs_sepelios", 320, 100, "#f2f5f8")
+@sign("gs_sepelios", 380, 119, "#f2f5f8", ppm=135)
 def _(h):
-    h.rect(0, 0, 320, 34, "#4aa3d8")
-    h.tx(160, 17, "SALAS VELATORIAS", "arial", 16, WH, w=256)
-    h.tx(160, 68, "SEPELIOS", "blk", 38, "#1b4a8a", w=268)
+    h.rect(0, 0, 380, 41, "#4aa3d8")
+    h.rect(0, 41, 380, 43.5, "#1b4a8a")
+    h.tx(190, 20.5, "SALAS VELATORIAS", "blk", 19, WH, w=316)
+    h.tx(190, 81, "SEPELIOS", "blk", 47, "#1b4a8a", w=330)
 
 
 _placa("gs_dagostino", 300, 80, "#eae2ce", (150, 42, "Casa D'Agostino", "georgiai", 28, "#5a3e28", 258), bd="#8a6b4e", bw=2)
 
 
-@sign("gs_mf", 420, 100, "#1c1e22")
+
+
+
+@sign("gs_durlock", 220, 210, ppm=125)
 def _(h):
-    h.tx(68, 50, "MF", "georgia", 50, "#d62828", w=98)
-    h.tx(268, 50, "CONSTRUCCIONES", "arial", 24, WH, w=268)
-
-
-_placa("gs_durlock", 260, 86, "#f0c424", (130, 44, "DURLOCK", "blk", 34, "#1a1c1f", 218))
+    """Pintado sobre el muro amarillo: sólo las letras y el hexágono."""
+    n = "#17181a"
+    h.poly([(110, 6), (145, 25), (145, 62), (110, 82), (75, 62), (75, 25)], n, smooth=False)
+    y = (0, 0, 0, 0)
+    h.poly([(75, 30), (75, 35), (97, 48), (110, 40), (123, 48), (145, 35), (145, 30), (123, 42), (110, 34), (97, 42)], y, smooth=False)
+    h.tx(110, 112, "DURLOCK", "agency", 32, n, w=204, ln=n, lw=0.5)
+    h.tx(110, 156, "MATERIALES", "arial", 14, n, w=112)
+    h.tx(110, 191, "Y MANO DE OBRA", "arial", 14, n, w=150)
 
 
 @sign("gs_lubricentro", 340, 130, "#1b1d21")
@@ -593,24 +675,31 @@ def _(h):
     h.tx(170, 98, "MECÁNICA INTEGRAL", "arial", 18, WH, w=282)
 
 
-@sign("gs_kapa", 340, 130, "#2b2e33")
+@sign("gs_kapa", 490, 310, "#34373d", ppm=100)
 def _(h):
-    h.rect(18, 18, 34, 96, "#ef6e1e")
-    h.tx(78, 56, "K", "blk", 58, WH, w=54)
-    h.tx(198, 56, "APA", "blk", 52, "#b5bac0", w=160)
-    h.tx(178, 108, "INSTALACIONES SANITARIAS", "arial", 14, WH, w=292)
+    h.rect(62, 26, 122, 137, "#eeb72a"); h.rect(62, 153, 122, 266, WH)
+    h.poly([(196, 26), (263, 26), (209, 142), (272, 266), (202, 266), (136, 142)], WH, smooth=False)
+    h.tx(362, 112, "APA", "goth", 84, WH, w=232)
+    h.rect(236, 170, 478, 175, "#eeb72a")
+    h.tx(478, 194, "INSTALACIONES", "arial", 21, "#e6e8ea", w=226, al="r")
+    h.tx(478, 226, "SANITARIAS", "arial", 21, "#e6e8ea", w=168, al="r")
 
 
 _placa("gs_aserrados", 420, 64, "#f3f4f5", (210, 33, "COLORADO · ASERRADOS", "blk", 24, "#1e509a", 378))
 
 
-@sign("gs_deportivo", 340, 140, "#1c58a6")
+@sign("gs_deportivo", 360, 148, "#1c67b4", ppm=135)
 def _(h):
-    h.rect(240, 0, 340, 140, "#f3f5f7")
-    h.oval(290, 70, 28, 28, "#4aa3d8")
-    h.tx(120, 34, "CENTRO DE", "blk", 22, WH, w=186)
-    h.tx(120, 70, "DESARROLLO", "blk", 22, WH, w=206)
-    h.tx(120, 106, "DEPORTIVO", "blk", 22, WH, w=194)
+    for i in range(60):
+        k = i / 59
+        h.rect(i * 6, 0, i * 6 + 6.5, 148, "#%02x%02x%02x" % (round(24 + 96 * k ** 1.5), round(92 + 94 * k ** 1.2), round(172 + 52 * k)))
+    for p, c in (([(0, 0), (26, 0), (0, 26)], "#e08a2c"), ([(0, 22), (22, 44), (0, 66)], "#c8382e"), ([(22, 40), (38, 56), (14, 82), (0, 68)], "#9cc044"),
+                 ([(0, 72), (20, 92), (0, 112)], "#3b9a56"), ([(0, 100), (22, 122), (0, 144)], "#d2552c"), ([(0, 148), (12, 134), (26, 148)], "#7a3a8c")):
+        h.poly(p, c, smooth=False)
+    for i, s in enumerate(("CENTRO DE", "DESARROLLO", "DEPORTIVO")):
+        h.tx(50, 36 + i * 32, s, "lato", 21, WH, al="l", ln=WH, lw=1.0)
+    h.rect(236, 18, 342, 42, WH)
+    h.tx(289, 30, "VILLA ALLENDE", "arial", 11, "#2a62b0", w=92)
 
 
 _placa("gs_algarrobo", 420, 78, "#e6dec8", (210, 40, "MUEBLES DE ALGARROBO", "blk", 26, "#8c2228", 384), bd="#8c2228", bw=2)
@@ -634,20 +723,13 @@ _placa("gs_lagranja", 340, 78, "#1d1f23", (170, 40, "LA GRANJA", "narrow", 38, W
 
 # ================================================================ RELEVAMIENTO DE FOTOS (decisión 91)
 
-@sign("gs_akrova", 520, 96)
-def _(h):
-    h.tx(260, 36, "AKROVA", "blk", 44, WH, w=330, tr=0.10)
-    h.tx(260, 80, "ACADEMIA DE GIMNASIA", "goth", 13, WH, w=330, tr=0.08)
 
 
-@sign("gs_marina", 400, 72)
-def _(h):
-    h.tx(200, 38, "Marina I", "goth", 44, WH, w=300)
 
 
-@sign("gs_vidrios_canete", 420, 80)
-def _(h):
-    h.tx(210, 42, "Vidrios Cañete", "segblk", 40, "#1f5a8a", w=380)
+
+
+
 
 
 @sign("gs_nuevolook", 400, 40, "#17181b")
@@ -674,12 +756,9 @@ def _(h):
     h.tx(55, 76, "B", "blki", 84, WH, w=66)
 
 
-@sign("gs_race_sport", 200, 104, "#cf232a")
+@sign("gs_race_sport", 250, 95, "#cf232a", ppm=140)
 def _(h):
-    for x in (18, 34):
-        h.poly([(x, 92), (x + 20, 14), (x + 29, 14), (x + 9, 92)], WH, smooth=False)
-    h.tx(128, 38, "RACE", "blki", 32, WH, w=118)
-    h.tx(128, 76, "SPORT", "blki", 20, WH, w=104)
+    _race(h, 14, 14, 0.62)
 
 
 @sign("gs_lona_gimnasio", 280, 100, "#f1efe6")
@@ -705,3 +784,30 @@ def _(h):
 def _(h):
     h.poly([(420, 0), (640, 0), (640, 160), (340, 160)], "#d8432c", smooth=False)
     h.oval(520, 80, 42, 42, "#f2c81e")
+
+
+@sign("gs_marcas", 3180, 310, "#e9ebec", ppm=66)
+def _(h):
+    """Banda de vinilo de KAPA: sólo las marcas que se leen en las fotos; las dos ilegibles van como recuadro liso."""
+    am, os_, cl, g = "#e3cf3e", "#5c6168", "#b9bdc1", "#454b52"
+    h.rect(0, 0, 3180, 165, am)
+    h.poly([(2010, 165), (2110, 0), (2620, 0), (2520, 165)], os_, smooth=False)
+    h.poly([(2520, 165), (2620, 0), (3180, 0), (3180, 165)], cl, smooth=False)
+    for x in (2010, 2520):
+        h.poly([(x - 34, 165), (x + 66, 0), (x + 100, 0), (x, 165)], "#f4f5f5", smooth=False)
+    h.poly([(0, 0), (150, 0), (52, 155), (150, 310), (0, 310)], "#34373d", smooth=False)
+    h.poly([(150, 0), (206, 0), (108, 155), (206, 310), (150, 310), (52, 155)], "#f4f5f5", smooth=False)
+    y = 238
+    h.tx(460, y + 8, "Rotoplas", "lato", 40, g, w=190, rot=4)
+    for i in range(3):
+        h.pl([(352, 226 - i * 15, 3), (384, 200 - i * 13, 9), (424, 194 - i * 11, 3)], g)
+    h.rect(775, 196, 835, 284, "#a4a9ae", 3)
+    h.tx(1120, y, "SEÑORIAL", "gill", 40, g, w=216)
+    h.tx(1490, y - 8, "Roca", "lato", 60, g, w=176)
+    h.pl([(1408, 276, 5), (1470, 284, 10), (1572, 274, 5)], g)
+    h.tx(1810, y, "FV", "gothi", 74, g, w=104)
+    h.pl([(2128, 204, 4), (2122, 240, 10), (2102, 262, 12), (2084, 250, 6)], g); h.pl([(2128, 204, 4), (2148, 238, 6), (2130, 266, 5)], g)
+    h.tx(2256, y, "MOZART", "arial", 36, g, w=186)
+    h.tx(2560, y, "AWADUCT", "narrow", 56, g, w=216, ln=g, lw=1.5); h.rect(2452, 196, 2668, 201, g); h.rect(2452, 276, 2668, 281, g)
+    h.rect(2766, 194, 2902, 282, None, 0, "#8d9298", 3); h.rect(2776, 204, 2892, 262, "#7d8a86")
+    h.tx(3044, y, "Piazza", "arial", 48, g, w=176)
