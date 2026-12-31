@@ -5,6 +5,8 @@
   "add_buildings": [],
   "tag_overrides": {
     "way/576937206": {"_nota": "pasillo del estacionamiento gastronómico (rotonda Río de Janeiro): sin tráfico", "access": "private"},
+    "way/576937215": {"_nota": "derivador corto de 1,8 m en rotonda Bodereau que parte el anillo por debajo de core>=1 m", "access": "private"},
+    "way/90175883": {"_nota": "rama norte de Bodereau sur que parte el anillo en tramo de 2,6 m (<3,34 m) y corta el giro de la rotonda", "access": "private"},
     "_doc": "Asfalto de Av. Saenz Pena junto al Poli: ~14 m de cordon a cordon en s 0.25 y s 0.5 (OSM solo dice 2 carriles = 9 m). Medido el 2026-12-29 sobre la imagen oficial CONAE/IDECOR Pleiades Neo 30 cm (oct. 2022, capa vuelos_conae_ign, solo visualizada) y el eje catastral de la Municipalidad (mvtserver.villaallende.gov.ar, capa ejes_calles)",
     "way/388293730": {
       "width": 14

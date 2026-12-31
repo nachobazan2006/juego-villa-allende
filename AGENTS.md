@@ -38,6 +38,7 @@ El mapa ya viene generado: para jugar no hace falta Python. La radio del auto ne
 | Centro: Goycoechea de Yrigoyen a Balbín y Rivadavia hasta Alsina | `zona` de `obras_centro.py` | nachobazan2006 | `main` | hecho, con correcciones pendientes |
 | Interior de La Veleta (GLB) | x −174 a −157, z 706 a 726 aprox. | nachobazan2006 | | pendiente |
 | Plaza Manuel Belgrano | desde Rivadavia y Alsina | sin asignar | | libre |
+| Av. Goycoechea Sur: rotonda Bodereau (1267) a Barceló / Amazonas (2160) | `zona` de `obras_goycoechea_sur.py` | colaborador | `sector/goycoechea-sur` | hecho |
 
 ## Archivos generados: no van en el pull request
 

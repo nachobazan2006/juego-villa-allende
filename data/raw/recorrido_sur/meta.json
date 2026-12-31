@@ -1,0 +1,10 @@
+{
+  "file": "osm_20261230_recorrido_sur.json",
+  "downloaded_utc": "2026-12-30T22:00:00+00:00",
+  "endpoint": "Overpass API",
+  "bbox": "-31.309500,-64.299421,-31.290864,-64.274059",
+  "query": "unión de data/raw/recorrido intacto + ampliación sur (lat < -31.3028) hasta Amazonas / Pres. Perón",
+  "osm_base_timestamp": "2026-12-30T22:04:02Z",
+  "element_count": 5141,
+  "license": "ODbL 1.0 - (c) OpenStreetMap contributors - https://www.openstreetmap.org/copyright"
+}
