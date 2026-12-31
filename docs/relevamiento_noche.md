@@ -267,7 +267,7 @@ Las fotos del 13/12 tienen el GPS corrido unos 2,5 m al costado; ya está descon
 | `cen-dieguito1` | 6,6 | 9,5 | 3 niveles | medida | Vidriera, piso con ventanas corridas y arriba el cartel con terraza |
 | `cen-regina` | 4,2 | 6,4 | 1 | medida | Frontis de ladrillo con hombros a 6,4 y arco hasta 7,2 |
 | `cen-indu_casa` | 4,6 | 6,5 | 2 | estimada | Planta alta con balcón y pérgola sobre el local rojo |
-| `cen-riling` | 4,2 | 5,8 | 2 | estimada | Esquina blanca y amarilla con ventanas corridas arriba. La medición dio 4,9; subo por pisos. Confirmar que sea ese lote |
+| `cen-riling (ERROR: la foto es el Bar Oviedo, enfrente; ver decisión 93)` | 4,2 | 5,8 | 2 | estimada | Esquina blanca y amarilla con ventanas corridas arriba. La medición dio 4,9; subo por pisos. Confirmar que sea ese lote |
 | `cen-import` | 3,9 | 4,4 al frente | 2 | medida | Balaustrada sobre el cartel y planta alta retirada hasta unos 6,5 |
 | `cen-piedra_baja` | 2,9 | frente 2,9, cuerpo de atrás 5,5 | 1 y 2 | estimada | Casa de piedra; el volumen de atrás asoma arriba |
 | `cen-ladoce` | 3,8 | 5,2 | 1 | medida | Esquina con cenefa blanca volada muy alta |
@@ -308,6 +308,7 @@ Leído en dos modelos de elevación mundiales, Copernicus (90 m) y SRTM (30 m). 
 2. El piso físico de `game/main.gd` (línea 496) es un plano infinito. El propio código indica reemplazarlo por `HeightMapShape3D` por celda.
 3. Ya consultan `height_at`: arranque del jugador y del auto, tránsito, semáforos, peatones, misiones, props, fachadas, piezas y calles. No comprobé que todas sus mallas sigan la pendiente.
 4. Riesgos: cada edificio necesita una base nivelada, y las calles, más vértices. Los modelos de elevación son demasiado gruesos para cordones y esquinas.
+5. Falta también el lado del mapa: `build.py` escribe el suelo de cada celda sólo en planta (x, z). Tendría que guardar además la grilla de alturas y partir las calles largas en tramos cortos, para que sigan la pendiente.
 
 ## Paquete 5: los 20 peores carteles
 

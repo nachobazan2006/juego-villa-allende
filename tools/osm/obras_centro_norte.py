@@ -88,23 +88,38 @@ def _c1(q: Centro) -> None:
     k = q.lote("loteria", 125, 131, N - 0.6, 9, 3.2, "#c98f74", fascia(6, "#e6d9a0", 2.5, 3.4, "cen_loteria2", 4.2, 0.3, 3.7) + [C(0.85, 2.95, "cen_loteria", 0.78, 0.34)] + vid(6, "PV", 2.4), material="ladrillo")
     pizarra(k, 0.7, 1.2, "cen_piz")
     # indumentaria al frente de una casa de tejas
-    k = casa(q, "indu_casa", 131, 139.2, N - 4.5, 4.6, "#b5674c", "WW", 8, 1.9, TILE, material="ladrillo")
+    k = casa(q, "indu_casa", 131, 139.2, N - 4.5, 6.5, "#b5674c", "WW", 8, 0.9, TILE, material="ladrillo")
+    # planta alta: balcón con baranda de ladrillo y pérgola de madera, arriba del local rojo
+    mad = "#6b4a35"
+    k.box(0, 6.6, 3.6, 3.75, 0, 1.2, "#e2ddd2", "concrete"); k.box(0, 6.6, 3.75, 4.55, 1.08, 1.2, "#ecd3c6", "brick"); k.box(-0.02, 6.62, 4.55, 4.63, 1.04, 1.24, "#e2ddd2", "concrete")
+    k.box(2.75, 3.75, 3.75, 5.85, 0, 0.05, mad, "door")
+    for a, b in ((0.5, 2.2), (4.3, 6.0), (6.75, 7.85)):
+        k.box(a - 0.08, b + 0.08, 4.62, 5.88, 0, 0.04, mad); k.box(a, b, 4.7, 5.8, 0.03, 0.07, "#7f8f9a", "glass"); k.box((a + b) / 2 - 0.03, (a + b) / 2 + 0.03, 4.7, 5.8, 0.06, 0.1, mad)
+    for x in (0.1, 3.3, 6.5):
+        k.box(x - 0.06, x + 0.06, 4.63, 6.05, 1.08, 1.2, mad, "slats")
+    k.box(0, 6.6, 6.05, 6.17, 1.06, 1.22, mad, "slats")
+    for i in range(12):
+        k.box(0.1 + i * 0.58, 0.18 + i * 0.58, 6.17, 6.27, 0.02, 1.4, mad, "slats")
     k = q.lote("indu", 131, 136, N - 0.4, 4, 2.9, "#f1efe9", [C(3.4, 2.55, "cen_indu", 2.5, 0.1), B(2.1, 4.7, 0.3, 2.3, 0, 0.12, "#c4242c"), P(2.25, 4.55, 0.45, 2.2, "#7f8f9a", "glass", 1, 0.14), P(0.5, 1.6, 0.05, 2.2, "#e4e1da", "door")])
     k.face([[-0.2, 2.85, 0.5], [5.2, 2.85, 0.5], [5.2, 3.6, -4], [-0.2, 3.6, -4]], TILE, "roof_tiles")
     k = q.eje(136, 139.4, N)[2]
     k.face([[0, 0, 0], [3.4, 0, -4], [3.4, 4.4, -4], [0, 2.9, 0]], "#8f9195", "plaster")
     k = q.lote("zapatos", 139.4, 143.5, N, 8, 3.1, "#a33a34", [B(0, 4.1, 2.5, 3.0, 0, 0.2, "#b8322c")] + vid(4.1, "VP", 2.4))
     k.face([[-0.1, 2.95, 0.7], [4.2, 2.95, 0.7], [4.2, 4.0, -2], [-0.1, 4.0, -2]], TILE, "roof_tiles")
-    # Dieguito Tiendas: columnas altas, balcón corrido y vidrieras celestes que avanzan
+    # Dieguito Tiendas, tres niveles: vidrieras celestes que avanzan, piso de ventanas corridas y, arriba del cartel, terraza abierta con viga blanca
     cel = "#5fb6c4"
-    k = q.lote("dieguito1", 143.6, 154.2, N - 1.6, 11, 6.6, "#d9e2e4", [B(0, 10.6, 3.0, 3.2, 0, 1.0, cel), B(1.0, 9.6, 3.4, 4.2, 0, 0.1, "#e9edee")] + alto(10.6, 4, 3.4, 4.2, WHITE, 1.9) + [P(4.2, 6.4, 0.05, 2.9, "#23262a")])
+    k = q.lote("dieguito1", 143.6, 154.2, N - 1.6, 11, 9.5, "#d9e2e4", [B(0, 10.6, 3.0, 3.2, 0, 1.0, cel), B(0.45, 10.2, 3.2, 3.95, 0, 0.5, "#e9edee"), B(0.45, 10.2, 7.25, 8.1, 0, 0.05, "#1f3a66")] + alto(10.6, 6, 4.1, 5.0, WHITE, 1.5) + [P(4.2, 6.4, 0.05, 2.9, "#23262a")])
     for a, b in ((0.5, 4.0), (6.6, 10.1)):
         k.box(a, b, 0, 0.35, 0, 1.4, cel, "plain", True); k.box(a + 0.08, b - 0.08, 0.35, 2.85, 0.05, 1.32, "#8fa9b0", "glass"); k.box(a, b, 2.85, 3.1, 0, 1.4, cel); k.hit(a, b, 0, 3, 0, 1.4)
         for x in (a, (a + b) / 2, b):
             k.box(x - 0.05, x + 0.05, 0.3, 2.9, 1.3, 1.42, cel)
     for x in (0.0, 10.2):
-        k.box(x, x + 0.45, 0, 6.6, 0, 1.6, "#9fd0d8", "plaster", True)
-    k.box(0.4, 10.2, 4.5, 6.2, 1.2, 1.4, cel); k.calco(5.3, 5.35, 1.43, "cen_dieguito2", 6.3, luz=0.5)
+        k.box(x, x + 0.45, 0, 9.5, 0, 1.6, "#e9edee", "plaster", True)
+    k.box(0.45, 10.2, 5.3, 5.5, 0, 1.4, "#e9edee", "plaster"); k.box(0.45, 10.2, 7.1, 7.25, 0, 1.2, "#c9cdd0", "concrete")
+    k.box(0.4, 10.2, 5.5, 7.25, 1.2, 1.4, cel); k.calco(5.3, 6.38, 1.43, "cen_dieguito2", 6.3, luz=0.5)
+    k.box(0.45, 10.2, 8.1, 9.5, 0, 1.6, "#e9edee", "plaster")
+    for x in (3.7, 6.95):
+        k.box(x - 0.11, x + 0.11, 7.25, 8.1, 1.2, 1.42, "#2f6fd0", "plaster")
     k = q.lote("vimar", 154.4, 158.6, N, 8, 3.8, "#c4242c", fascia(4.2, "#c4242c", 2.45, 3.85, "cen_vimar", 3.9, 0.25) + vid(4.2, "PV", 2.35, 0.8, "#c4242c"))
     k = q.lote("gris_oscuro", 158.6, 166, N, 9, 4.6, "#4a4c52", [B(0, 7.4, 0, 1.2, 0, 0.05, "#7a4a3c", "brick"), P(1.4, 2.5, 0.05, 2.8, "#2f2823", "door")] + glass(4.4, 6.0, 1.3, 2.5, 2)); bars(k, 4.4, 6.0, 1.3, 2.5, 0.14, DARK, 0.16)
     q.lote("verdoso", 166, 171, N, 9, 4.0, "#8fb0ae", [P(0.6, 1.7, 0.05, 2.6, "#5a4636", "door", 1)] + glass(2.6, 4.2, 0.9, 2.4, 2, WHITE) + [B(0, 5, 3.6, 4.0, 0, 0.15, "#a9c4c2")])
@@ -154,9 +169,12 @@ def _c2(q: Centro) -> None:
     k = q.lote("lupita", 254.4, 259.6, N, 11, 3.4, "#c9ab84", fascia(5.2, "#a02a6a", 2.5, 3.55, "cen_lupita", 4.3, 0.3) + vid(5.2, "VP", 2.4))
     k = q.eje(251.2, 257, -8.7)[2]; parada(k, 0.6, 0.0)
     k = q.lote("pasillo", 259.6, 264, N - 16, 6, 5.0, "#eceae4", glass(2.6, 3.6, 0.9, 2.6, 1, "#5f8a70") + [P(0.6, 1.8, 0.05, 2.3, "#2b2d30", "door"), B(0, 4.4, 4.5, 5.0, 0, 0.15, "#a9c4b0")])
-    # La Regina: ladrillo con remate curvo, banda negra y escalinata
-    k = q.lote("regina", 264.2, 269.6, N - 0.8, 10, 4.2, "#b5714f", [B(0, 5.4, 2.55, 3.0, 0, 0.35, "#2b2c30"), C(2.7, 2.78, "cen_pastas", 5.0, 0.37), C(2.7, 3.75, "cen_regina", 2.5, 0.05)] + glass(0.5, 1.4, 0.5, 2.3, 1) + glass(2.1, 3.3, 0.55, 2.4, 1) + glass(4.0, 4.9, 0.5, 2.3, 1), material="ladrillo")
-    k.prof([(0.6, 4.2), (4.8, 4.2), (4.6, 4.55), (4.0, 4.6), (3.6, 4.95), (2.7, 5.1), (1.8, 4.95), (1.4, 4.6), (0.8, 4.55)], -0.3, 0.06, "#b5714f", "brick")
+    # La Regina: frontis de ladrillo con hombros y arco, más alto que el salón de atrás; banda negra y escalinata
+    k = q.lote("regina", 264.2, 269.6, N - 0.8, 10, 4.6, "#b5714f", [B(0, 5.4, 3.6, 4.3, 0, 0.7, "#2b2c30"), C(2.7, 3.95, "cen_pastas", 5.0, 0.72)] + glass(0.5, 1.4, 0.9, 2.95, 1) + glass(2.1, 3.3, 0.55, 2.6, 1) + glass(2.1, 3.3, 2.68, 3.2, 1) + glass(4.0, 4.9, 0.9, 2.95, 1), material="ladrillo")
+    k.box(0, 5.4, 4.6, 6.2, -0.3, 0.06, "#ecd3c6", "brick"); k.box(-0.05, 5.45, 6.2, 6.4, -0.35, 0.14, "#a5604a", "brick"); k.calco(2.7, 5.55, 0.1, "cen_regina", 2.9)
+    k.prof([(0.9, 6.4), (4.5, 6.4), (4.5, 6.75), (3.95, 6.8), (3.5, 7.08), (2.7, 7.2), (1.9, 7.08), (1.45, 6.8), (0.9, 6.75)], -0.3, 0.06, "#ecd3c6", "brick")
+    for x in (0.0, 5.0):
+        k.box(x, x + 0.4, 5.55, 5.75, 0.06, 0.16, "#a5604a", "brick"); k.box(x, x + 0.4, 4.6, 5.5, -1.3, -0.3, "#ecd3c6", "brick")
     k.box(1.9, 5.2, 0, 0.5, 0, 0.8, "#a5604a", "brick", True); k.stairs(2.0, 3.4, 1.8, 0.8, 0.5, 3, "#8d8a84"); k.rail(3.5, 5.2, 0.5, 0.75, NEGRO, 0.9, 0.5, False)
     k = q.lote("galeria_clara", 270, 277, N - 2.4, 9, 3.3, "#e2dcd0", glass(0.6, 3.6, 0.5, 2.4, 3, WHITE) + glass(4.4, 5.6, 0.05, 2.4, 1, WHITE)); k.box(-0.1, 7.1, 2.8, 3.0, 0, 2.4, "#d5cec0", "plaster")
     for x in (0.1, 3.5, 6.9):

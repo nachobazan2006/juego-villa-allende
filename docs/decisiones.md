@@ -360,3 +360,8 @@ Error viejo que queda anotado: en `data/raw/recorrido_sur` hay calles repetidas 
 Argentina/Lisandro y Alem pasaron de columnas decorativas a la clave `"semaforos"` (mismos tiempos que el centro): columna gris de dos brazos en el cantero y postes de vereda. El poste acepta un cuarto dato opcional con la lista de cabezas. Se quitaron las sendas s 510, 525, 789, 816 y 1036, que no se ven en las referencias; los autos frenan por el nodo del cruce, no por la pintura.
 Al probar varios ciclos con tránsito, los autos se chocaban o se trababan en verde, también en el centro: con semáforo nadie cedía al doblar. Ahora entran varios a la vez sólo si sus recorridos no se cortan (`traffic.enter`), y quien ya cruza no vuelve a mirar la luz. `traffic_check` prueba todos los carriles que llegan a cada semáforo y cuatro ciclos seguidos.
 Claves nuevas del sector: `"sin_estacionar"` (un estacionado sorteado en la boca de Lisandro la dejaba de una sola mano), `"sin_carteles"` y `"carteles"` (postes de esquina que quedaban sobre el asfalto).
+
+## 93. Alturas de edificios
+
+Salen de fotos 360° con un error de ±15 %; ninguna es un dato oficial. En el centro cambiaron `cen-dieguito1` (9,5 m, tres niveles) y `cen-regina` (frontis a 6,4 y arco a 7,2; el salón de atrás queda en 4,6), las dos medidas, y `cen-indu_casa` (6,5 m), estimada por pisos. En el Sur, KAPA, el galpón gris, Disco, La Rotonda y la cerrajería se corrigieron con la decisión 91.
+`cen-riling` no se tocó: la esquina blanca y amarilla de la foto es el Bar Oviedo, del otro lado de la calle, que ya tiene dos plantas (6,5 m). El terreno sigue plano.
