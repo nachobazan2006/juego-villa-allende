@@ -81,7 +81,7 @@ Datos © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copy
 - way/450629641: huella recortada 7.8 m² sobre la vía pública
 - way/1185631757: huella recortada 9.3 m² sobre la vía pública
 - way/1185631759: huella recortada 83.6 m² sobre la vía pública
-- árboles y postes: 11 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
+- árboles y postes: 13 corridos y 0 sacados por pisar calles, veredas, senderos o edificios
 - fachada/rio_7sentidos_norte: fondo 9.5 -> 7.5 m para no pisar la calle
 - fachada/rio_7sentidos_sur: fondo 38 -> 36 m para no pisar la calle
 - árbol en s=1.1185 t=-1.632: cae sobre la calle o la vereda, no se pone

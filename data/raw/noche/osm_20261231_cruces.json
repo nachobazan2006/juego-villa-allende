@@ -1,0 +1,2809 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.5.0",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-31T05:50:36Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 925975471,
+  "lat": -31.3031653,
+  "lon": -64.2840180,
+  "timestamp": "2018-11-09T21:55:45Z",
+  "version": 3,
+  "changeset": 64340131,
+  "user": "GeoidDude",
+  "uid": 8392719,
+  "tags": {
+    "highway": "traffic_signals"
+  }
+},
+{
+  "type": "node",
+  "id": 968283205,
+  "lat": -31.2866504,
+  "lon": -64.2873836,
+  "timestamp": "2025-12-17T19:05:35Z",
+  "version": 9,
+  "changeset": 176063818,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 1183718699,
+  "lat": -31.3084940,
+  "lon": -64.2803212,
+  "timestamp": "2026-06-12T18:59:50Z",
+  "version": 3,
+  "changeset": 184029956,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Presidente Peron y Goycoechea",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 1183721619,
+  "lat": -31.3078221,
+  "lon": -64.2844531,
+  "timestamp": "2026-06-12T18:59:50Z",
+  "version": 3,
+  "changeset": 184029956,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Presidente Peron 180",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 1700539196,
+  "lat": -31.2897767,
+  "lon": -64.2934182,
+  "timestamp": "2025-12-02T22:04:01Z",
+  "version": 8,
+  "changeset": 175421696,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 3092553831,
+  "lat": -31.3032594,
+  "lon": -64.2840815,
+  "timestamp": "2024-06-17T07:16:42Z",
+  "version": 6,
+  "changeset": 152788467,
+  "user": "patodiez",
+  "uid": 1856060,
+  "tags": {
+    "highway": "traffic_signals",
+    "noexit": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5104636295,
+  "lat": -31.2892216,
+  "lon": -64.2964444,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 5,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "check_date:shelter": "2025-11-30",
+    "highway": "bus_stop",
+    "name": "Puente del Carmen",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5104636296,
+  "lat": -31.2897481,
+  "lon": -64.2965152,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 7,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "check_date:shelter": "2025-11-30",
+    "highway": "bus_stop",
+    "name": "Puente del Carmen",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5478440806,
+  "lat": -31.3071394,
+  "lon": -64.2870492,
+  "timestamp": "2026-06-12T18:59:50Z",
+  "version": 3,
+  "changeset": 184029956,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Auzari, entre Peron y Alem",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5742769514,
+  "lat": -31.3032306,
+  "lon": -64.2857204,
+  "timestamp": "2026-01-02T03:31:16Z",
+  "version": 4,
+  "changeset": 176726767,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 7006256318,
+  "lat": -31.3003678,
+  "lon": -64.2777354,
+  "timestamp": "2026-05-15T16:49:57Z",
+  "version": 3,
+  "changeset": 182708905,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "unmarked",
+    "crossing:island": "no",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11848066852,
+  "lat": -31.2995624,
+  "lon": -64.2870474,
+  "timestamp": "2025-12-02T22:04:19Z",
+  "version": 3,
+  "changeset": 175421703,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "marked",
+    "highway": "crossing",
+    "kerb": "raised",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11848066853,
+  "lat": -31.2995611,
+  "lon": -64.2875986,
+  "timestamp": "2025-12-02T22:04:08Z",
+  "version": 3,
+  "changeset": 175421703,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "marked",
+    "highway": "crossing",
+    "kerb": "lowered",
+    "tactile_paving": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11848066854,
+  "lat": -31.3001938,
+  "lon": -64.2875217,
+  "timestamp": "2025-12-02T22:04:31Z",
+  "version": 3,
+  "changeset": 175421703,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "marked",
+    "highway": "crossing",
+    "kerb": "lowered",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11848066855,
+  "lat": -31.2999804,
+  "lon": -64.2877485,
+  "timestamp": "2025-12-16T09:17:23Z",
+  "version": 4,
+  "changeset": 175995350,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "marked",
+    "highway": "crossing",
+    "kerb": "lowered",
+    "tactile_paving": "incorrect"
+  }
+},
+{
+  "type": "node",
+  "id": 11983444685,
+  "lat": -31.2942887,
+  "lon": -64.2903527,
+  "timestamp": "2025-12-03T20:20:15Z",
+  "version": 8,
+  "changeset": 175462601,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "button_operated": "yes",
+    "crossing:island": "no",
+    "crossing:signals": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no",
+    "traffic_signals:sound": "no",
+    "traffic_signals:vibration": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11983444686,
+  "lat": -31.2941980,
+  "lon": -64.2905289,
+  "timestamp": "2025-12-02T22:03:41Z",
+  "version": 2,
+  "changeset": 175421679,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing:signals": "yes",
+    "highway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 11983444687,
+  "lat": -31.2942257,
+  "lon": -64.2906105,
+  "timestamp": "2025-12-02T22:03:40Z",
+  "version": 2,
+  "changeset": 175421679,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing:signals": "yes",
+    "highway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 11983444688,
+  "lat": -31.2941448,
+  "lon": -64.2907858,
+  "timestamp": "2025-12-05T16:04:49Z",
+  "version": 6,
+  "changeset": 175554741,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing:island": "no",
+    "crossing:markings": "no",
+    "crossing:signals": "no",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11983444725,
+  "lat": -31.2910448,
+  "lon": -64.2919810,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 2,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11987080080,
+  "lat": -31.3037868,
+  "lon": -64.2812604,
+  "timestamp": "2025-12-20T20:31:49Z",
+  "version": 2,
+  "changeset": 176195628,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345433,
+  "lat": -31.2884323,
+  "lon": -64.2874310,
+  "timestamp": "2025-12-24T13:06:12Z",
+  "version": 2,
+  "changeset": 176361497,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345449,
+  "lat": -31.2945050,
+  "lon": -64.2810817,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 2,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345450,
+  "lat": -31.2923927,
+  "lon": -64.2821754,
+  "timestamp": "2025-12-16T05:45:13Z",
+  "version": 1,
+  "changeset": 175988906,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "asphalt",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345451,
+  "lat": -31.2910809,
+  "lon": -64.2834459,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 2,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "asphalt",
+    "traffic_calming": "mini_bumps"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345452,
+  "lat": -31.2910937,
+  "lon": -64.2852421,
+  "timestamp": "2025-12-16T05:45:13Z",
+  "version": 1,
+  "changeset": 175988906,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "asphalt",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345453,
+  "lat": -31.2956568,
+  "lon": -64.2804835,
+  "timestamp": "2025-12-16T05:45:13Z",
+  "version": 1,
+  "changeset": 175988906,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345454,
+  "lat": -31.2968026,
+  "lon": -64.2798887,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 2,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380345455,
+  "lat": -31.2980466,
+  "lon": -64.2792278,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 2,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521931,
+  "lat": -31.2906915,
+  "lon": -64.2875444,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "paving_stones",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521937,
+  "lat": -31.2895160,
+  "lon": -64.2875045,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "paving_stones",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521938,
+  "lat": -31.2895847,
+  "lon": -64.2875067,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "paving_stones",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521939,
+  "lat": -31.2904901,
+  "lon": -64.2894893,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521940,
+  "lat": -31.2905567,
+  "lon": -64.2875876,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "paving_stones",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521950,
+  "lat": -31.2876804,
+  "lon": -64.2935725,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "forward",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521951,
+  "lat": -31.2875649,
+  "lon": -64.2965054,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521952,
+  "lat": -31.2870783,
+  "lon": -64.2971486,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "asphalt",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380521953,
+  "lat": -31.2860317,
+  "lon": -64.2985492,
+  "timestamp": "2025-12-16T07:51:31Z",
+  "version": 1,
+  "changeset": 175992418,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "direction": "both",
+    "surface": "asphalt",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13380635249,
+  "lat": -31.2971187,
+  "lon": -64.2911036,
+  "timestamp": "2026-05-15T11:49:44Z",
+  "version": 3,
+  "changeset": 182694608,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing:signals": "yes",
+    "highway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 13382064090,
+  "lat": -31.2944318,
+  "lon": -64.2998763,
+  "timestamp": "2025-12-23T20:13:55Z",
+  "version": 2,
+  "changeset": 176324856,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13382064091,
+  "lat": -31.2952608,
+  "lon": -64.2972490,
+  "timestamp": "2025-12-23T20:13:55Z",
+  "version": 2,
+  "changeset": 176324856,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "zebra",
+    "crossing:signals": "no",
+    "highway": "crossing",
+    "kerb": "rolled"
+  }
+},
+{
+  "type": "node",
+  "id": 13382064092,
+  "lat": -31.2947728,
+  "lon": -64.2987015,
+  "timestamp": "2025-12-23T16:56:34Z",
+  "version": 2,
+  "changeset": 176317592,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "button_operated": "no",
+    "highway": "traffic_signals",
+    "traffic_signals:sound": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13382116896,
+  "lat": -31.2915580,
+  "lon": -64.2924642,
+  "timestamp": "2025-12-16T21:57:56Z",
+  "version": 1,
+  "changeset": 176025075,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "zebra",
+    "crossing:signals": "no",
+    "highway": "crossing",
+    "kerb": "flush",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13382116900,
+  "lat": -31.2889776,
+  "lon": -64.2929008,
+  "timestamp": "2025-12-16T21:57:56Z",
+  "version": 1,
+  "changeset": 176025075,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13387728150,
+  "lat": -31.2939528,
+  "lon": -64.2813693,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 1,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13387728151,
+  "lat": -31.2911094,
+  "lon": -64.2874642,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 1,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13387728152,
+  "lat": -31.2991526,
+  "lon": -64.2785921,
+  "timestamp": "2025-12-19T00:57:15Z",
+  "version": 1,
+  "changeset": 176117395,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13391365793,
+  "lat": -31.2949125,
+  "lon": -64.2855814,
+  "timestamp": "2025-12-20T19:39:02Z",
+  "version": 1,
+  "changeset": 176194096,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13391365794,
+  "lat": -31.2975178,
+  "lon": -64.2842159,
+  "timestamp": "2025-12-20T19:39:02Z",
+  "version": 1,
+  "changeset": 176194096,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13391365795,
+  "lat": -31.2934109,
+  "lon": -64.2863769,
+  "timestamp": "2025-12-20T19:39:02Z",
+  "version": 1,
+  "changeset": 176194096,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13391365796,
+  "lat": -31.2968905,
+  "lon": -64.2845531,
+  "timestamp": "2025-12-20T19:39:02Z",
+  "version": 1,
+  "changeset": 176194096,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13391365797,
+  "lat": -31.2975215,
+  "lon": -64.2842140,
+  "timestamp": "2025-12-20T19:39:02Z",
+  "version": 1,
+  "changeset": 176194096,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13391400087,
+  "lat": -31.3043881,
+  "lon": -64.2807178,
+  "timestamp": "2025-12-20T20:31:49Z",
+  "version": 1,
+  "changeset": 176195628,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13391490213,
+  "lat": -31.3063094,
+  "lon": -64.2791063,
+  "timestamp": "2025-12-20T20:31:49Z",
+  "version": 1,
+  "changeset": 176195628,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13391490219,
+  "lat": -31.3061498,
+  "lon": -64.2792208,
+  "timestamp": "2025-12-20T20:31:49Z",
+  "version": 1,
+  "changeset": 176195628,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13425516766,
+  "lat": -31.3066457,
+  "lon": -64.2801014,
+  "timestamp": "2026-01-02T03:31:16Z",
+  "version": 1,
+  "changeset": 176726767,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13425516767,
+  "lat": -31.3067835,
+  "lon": -64.2800034,
+  "timestamp": "2026-01-02T03:31:16Z",
+  "version": 1,
+  "changeset": 176726767,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13425516768,
+  "lat": -31.3012206,
+  "lon": -64.2832507,
+  "timestamp": "2026-01-02T03:31:16Z",
+  "version": 1,
+  "changeset": 176726767,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "concrete",
+    "traffic_calming": "dip"
+  }
+},
+{
+  "type": "node",
+  "id": 13436138434,
+  "lat": -31.3065449,
+  "lon": -64.2798847,
+  "timestamp": "2026-01-06T19:55:17Z",
+  "version": 1,
+  "changeset": 176917464,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13436138435,
+  "lat": -31.3064352,
+  "lon": -64.2794094,
+  "timestamp": "2026-01-06T19:55:17Z",
+  "version": 1,
+  "changeset": 176917464,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13447220567,
+  "lat": -31.2903283,
+  "lon": -64.2945717,
+  "timestamp": "2026-01-10T23:51:06Z",
+  "version": 1,
+  "changeset": 177080656,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "surface": "asphalt",
+    "traffic_calming": "bump"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411126,
+  "lat": -31.2895993,
+  "lon": -64.2937381,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "direction": "forward",
+    "surface": "paved",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411127,
+  "lat": -31.2895568,
+  "lon": -64.2937183,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "direction": "forward",
+    "surface": "paved",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411128,
+  "lat": -31.2897926,
+  "lon": -64.2934106,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411129,
+  "lat": -31.2902829,
+  "lon": -64.2931610,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411130,
+  "lat": -31.2909671,
+  "lon": -64.2928155,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411131,
+  "lat": -31.2911122,
+  "lon": -64.2927430,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411132,
+  "lat": -31.2910086,
+  "lon": -64.2926638,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "no",
+    "crossing:markings": "yes",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411133,
+  "lat": -31.2917178,
+  "lon": -64.2918887,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "direction": "forward",
+    "surface": "paved",
+    "traffic_calming": "hump"
+  }
+},
+{
+  "type": "node",
+  "id": 13447411135,
+  "lat": -31.2916467,
+  "lon": -64.2919606,
+  "timestamp": "2026-01-11T04:43:40Z",
+  "version": 1,
+  "changeset": 177083958,
+  "user": "Pepe Sánchez de Wu",
+  "uid": 7707943,
+  "tags": {
+    "direction": "forward",
+    "highway": "stop"
+  }
+},
+{
+  "type": "node",
+  "id": 13751183245,
+  "lat": -31.3005548,
+  "lon": -64.2778086,
+  "timestamp": "2026-05-16T02:33:07Z",
+  "version": 3,
+  "changeset": 182723352,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "button_operated": "no",
+    "crossing": "marked",
+    "crossing:island": "no",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "traffic_signals:sound": "no",
+    "traffic_signals:vibration": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13751183246,
+  "lat": -31.3006335,
+  "lon": -64.2778154,
+  "timestamp": "2026-05-16T02:33:07Z",
+  "version": 3,
+  "changeset": 182723352,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "button_operated": "no",
+    "crossing": "marked",
+    "crossing:island": "no",
+    "crossing:markings": "zebra",
+    "highway": "crossing",
+    "traffic_signals:sound": "no",
+    "traffic_signals:vibration": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13782397954,
+  "lat": -31.3006246,
+  "lon": -64.2779315,
+  "timestamp": "2026-04-30T19:19:46Z",
+  "version": 1,
+  "changeset": 182047391,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "highway": "traffic_signals",
+    "traffic_signals": "signal"
+  }
+},
+{
+  "type": "node",
+  "id": 13782397955,
+  "lat": -31.3005461,
+  "lon": -64.2779568,
+  "timestamp": "2026-04-30T19:19:46Z",
+  "version": 1,
+  "changeset": 182047391,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "highway": "traffic_signals",
+    "traffic_signals": "signal"
+  }
+},
+{
+  "type": "node",
+  "id": 13831108371,
+  "lat": -31.3003158,
+  "lon": -64.2777191,
+  "timestamp": "2026-05-15T16:49:57Z",
+  "version": 1,
+  "changeset": 182708905,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "tags": {
+    "crossing": "unmarked",
+    "crossing:island": "no",
+    "crossing:markings": "no",
+    "highway": "crossing",
+    "tactile_paving": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13927543588,
+  "lat": -31.2995107,
+  "lon": -64.2884070,
+  "timestamp": "2026-06-10T23:56:41Z",
+  "version": 1,
+  "changeset": 183947234,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av Goycochea (A.c.a.)",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13927543589,
+  "lat": -31.2966459,
+  "lon": -64.2926213,
+  "timestamp": "2026-06-10T23:56:41Z",
+  "version": 1,
+  "changeset": 183947234,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av Goycochea Y Maipu",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13927543590,
+  "lat": -31.2957779,
+  "lon": -64.2953575,
+  "timestamp": "2026-06-10T23:56:41Z",
+  "version": 1,
+  "changeset": 183947234,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av Goycochea Y Parana",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13927543591,
+  "lat": -31.2948551,
+  "lon": -64.2982883,
+  "timestamp": "2026-08-09T17:33:35Z",
+  "version": 2,
+  "changeset": 187192366,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Goycoechea y Del Carmen",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13927543592,
+  "lat": -31.2970267,
+  "lon": -64.3008082,
+  "timestamp": "2026-06-10T23:56:41Z",
+  "version": 1,
+  "changeset": 183947234,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Caseros Y Libertad",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13931896251,
+  "lat": -31.3078179,
+  "lon": -64.2849917,
+  "timestamp": "2026-06-12T18:59:50Z",
+  "version": 1,
+  "changeset": 184029956,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Presidente Perón 211",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13931896252,
+  "lat": -31.3085298,
+  "lon": -64.2821201,
+  "timestamp": "2026-06-12T18:59:50Z",
+  "version": 1,
+  "changeset": 184029956,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Presidente Perón 69",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13931948012,
+  "lat": -31.3084888,
+  "lon": -64.2807717,
+  "timestamp": "2026-06-12T18:59:50Z",
+  "version": 1,
+  "changeset": 184029956,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Presidente Peron 30",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13932551202,
+  "lat": -31.3073884,
+  "lon": -64.2880699,
+  "timestamp": "2026-06-13T00:06:16Z",
+  "version": 1,
+  "changeset": 184036760,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "E Bodereau esquina Peron",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13932551203,
+  "lat": -31.3066017,
+  "lon": -64.2880876,
+  "timestamp": "2026-06-13T00:06:16Z",
+  "version": 1,
+  "changeset": 184036760,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "E Bodereau al 2100",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13951018879,
+  "lat": -31.3088929,
+  "lon": -64.2921397,
+  "timestamp": "2026-06-18T23:25:21Z",
+  "version": 1,
+  "changeset": 184292465,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "San Alfonso",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13951018890,
+  "lat": -31.3088154,
+  "lon": -64.2921308,
+  "timestamp": "2026-06-18T23:25:21Z",
+  "version": 1,
+  "changeset": 184292465,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "San Alfonso",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480973,
+  "lat": -31.3075784,
+  "lon": -64.2807366,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av. Goycochea - Monolito",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480974,
+  "lat": -31.3062274,
+  "lon": -64.2817053,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av. Goycochea y Del Cid",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480975,
+  "lat": -31.3032566,
+  "lon": -64.2838980,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Goycoechea y Av Argentina",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480976,
+  "lat": -31.2977336,
+  "lon": -64.2904114,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av. Goycochea y R. Rojas",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480978,
+  "lat": -31.2923027,
+  "lon": -64.2976073,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Del Carmen y Tablada",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480979,
+  "lat": -31.2914902,
+  "lon": -64.2926487,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Saenz Peña y Figueroa Alcorta",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480980,
+  "lat": -31.2874845,
+  "lon": -64.2936151,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Rio de Janeiro y Dean Funes",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13971480981,
+  "lat": -31.2862955,
+  "lon": -64.2943187,
+  "timestamp": "2026-06-28T01:18:40Z",
+  "version": 1,
+  "changeset": 184721100,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Rio de Janeiro y Lisboa",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13973347895,
+  "lat": -31.2993831,
+  "lon": -64.3005415,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ricardo Balbín esquina Almirante Brown",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13973347896,
+  "lat": -31.2975554,
+  "lon": -64.2997855,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Balbin Y Libertad",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13973347897,
+  "lat": -31.2958629,
+  "lon": -64.2990887,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ricardo Balbin Y Luis de Tejeda",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13973347898,
+  "lat": -31.2949273,
+  "lon": -64.2984884,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av. Goycoechea Y del Carmen",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13973347899,
+  "lat": -31.2958675,
+  "lon": -64.2955378,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av Goycochea pasando Parana",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13973347900,
+  "lat": -31.2969333,
+  "lon": -64.2921673,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av Goycochea Seguridad Ciudadana",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13973355701,
+  "lat": -31.2995295,
+  "lon": -64.2886814,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Rotonda de V. Allende",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13973355702,
+  "lat": -31.3014270,
+  "lon": -64.2881765,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av Bodereau Y Peñaloza",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13973355703,
+  "lat": -31.3047124,
+  "lon": -64.2882176,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bodereau y San Alfonso",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13973355704,
+  "lat": -31.3066104,
+  "lon": -64.2882484,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bodereau y Malvinas Argentinas",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13973355705,
+  "lat": -31.3085287,
+  "lon": -64.2882396,
+  "timestamp": "2026-06-28T23:44:52Z",
+  "version": 1,
+  "changeset": 184767450,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bodereau y Felix Frias",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14032681344,
+  "lat": -31.2878576,
+  "lon": -64.2943222,
+  "timestamp": "2026-07-21T23:51:01Z",
+  "version": 1,
+  "changeset": 186147005,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Dean Funes Y Saenz Peña",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14032681345,
+  "lat": -31.2917508,
+  "lon": -64.2974988,
+  "timestamp": "2026-07-21T23:51:01Z",
+  "version": 1,
+  "changeset": 186147005,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Av del Carmen Y Gorriti",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14032681346,
+  "lat": -31.3052434,
+  "lon": -64.2826983,
+  "timestamp": "2026-07-21T23:51:01Z",
+  "version": 1,
+  "changeset": 186147005,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Goycoechea y Alem",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14083658371,
+  "lat": -31.2945248,
+  "lon": -64.2994191,
+  "timestamp": "2026-08-09T17:33:35Z",
+  "version": 1,
+  "changeset": 187192366,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Coop Agua",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14083658372,
+  "lat": -31.2913056,
+  "lon": -64.2974864,
+  "timestamp": "2026-08-09T17:33:35Z",
+  "version": 1,
+  "changeset": 187192366,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Duarte Quiroz y del Carmen",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511654,
+  "lat": -31.2918379,
+  "lon": -64.2825730,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Guayaquil y Mendoza",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511655,
+  "lat": -31.2934879,
+  "lon": -64.2816587,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Tucapel",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511656,
+  "lat": -31.2944768,
+  "lon": -64.2811529,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza Frente a La Paloma",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511657,
+  "lat": -31.2966053,
+  "lon": -64.2800668,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Panamá",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511658,
+  "lat": -31.3002065,
+  "lon": -64.2781735,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza - Shopping",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511659,
+  "lat": -31.3016222,
+  "lon": -64.2776728,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Baltimore",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511660,
+  "lat": -31.3028605,
+  "lon": -64.2772902,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Filadelfia",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511661,
+  "lat": -31.3043201,
+  "lon": -64.2768296,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Cid",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511662,
+  "lat": -31.3054338,
+  "lon": -64.2764817,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Del Niagara",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511663,
+  "lat": -31.3058689,
+  "lon": -64.2780510,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Colegio Atahualpa",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511664,
+  "lat": -31.3070518,
+  "lon": -64.2809126,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Del Niagara y Goycochea",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511665,
+  "lat": -31.3054184,
+  "lon": -64.2828371,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Leandro N. Alem – Canchitas",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511666,
+  "lat": -31.3060680,
+  "lon": -64.2847048,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "colegio Vergonjeanne",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511667,
+  "lat": -31.3068721,
+  "lon": -64.2869892,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Leandro N. Alem y Antucurá",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511668,
+  "lat": -31.3045521,
+  "lon": -64.2880582,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bodereau y Santa María",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511669,
+  "lat": -31.3030960,
+  "lon": -64.2880434,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bodereau y Lisandro de la Torre",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511670,
+  "lat": -31.2955127,
+  "lon": -64.2962221,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Piletas San Cayetano",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14086511671,
+  "lat": -31.2953377,
+  "lon": -64.3001156,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Caseros y José Luis de Tejeda",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578505,
+  "lat": -31.2956220,
+  "lon": -64.2963104,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Piletas San Cayetano",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578506,
+  "lat": -31.3030254,
+  "lon": -64.2881898,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bodereau y Lisandro de la Torre",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578507,
+  "lat": -31.3071006,
+  "lon": -64.2872834,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Leandro N. Alem y Antucurá",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578508,
+  "lat": -31.3061645,
+  "lon": -64.2846640,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "colegio Vergonjeanne",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578509,
+  "lat": -31.3055748,
+  "lon": -64.2826085,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Leandro N. Alem – Canchitas",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578510,
+  "lat": -31.3072432,
+  "lon": -64.2808394,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Del Niagara y Goycochea",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578511,
+  "lat": -31.3059568,
+  "lon": -64.2777655,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "IPEM 350",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578512,
+  "lat": -31.3056704,
+  "lon": -64.2764938,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Del Niagara y Mendoza",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578513,
+  "lat": -31.3044781,
+  "lon": -64.2766843,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Cid",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578514,
+  "lat": -31.3028757,
+  "lon": -64.2771885,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Filadelfia",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578515,
+  "lat": -31.3016401,
+  "lon": -64.2775598,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Baltimore",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578516,
+  "lat": -31.3001095,
+  "lon": -64.2781144,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza - Shopping",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578517,
+  "lat": -31.2965442,
+  "lon": -64.2799694,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Panamá",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578518,
+  "lat": -31.2945171,
+  "lon": -64.2810204,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y La Paloma",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578519,
+  "lat": -31.2935049,
+  "lon": -64.2815531,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mendoza y Tucapel",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578520,
+  "lat": -31.2917473,
+  "lon": -64.2824614,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Guayaquil y Mendoza",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578531,
+  "lat": -31.3054226,
+  "lon": -64.2762621,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Del Niagara y Mendoza",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578532,
+  "lat": -31.3052151,
+  "lon": -64.2824872,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Goycochea y L. N. Alem",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578533,
+  "lat": -31.2880312,
+  "lon": -64.2945044,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Dean Funes Y Saenz Peña",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578546,
+  "lat": -31.2864478,
+  "lon": -64.2946789,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Rio de Janeiro y Peña",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14086578547,
+  "lat": -31.3034417,
+  "lon": -64.2840329,
+  "timestamp": "2026-08-11T00:09:05Z",
+  "version": 1,
+  "changeset": 187258352,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Goycoechea y Av Argentina",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14106198038,
+  "lat": -31.3004206,
+  "lon": -64.2790197,
+  "timestamp": "2026-08-19T20:25:20Z",
+  "version": 1,
+  "changeset": 187711622,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shopping Villa Allende",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14106198039,
+  "lat": -31.3006331,
+  "lon": -64.2790172,
+  "timestamp": "2026-08-19T20:25:20Z",
+  "version": 1,
+  "changeset": 187711622,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shopping Villa Allende",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 14281963336,
+  "lat": -31.2927201,
+  "lon": -64.2955308,
+  "timestamp": "2026-10-13T22:37:15Z",
+  "version": 1,
+  "changeset": 190477754,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "25 de mayo y Tablada",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14281963337,
+  "lat": -31.2917270,
+  "lon": -64.2930591,
+  "timestamp": "2026-10-13T22:37:15Z",
+  "version": 1,
+  "changeset": 190477754,
+  "user": "Ferviarg",
+  "uid": 16697186,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Figueroa alcorta y 9 de julio",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 1458971142,
+  "timestamp": "2025-12-16T09:17:23Z",
+  "version": 1,
+  "changeset": 175995350,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "bounds": {
+    "minlat": -31.2971233,
+    "minlon": -64.2911283,
+    "maxlat": -31.2971144,
+    "maxlon": -64.2910794
+  },
+  "nodes": [
+    13380635258,
+    13380635249,
+    13380635256
+  ],
+  "geometry": [
+    { "lat": -31.2971144, "lon": -64.2910794 },
+    { "lat": -31.2971187, "lon": -64.2911036 },
+    { "lat": -31.2971233, "lon": -64.2911283 }
+  ],
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:markings": "yes",
+    "footway": "crossing",
+    "highway": "footway"
+  }
+},
+{
+  "type": "way",
+  "id": 1458971143,
+  "timestamp": "2026-05-15T11:49:48Z",
+  "version": 2,
+  "changeset": 182694613,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "bounds": {
+    "minlat": -31.2971126,
+    "minlon": -64.2912187,
+    "maxlat": -31.2970773,
+    "maxlon": -64.2911535
+  },
+  "nodes": [
+    13380635257,
+    13380635259,
+    13380635260
+  ],
+  "geometry": [
+    { "lat": -31.2971126, "lon": -64.2911535 },
+    { "lat": -31.2971024, "lon": -64.2911724 },
+    { "lat": -31.2970773, "lon": -64.2912187 }
+  ],
+  "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "footway": "crossing",
+    "highway": "footway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1458971144,
+  "timestamp": "2025-12-31T22:59:52Z",
+  "version": 2,
+  "changeset": 176688496,
+  "user": "serock",
+  "uid": 1810448,
+  "bounds": {
+    "minlat": -31.2972815,
+    "minlon": -64.2911972,
+    "maxlat": -31.2971619,
+    "maxlon": -64.2911164
+  },
+  "nodes": [
+    13380635261,
+    13380635262,
+    13422210732,
+    13380635264
+  ],
+  "geometry": [
+    { "lat": -31.2972815, "lon": -64.2911972 },
+    { "lat": -31.2972464, "lon": -64.2911684 },
+    { "lat": -31.2971828, "lon": -64.2911220 },
+    { "lat": -31.2971619, "lon": -64.2911164 }
+  ],
+  "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "footway": "crossing",
+    "highway": "footway"
+  }
+},
+{
+  "type": "way",
+  "id": 1458971145,
+  "timestamp": "2026-05-15T11:49:48Z",
+  "version": 2,
+  "changeset": 182694613,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "bounds": {
+    "minlat": -31.2972094,
+    "minlon": -64.2912838,
+    "maxlat": -31.2970773,
+    "maxlon": -64.2912186
+  },
+  "nodes": [
+    13380635265,
+    13380635266,
+    13380635267,
+    13380635268,
+    13380635260
+  ],
+  "geometry": [
+    { "lat": -31.2972094, "lon": -64.2912838 },
+    { "lat": -31.2971776, "lon": -64.2912603 },
+    { "lat": -31.2971584, "lon": -64.2912453 },
+    { "lat": -31.2971228, "lon": -64.2912186 },
+    { "lat": -31.2970773, "lon": -64.2912187 }
+  ],
+  "tags": {
+    "crossing": "unmarked",
+    "crossing:markings": "no",
+    "footway": "crossing",
+    "highway": "footway",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1458971147,
+  "timestamp": "2025-12-16T09:17:23Z",
+  "version": 1,
+  "changeset": 175995350,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "bounds": {
+    "minlat": -31.2938514,
+    "minlon": -64.2920349,
+    "maxlat": -31.2937746,
+    "maxlon": -64.2919115
+  },
+  "nodes": [
+    13380635275,
+    13380635276,
+    13380635280,
+    13380635277,
+    13380635278
+  ],
+  "geometry": [
+    { "lat": -31.2937746, "lon": -64.2919115 },
+    { "lat": -31.2938044, "lon": -64.2919569 },
+    { "lat": -31.2938189, "lon": -64.2919787 },
+    { "lat": -31.2938315, "lon": -64.2920006 },
+    { "lat": -31.2938514, "lon": -64.2920349 }
+  ],
+  "tags": {
+    "crossing": "uncontrolled",
+    "crossing:island": "yes",
+    "crossing:markings": "yes",
+    "footway": "crossing",
+    "highway": "footway"
+  }
+},
+{
+  "type": "way",
+  "id": 1458971148,
+  "timestamp": "2025-12-16T09:17:23Z",
+  "version": 1,
+  "changeset": 175995350,
+  "user": "TravelingHamster",
+  "uid": 7412909,
+  "bounds": {
+    "minlat": -31.2939935,
+    "minlon": -64.2920349,
+    "maxlat": -31.2938514,
+    "maxlon": -64.2919343
+  },
+  "nodes": [
+    13380635278,
+    6044788789,
+    13380635279
+  ],
+  "geometry": [
+    { "lat": -31.2938514, "lon": -64.2920349 },
+    { "lat": -31.2939130, "lon": -64.2919881 },
+    { "lat": -31.2939935, "lon": -64.2919343 }
+  ],
+  "tags": {
+    "footway": "crossing",
+    "highway": "footway"
+  }
+}
+
+  ]
+}

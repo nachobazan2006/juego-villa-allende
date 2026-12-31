@@ -10,7 +10,7 @@ const LABEL_RANGE := 70.0  ## distancia máxima a la que se dibujan textos (cart
 ## Lo que frena de cada árbol o poste: [radio, alto]. Lo que no figura (matas, arbustos) se atraviesa.
 const TRUNKS := {"round": [0.24, 2.7], "street": [0.17, 2.3], "jacaranda": [0.22, 2.9], "crespon": [0.12, 2.0], "tall": [0.35, 7.5],
 	"ramificado": [0.28, 1.9], "tipa": [0.36, 2.4], "sauce": [0.3, 2.2], "eucalipto": [0.56, 6.2], "cedro": [0.42, 3.4],
-	"paraiso": [0.2, 2.4], "ligustro": [0.15, 1.7], "aguaribay": [0.3, 2.0], "espinillo": [0.17, 1.4], "casuarina": [0.28, 4.0], "farol": [0.17, 7.6], "pine": [0.25, 2.0],
+	"paraiso": [0.2, 2.4], "ligustro": [0.15, 1.7], "aguaribay": [0.3, 2.0], "espinillo": [0.17, 1.4], "sombrilla": [0.2, 1.5], "casuarina": [0.28, 4.0], "farol": [0.17, 7.6], "pine": [0.25, 2.0],
 	"cipres": [0.3, 2.5], "lapacho": [0.2, 2.4], "canaria": [0.5, 7.5], "washingtonia": [0.24, 12.0],
 	"palm": [0.3, 7.5], "pindo": [0.3, 7.5], "lamp": [0.12, 4.0], "flood": [0.2, 6.0], "bin": [0.28, 1.0]}
 

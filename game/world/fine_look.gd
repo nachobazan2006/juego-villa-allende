@@ -399,6 +399,8 @@ const SPECIES := {
 	"ligustro": [34, 0.13, 1.7, Vector3(0, 3.2, 0), Vector3(1.6, 1.4, 1.6), 6, 9, Color(0.68, 0.82, 0.62), "leaf_clump", Color(0.86, 0.84, 0.82), "bark", 0.7],
 	"aguaribay": [35, 0.3, 1.9, Vector3(0, 4.5, 0), Vector3(3.0, 1.9, 3.0), 8, 6, Color(0.92, 0.95, 0.74), "leaf_clump", Color(0.76, 0.66, 0.58), "bark", 0.7, [38, 2.3]],
 	"espinillo": [36, 0.15, 0.8, Vector3(0, 2.7, 0), Vector3(2.1, 0.85, 2.1), 8, 6, Color(1.0, 0.98, 0.72), "hoja_fina", Color(0.52, 0.46, 0.42), "bark", 0.4],
+	# cantero de Goycoechea Sur: tronco bajo y copa ancha de sombrilla, de hoja fina (5 a 6 m)
+	"sombrilla": [41, 0.2, 1.5, Vector3(0, 4.7, 0), Vector3(3.6, 1.05, 3.6), 10, 8, Color(0.9, 0.98, 0.72), "hoja_fina", Color(0.6, 0.54, 0.5), "bark", 0.5],
 	"pine": [38, 0.24, 1.6, Vector3(0, 6.4, 0), Vector3(2.2, 5.0, 2.2), 12, 9, Color(0.62, 0.76, 0.6), "hoja_fina", Color(0.7, 0.6, 0.54), "bark", 0.9],
 	# iglesia y plaza Belgrano: cipreses columnares de 13 m y lapacho rosado
 	"cipres": [39, 0.17, 1.4, Vector3(0, 6.8, 0), Vector3(1.5, 12.6, 1.5), 34, 10, Color(0.5, 0.66, 0.5), "leaf_clump", Color(0.62, 0.55, 0.5), "bark", 0.95],

@@ -15,6 +15,7 @@ from shapely.ops import polygonize, unary_union
 
 import areas
 import buildings as bmod
+import calle
 import cells as cmod
 import clean
 import corrections as cor
@@ -24,6 +25,14 @@ import osm
 import roads
 import sector
 import streets
+
+
+def _restar(a, b):
+    """a - b. Si GEOS no puede con dos bordes casi pegados, repite redondeando al milímetro."""
+    try:
+        return a.difference(b)
+    except shapely.errors.GEOSException:
+        return shapely.difference(shapely.make_valid(a), shapely.make_valid(b), grid_size=0.001)
 
 
 def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: list, feats: list, etapa: dict | None = None) -> dict | None:
@@ -63,7 +72,7 @@ def load(root: Path, zone_id: str, zone: dict, proj, corr: dict, base_feats: lis
     secs = sector.load(path.parent, spec.get("sectores", []))
     prev = None
     if "antes" in spec:
-        anterior = {k: v for k, v in spec.items() if k != "antes"}
+        anterior = {k: v for k, v in spec.items() if k not in ("antes", "sorteo")}
         # La ampliación del centro introdujo los anchos corregidos; su etapa anterior usaba OSM.
         if "ruta" in spec["antes"] and "anchos" not in spec["antes"]:
             anterior["anchos"] = {}
@@ -171,7 +180,32 @@ def build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid,
     out = _build(rec, zone, types, base_area, base_paved, base_solid, log)
     if rec["antes"]:
         _keep(out, build(rec["antes"], zone, types, base_area, base_paved, base_solid, []), rec)
+        if rec["spec"].get("sorteo"):
+            _fijar(out, rec, Path(__file__).resolve().parents[2] / "data" / "corrections" / zone["id"] / rec["spec"]["sorteo"])
     return out
+
+
+def _fijar(out: dict, rec: dict, path: Path) -> None:
+    """Clave "sorteo" (sólo en la etapa final): casas, árboles, cercos, autos y esquinas de lo ampliado, guardados en un archivo.
+    Sin esto, tocar cualquier cosa adentro de un sector vuelve a sortear los barrios de alrededor. Si el archivo no existe, se escribe."""
+    names, before = rec["spec"]["sectores"], rec["spec"]["antes"]["sectores"]
+    zona = unary_union([Polygon(s["zona"]) for n, s in zip(names, rec["sectores"]) if n not in before])
+    libre = shapely.prepared.prep(rec["region"].difference(rec["antes"]["region"]).difference(zona))
+    pos = {"buildings": lambda q: q["poly"].representative_point(), "trees": lambda q: Point(q[:2]), "parked": lambda q: Point(q["pos"]),
+           "signs": lambda q: Point(q["pos"]), "fences": lambda q: Point((q[0] + q[2]) / 2, (q[1] + q[3]) / 2)}
+    es = lambda k, q: (k != "buildings" or q["id"].startswith("rec/")) and libre.contains(pos[k](q))
+    if not path.exists():
+        data = {k: [q for q in out[k] if es(k, q)] for k in pos}
+        data["buildings"] = [dict(q, poly=[list(c) for c in q["poly"].exterior.coords]) for q in data["buildings"]]
+        data["trees"] = [[*q, q[2].donde] if isinstance(q[2], calle.Auto) else list(q) for q in data["trees"]]    # calle.especies() necesita "donde"
+        path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("},{", "},\n{").replace("],[", "],\n[") + "\n", encoding="utf-8")
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["buildings"] = [dict(q, poly=Polygon(q["poly"])) for q in data["buildings"]]
+    data["trees"] = [(q[0], q[1], calle.Auto(q[2], q[3]) if len(q) > 3 else q[2]) for q in data["trees"]]
+    for k in pos:
+        out[k] = [q for q in out[k] if not es(k, q)] + data[k]
+    out["solid"] = unary_union([b["poly"] for b in out["buildings"]])
 
 
 def _keep(out: dict, old: dict, rec: dict) -> None:
@@ -244,11 +278,11 @@ def _build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid
                                      + [p for p in osm.polygons_of(yard) if p.intersects(roofs)])
     for k in areas.GROUND_KINDS:
         if k != "marking":
-            ground[k] = ground[k].difference(unary_union([paved, chan, marks.intersection(hand)]))
+            ground[k] = _restar(ground[k], unary_union([paved, chan, marks.intersection(hand)]))
             if k != "parking":
-                ground[k] = ground[k].difference(ground["parking"])
+                ground[k] = _restar(ground[k], ground["parking"])
             if k not in ("parking", "concrete"):
-                ground[k] = ground[k].difference(ground["concrete"])
+                ground[k] = _restar(ground[k], ground["concrete"])
     ground["marking"] = marks
     surf["road"] = surf["road"].difference(marks)
 

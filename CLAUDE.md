@@ -101,7 +101,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Centro (Goycoechea de Yrigoyen a Balbín, La Veleta, Cordiez) y Rivadavia hasta Alsina | `tools/osm/obras_centro.py`, `obras_centro_norte.py`, `obras_centro_sur.py`, `obras_centro_paseo.py` (Oviedo, galería, Municipalidad, Paseo La Villa; decisión 74); carteles en `carteles_centro.py` (decisión 71). La Veleta sale de `maqueta/La-Veleta.glb` con `tools/osm/modelo.py`, que sirve para otros locales en GLB (decisión 72) |
 | Iglesia del Carmen, plaza Belgrano, Rivadavia y Tablada | `tools/osm/obras_iglesia.py`, `obras_carmen.py`; silueta de lejos: `game/world/landmark.gd` (decisión 81) |
 | Casa del personaje (Rivadavia 254) | `tools/osm/obras_casa.py` (decisión 82) |
-| Avenida Goycoechea Sur (rotonda Bodereau a Barceló / Amazonas) | `tools/osm/obras_goycoechea_sur.py`, `obras_goycoechea_sur_este.py`, `obras_goycoechea_sur_oeste.py`; carteles en `carteles_goycoechea_sur.py` (decisión 88) |
+| Avenida Goycoechea Sur (rotonda Bodereau a Barceló / Amazonas) | `tools/osm/obras_goycoechea_sur.py`, `obras_goycoechea_sur_este.py`, `obras_goycoechea_sur_oeste.py`; carteles en `carteles_goycoechea_sur.py`; casas sorteadas de alrededor en `data/corrections/polideportivo/sorteo_ampliacion_sur.json` (decisiones 88 y 91) |
 | Poli | `maqueta.json` + `maqueta/Minoldo-V4.glb` (`tools/osm/maqueta.py`); punta norte: `punta_norte.json` (`tools/osm/punta_norte.py`, `game/world/border_props.gd`); fuera del predio, `landmarks.json` |
 | Formatos y motivos | `docs/correcciones.md`, `docs/decisiones.md` (41 pelea, 42 estética, 43 limpieza, 44 autos, 45 peatones, 47 mapa, 48–50 fachadas, 51 tráfico, 52 punta norte, 53 calidad experimental, 54 terrazas y vecinos sentados) |
 

@@ -1,4 +1,4 @@
-"""Carteles de Av. Goycoechea Sur (tramo rotonda de Bodereau -> Del Niágara / Barceló): 64 dibujos propios.
+"""Carteles de Av. Goycoechea Sur (tramo rotonda de Bodereau -> Del Niágara / Barceló): 76 dibujos propios.
 
 Hechos mirando las 74 capturas de referencia (decisión 67), sin copiar píxeles de fotos ni inventar nombres ilegibles.
 Usa únicamente fuentes presentes en Windows estándar y registradas en carteles_base.F.
@@ -630,3 +630,80 @@ def _(h):
 
 _placa("gs_moto", 260, 74, "#d63224", (130, 38, "Moto", "blki", 38, "#f5d426", 140))
 _placa("gs_lagranja", 340, 78, "#1d1f23", (170, 40, "LA GRANJA", "narrow", 38, WH, 248))
+
+
+# ================================================================ RELEVAMIENTO DE FOTOS (decisión 91)
+
+@sign("gs_akrova", 520, 96)
+def _(h):
+    h.tx(260, 36, "AKROVA", "blk", 44, WH, w=330, tr=0.10)
+    h.tx(260, 80, "ACADEMIA DE GIMNASIA", "goth", 13, WH, w=330, tr=0.08)
+
+
+@sign("gs_marina", 400, 72)
+def _(h):
+    h.tx(200, 38, "Marina I", "goth", 44, WH, w=300)
+
+
+@sign("gs_vidrios_canete", 420, 80)
+def _(h):
+    h.tx(210, 42, "Vidrios Cañete", "segblk", 40, "#1f5a8a", w=380)
+
+
+@sign("gs_nuevolook", 400, 40, "#17181b")
+def _(h):
+    h.tx(200, 21, "NUEVO LOOK", "blk", 24, "#f2c81e", w=300, tr=0.06)
+
+
+@sign("gs_obleas", 300, 40, "#2f8a4a")
+def _(h):
+    h.tx(92, 21, "OBLEAS", "blk", 22, "#f6e042", w=140)
+    h.tx(232, 21, "GNC", "blk", 24, WH, w=84)
+
+
+@sign("gs_personal", 640, 140, "#1fb4d8")
+def _(h):
+    h.oval(560, 70, 120, 120, "#38c6e6")
+    h.oval(560, 70, 66, 66, "#1fb4d8")
+    h.tx(230, 72, "Personal", "segblk", 58, WH, w=340)
+
+
+@sign("gs_bridge_b", 110, 150, "#cf232a")
+def _(h):
+    h.rect(6, 6, 104, 144, None, 0, WH, 4)
+    h.tx(55, 76, "B", "blki", 84, WH, w=66)
+
+
+@sign("gs_race_sport", 200, 104, "#cf232a")
+def _(h):
+    for x in (18, 34):
+        h.poly([(x, 92), (x + 20, 14), (x + 29, 14), (x + 9, 92)], WH, smooth=False)
+    h.tx(128, 38, "RACE", "blki", 32, WH, w=118)
+    h.tx(128, 76, "SPORT", "blki", 20, WH, w=104)
+
+
+@sign("gs_lona_gimnasio", 280, 100, "#f1efe6")
+def _(h):
+    h.rect(0, 0, 280, 16, "#1e58a6")
+    h.rect(0, 84, 280, 100, "#1e58a6")
+    h.tx(140, 51, "GIMNASIO", "blk", 34, "#1e58a6", w=236)
+
+
+@sign("gs_lona_folklore", 280, 100, "#b8342c")
+def _(h):
+    for i in range(14):
+        h.poly([(i * 20, 0), (i * 20 + 20, 0), (i * 20 + 10, 14)], "#f0c22c", smooth=False)
+    h.tx(140, 56, "FOLKLORE", "georgia", 34, WH, w=234)
+
+
+@sign("gs_aviso_azul", 640, 170, "#2a62b0")
+def _(h):
+    h.poly([(0, 170), (0, 96), (320, 170)], "#3f7ccc", smooth=False)
+    h.tx(320, 66, "ESPACIO DISPONIBLE", "blk", 40, WH, w=540)
+    h.tx(320, 124, "ANUNCIE AQUÍ", "arial", 24, "#f2c81e", w=250)
+
+
+@sign("gs_aviso_claro", 640, 160, "#e9eef0")
+def _(h):
+    h.poly([(420, 0), (640, 0), (640, 160), (340, 160)], "#d8432c", smooth=False)
+    h.oval(520, 80, 42, 42, "#f2c81e")

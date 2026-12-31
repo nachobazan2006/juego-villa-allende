@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import math
 
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString
 
 from obras import DARK, STEEL, WHITE, Obra
 from obras_centro import alto, cerco, fascia, mesa, pizarra, sombrilla, vid
 from obras_goycochea import maceta, murete, parada, poste, terraza
-from obras_yrigoyen import B, C, P, awning, bars, glass, hip
+from obras_yrigoyen import B, C, P, awning, bar, bars, glass, hip
 
 # Polilíneas OSM de las dos calzadas de Av. Goycoechea (ordenadas de NO Bodereau -> SE Amazonas)
 NB_CS = [
@@ -59,7 +59,7 @@ def _at_line(line: LineString, s: float, outward_sign: float, d: float) -> tuple
     ln = max(1e-6, math.hypot(dx, dz))
     ux, uz = dx / ln, dz / ln
     # vector normal: para SE (+ux, +uz), NE es (+uz, -ux) y SW es (-uz, +ux)
-    nx, nz = (uz, -ux) if outward_sign > 0 else (-uz, uz)
+    nx, nz = (uz, -ux) if outward_sign > 0 else (-uz, ux)
     return (round(pt.x + nx * d, 2), round(pt.y + nz * d, 2))
 
 
@@ -274,12 +274,32 @@ def _barcelo(q: Sur) -> Obra:
 
 # ================================================================ CANTERO CENTRAL, ALUMBRADO, SEMÁFOROS Y PÓRTICOS
 
-# Tramos del cantero central entre bocacalles (se recortan automáticamente contra carriles con cordón amarillo)
-CANTEROS = (
-    (52, 99), (116, 138), (153, 221), (237, 323),
-    (442, 507), (528, 619), (635, 674), (690, 729),
-    (745, 786), (820, 904), (938, 1034), (1066, 1122),
-)
+# Cantero central relevado en satélite y fotos (decisión 91): sólo se corta en Argentina/Lisandro, Alem y Del Niágara.
+# (s0, s1): tramo a todo el ancho que dejan libre los carriles.
+CANTEROS = ((22.0, 468.0), (575.0, 795.0), (825.0, 1039.0), (1068.0, 1121.0))
+# Puntas angostas: (s, ancho en m) desde el borde de la mano NE (468-498: la mano SO suma el carril de giro) o centradas (540-575).
+ANGOSTO_ARGENTINA = ((467.8, 2.4), (476.0, 1.0), (498.0, 0.65))
+CUNA_LISANDRO = ((540.0, 0.8), (556.0, 1.7), (575.2, 3.2))
+ISLETAS = ((509.0, 517.0, 1.7), (1051.0, 1060.0, 2.0))
+# Bocacalles y puntas donde el resto entre las dos manos es asfalto y no vereda
+CORTES = ((497.0, 577.0), (794.0, 826.0), (1038.0, 1069.0))
+CORDON = "#e2c988"          # amarillo desteñido
+
+# Árboles del cantero medidos en satélite (s sobre la mano NE, ±2 m); los jóvenes van aparte
+ARBOLES = (40, 53, 60, 73, 87, 95, 117, 184, 200, 217, 226, 234, 250, 268, 282, 293, 302, 312, 322, 334, 345, 352, 360, 378, 386,
+           396, 400, 416, 431, 446, 462, 577, 584, 594, 605, 618, 641, 650, 660, 675, 688, 697, 709, 718, 758, 774, 789,
+           1071, 1080, 1092, 1100, 1110)
+ARBOLITOS = (145, 165)
+
+
+# Postes de la vereda SO (s de su mano), lejos de bocacalles y entradas
+POSTES_SO = (46, 79, 111, 136, 160, 184, 213, 247, 279, 309, 336, 362, 390, 432, 463, 497, 527, 556, 588, 622, 656, 690, 722, 752,
+             777, 818, 850, 884, 912, 944, 976, 1008, 1036, 1070)
+
+
+def d_eje(s: float) -> float:
+    """Del eje de cada mano al borde del cantero: lo que dejan libre los autos (ver sector.vias)."""
+    return 3.75 if s < 518.0 else 2.75
 
 
 def _med(s: float) -> tuple[float, float, float]:
@@ -289,53 +309,122 @@ def _med(s: float) -> tuple[float, float, float]:
     return (round((p_nb.x + p_sb.x) * 0.5, 2), round((p_nb.y + p_sb.y) * 0.5, 2), p_nb.distance(p_sb))
 
 
+def _sb(s: float) -> float:
+    return SB_LINE.project(NB_LINE.interpolate(s))
+
+
+def _franja(s0: float, s1: float, d: float = 2.4) -> list:
+    """Contorno entre las dos manos, de s0 a s1, hasta d metros de cada eje."""
+    return [list(G_ne(s, -d)) for s in _steps(s0, s1, 6.0)] + [list(G_sw(s, -d)) for s in reversed(_steps(_sb(s0), _sb(s1), 6.0))]
+
+
+def _cuna(pts, centrada: bool) -> list:
+    """Cantero de ancho variable: pts = (s, ancho)."""
+    a, b = [], []
+    for s, w in pts:
+        p, q = G_ne(s, -d_eje(s) - 0.05), G_sw(_sb(s), -d_eje(s) - 0.05)
+        ln = max(0.1, math.dist(p, q))
+        u = ((q[0] - p[0]) / ln, (q[1] - p[1]) / ln)
+        k = max(0.0, (ln - w) / 2) if centrada else 0.0
+        w = min(w, ln)
+        a.append([round(p[0] + u[0] * k, 2), round(p[1] + u[1] * k, 2)])
+        b.append([round(p[0] + u[0] * (k + w), 2), round(p[1] + u[1] * (k + w), 2)])
+    return a + b[::-1]
+
+
+def _farola(q: Sur, s: float) -> None:
+    """Columna fina gris con dos brazos curvos en Y y luminaria plana."""
+    mx, mz, _ = _med(s)
+    ux, uz = _tan(NB_LINE, s)
+    k = Obra((mx, mz), (ux, uz), q.bag)
+    k.cyl(0, 0, 0, 0.09, 7.4, "#8d9297", "metal")
+    k.hit(-0.12, 0.12, 0, 3.0, -0.12, 0.12)
+    f = Obra((mx, mz), (-uz, ux), q.bag)         # x cruza la avenida
+    for sg in (-1, 1):
+        for (x0, y0), (x1, y1) in zip(((0, 7.3), (0.45, 8.1), (1.15, 8.5)), ((0.45, 8.1), (1.15, 8.5), (2.0, 8.55))):
+            bar(f, sg * x0, y0, sg * x1, y1, 0.0, 0.07, "#8d9297", "metal")
+        f.box(sg * 2.2 - 0.32, sg * 2.2 + 0.32, 8.48, 8.58, -0.13, 0.13, "#7a7f85", "metal")
+        f.box(sg * 2.2 - 0.26, sg * 2.2 + 0.26, 8.44, 8.48, -0.10, 0.10, "#fff4dc", "luz")
+    k.luz(0, 6.8, 0.0, 24, "#ffdca6", 1.5, 0.55)
+
+
+def _tendido(q: Sur, pts: list, h: float = 8.2, maximo: float = 52.0) -> None:
+    """Postes con cruceta y tres cables; no une vanos más largos que el máximo."""
+    for i, pa in enumerate(pts):
+        pb = pts[i + 1] if i + 1 < len(pts) else None
+        ref = pb or (2 * pa[0] - pts[i - 1][0], 2 * pa[1] - pts[i - 1][1])
+        dist = max(0.1, math.dist(pa, ref))
+        k = Obra(pa, ((ref[0] - pa[0]) / dist, (ref[1] - pa[1]) / dist), q.bag)
+        poste(k, 0, 0, h=h, col="#a3937f" if i % 3 else "#b5b1a8")
+        if pb and dist < maximo:
+            for zc in (-0.6, 0.0, 0.6):
+                k.box(0, dist, h - 0.75, h - 0.725, zc - 0.012, zc + 0.012, "#26282c")
+
+
+def _transformador(q: Sur, s: float, d: float) -> None:
+    """Subestación aérea: dos postes con travesaños y el transformador entre los dos."""
+    ux, uz = _tan(NB_LINE, s)
+    k = Obra(G_ne(s, d), (ux, uz), q.bag)
+    for x, h in ((-1.3, 9.6), (1.3, 8.4)):
+        k.cyl(x, 0, 0, 0.16, h, "#b5ab9c", "concrete")
+        k.hit(x - 0.16, x + 0.16, 0, 3.0, -0.16, 0.16)
+        k.box(x - 0.75, x + 0.75, h - 0.5, h - 0.38, -0.06, 0.06, "#7d6a55", "slats")
+        for xa in (-0.6, 0.0, 0.6):
+            k.cyl(x + xa, h - 0.38, 0, 0.05, 0.22, "#6a4a3a")
+    k.box(-1.6, 1.6, 7.0, 7.14, -0.07, 0.07, "#7d6a55", "slats")
+    k.box(-1.6, 1.6, 4.3, 4.42, -0.42, 0.42, "#7d6a55", "slats")
+    k.box(-0.62, 0.62, 4.42, 5.55, -0.38, 0.38, "#aab0b2", "metal")
+    for i in range(5):
+        k.box(-0.5 + i * 0.25 - 0.03, -0.5 + i * 0.25 + 0.03, 4.55, 5.4, 0.38, 0.48, "#8f9698", "metal")
+    for xa in (-0.35, 0.0, 0.35):
+        k.cyl(xa, 5.55, 0, 0.05, 0.3, "#6a4a3a")
+    k.box(0.9, 1.25, 1.1, 1.8, 0.16, 0.34, "#c9ccca", "metal")
+
+
 def _bulevar(q: Sur) -> None:
     for s0, s1 in CANTEROS:
-        s_sb0 = SB_LINE.project(NB_LINE.interpolate(s0))
-        s_sb1 = SB_LINE.project(NB_LINE.interpolate(s1))
-        pts = [G_ne(s, -2.5) for s in _steps(s0, s1, 18.0)] + [G_sw(s, -2.5) for s in reversed(_steps(s_sb0, s_sb1, 18.0))]
-        q.suelo.append({"k": "green", "p": [list(p) for p in pts]})
+        q.suelo.append({"k": "green", "borde": CORDON, "p": _franja(s0, s1)})
+    for pts, centrada in ((ANGOSTO_ARGENTINA, False), (CUNA_LISANDRO, True)):
+        q.suelo.append({"k": "concrete", "borde": "#edcf66", "borde_w": 0.2, "p": _cuna(pts, centrada)})
+    for s0, s1, w in ISLETAS:
+        q.suelo.append({"k": "green", "borde": "#edcf66", "p": _cuna(((s0, w * 0.6), (s0 + 1.5, w), (s1 - 1.5, w), (s1, w * 0.6)), True)})
+    for s0, s1 in CORTES:
+        q.suelo.append({"k": "parking", "p": _franja(s0, s1)})
 
-    # Columnas metálicas de doble brazo curvo en el cantero central + arbolado del bulevar (tipas y árboles de calle)
+    # Arbolado en los lugares relevados y farolas repartidas en los tramos anchos, sin tapar troncos
+    for s in ARBOLES + ARBOLITOS:
+        mx, mz, _ = _med(s)
+        q.trees.append((mx, mz, "street" if s in ARBOLITOS else "sombrilla"))
     for s0, s1 in CANTEROS:
-        ln = s1 - s0
-        n_lamps = max(1, round(ln / 42.0))
+        n_lamps = max(1, round((s1 - s0) / 42.0))
         for i in range(n_lamps):
-            s = s0 + ln * (i + 0.5) / n_lamps
-            mx, mz, gap = _med(s)
-            if gap < (9.4 if s < 518 else 7.5):
-                continue
-            ux, uz = _tan(NB_LINE, s)
-            k = Obra((mx, mz), (ux, uz), q.bag)
-            k.cyl(0, 0, 0, 0.09, 8.4, "#8d9297", "metal")
-            k.hit(-0.12, 0.12, 0, 3.0, -0.12, 0.12)
-            k.box(-0.04, 0.04, 8.3, 8.38, -2.2, 2.2, "#8d9297", "metal")
-            for zarm in (-2.0, 2.0):
-                k.box(-0.14, 0.14, 8.18, 8.30, zarm - 0.3, zarm + 0.3, "#7a7f85", "metal")
-                k.box(-0.10, 0.10, 8.14, 8.18, zarm - 0.25, zarm + 0.25, "#fff4dc", "luz")
-            k.luz(0, 6.8, 0.0, 24, "#ffdca6", 1.5, 0.55)
-        for s in range(int(s0 + 8), int(s1 - 6), 19):
-            mx, mz, gap = _med(s)
-            if gap < (9.4 if s < 518 else 7.5):
-                continue
-            ty = "tipa" if (s // 19) % 2 == 0 else "street"
-            q.trees.append((mx, mz, ty))
+            s = s0 + (s1 - s0) * (i + 0.5) / n_lamps
+            s = min((s + ds for ds in range(-9, 10)), key=lambda c: (min(abs(c - a) for a in ARBOLES) < 3.5, abs(c - s)))
+            _farola(q, s)
+
+    # Ceda el paso en la punta de la rotonda, cubo de hormigón y cilindro sueltos en el cantero
+    ux, uz = _tan(NB_LINE, 25.0)
+    kc = Obra(_med(25.0)[:2], (uz, -ux), q.bag)
+    kc.cyl(0, 0, 0, 0.04, 2.1, "#8d9297", "metal")
+    for m, col, z in ((0.46, "#cf2a2a", 0.05), (0.29, "#f4f4f0", 0.065)):
+        for zz in (z, -z - 0.01):
+            kc.prof([(-m, 2.35 + m * 0.58), (m, 2.35 + m * 0.58), (0.0, 2.35 - m * 1.15)], zz, zz + 0.01, col)
+    ko = Obra(_med(211.5)[:2], _tan(NB_LINE, 211.5), q.bag)
+    ko.box(-0.5, 0.5, 0.0, 1.0, -0.4, 0.4, "#c2b8a6", "concrete", True)
+    kz = Obra(_med(670.0)[:2], _tan(NB_LINE, 670.0), q.bag)
+    kz.cyl(0, 0, 0, 0.4, 0.95, "#8f8a80", "concrete")
+    kz.hit(-0.38, 0.38, 0, 0.95, -0.38, 0.38)
 
     # Tendido eléctrico de postes de hormigón/madera por la vereda NE impar
-    postes_s = [s for s in range(55, 1035, 34) if all(abs(s - c) > 8 for c in (109, 166, 229, 329, 385, 518, 628, 683, 737, 807, 913))]
-    for a, b in zip(postes_s, postes_s[1:] + [None]):
-        da = 6.9 if a < 518 else 5.4
-        pa = G_ne(a, da)
-        pb = G_ne(b, 6.9 if b < 518 else 5.4) if b else G_ne(a + 10, da)
-        dist = max(0.1, math.dist(pa, pb))
-        k = Obra(pa, ((pb[0] - pa[0]) / dist, (pb[1] - pa[1]) / dist), q.bag)
-        poste(k, 0, 0, h=8.2)
-        if b and dist < 48.0:
-            for zc in (-0.6, 0.0, 0.6):
-                k.box(0, dist, 7.45, 7.475, zc - 0.012, zc + 0.012, "#26282c")
+    postes_s = [s for s in range(55, 1035, 34) if all(abs(s - c) > 8 for c in (109, 166, 229, 329, 361, 390, 518, 628, 683, 737, 807, 913))]
+    _tendido(q, [G_ne(s, 6.9 if s < 518 else 5.4) for s in postes_s], maximo=70.0)
+    # Tendido de la vereda SO, pegado al cordón, y tres subestaciones aéreas de la NE
+    _tendido(q, [G_sw(s, 4.95 if s < 518 else 3.95) for s in POSTES_SO], 8.6)
+    for s, d in ((32.0, 5.4), (382.0, 6.6), (577.0, 4.3)):
+        _transformador(q, s, d)
 
     # Semáforos en los dos cruces principales (Lisandro de la Torre / Av. Argentina y Leandro N. Alem)
-    for s_sem, side in ((509.0, 1), (526.0, -1), (788.0, 1), (818.0, -1)):
+    for s_sem, side in ((510.5, 1), (543.0, -1), (788.0, 1), (827.5, -1)):
         pn, ps = G_ne(s_sem, -4.6), G_sw(s_sem, -4.6)
         mx, mz = round((pn[0] + ps[0]) * 0.5, 2), round((pn[1] + ps[1]) * 0.5, 2)
         ux, uz = _tan(NB_LINE, s_sem)
@@ -369,20 +458,17 @@ def _bulevar(q: Sur) -> None:
     kv2.calco(-2.7, 5.28, 0.07, "gs_vial_rotonda", 3.6, 1.64, luz=0.25)
 
 
-def _zona_poly(o_barcelo: Obra) -> list:
-    """Polígono de zona del sector: cubre s=45..1125 sin superponerse con rotondas.json."""
-    ne_outer = [G_ne(46.0, 7.0), G_ne(52.0, 42.0)] + [G_ne(s, 54.0) for s in range(90, 1040, 55)] + [o_barcelo.w(2.8, -28.0), o_barcelo.w(61.0, -28.0), o_barcelo.w(61.0, 5.9)]
-    sw_outer = [G_sw(1095.0, 40.0)] + [G_sw(s, 42.0) for s in range(1040, 50, -55)] + [G_sw(40.0, 26.0), G_sw(40.0, 8.2)]
-    poly = Polygon(ne_outer + sw_outer).buffer(0)
-    rot_zona = [
-        [488, 1036], [520, 1030], [555, 1024], [585, 1050], [634, 1052], [634, 1150], [606, 1144],
-        [589, 1165], [560, 1202], [545, 1210], [530, 1212], [528, 1226], [508, 1226], [507, 1203],
-        [482, 1204], [440, 1170], [440, 1122], [462, 1139], [475, 1120], [463, 1076], [470, 1040],
-    ]
-    clean_poly = poly.difference(Polygon(rot_zona).buffer(0.35))
-    if hasattr(clean_poly, "geoms"):
-        clean_poly = max(clean_poly.geoms, key=lambda g: g.area)
-    return [[round(x, 2), round(z, 2)] for x, z in list(clean_poly.exterior.coords)[:-1]]
+# Contorno del sector, fijo a propósito (decisión 91): si cambia se vuelven a sortear las casas y los árboles de los alrededores.
+ZONA = [
+    [521.22, 1235.93], [558.42, 1290.57], [603.06, 1323.38], [733.4, 1424.57], [772.13, 1463.23], [798.1, 1513.89],
+    [827.35, 1560.47], [856.68, 1606.98], [884.72, 1654.51], [912.91, 1701.73], [942.5, 1747.89], [972.28, 1794.07],
+    [1001.06, 1841.07], [1030, 1887.84], [1059.21, 1934.34], [1089.08, 1980.48], [1118.35, 2027.2], [1148.96, 2072.29],
+    [1205.91, 2049.61], [1234.56, 2031.5], [1203.46, 1982.3], [1196.62, 1940.49], [1138.25, 1847.25], [1109.63, 1800.77],
+    [1079.9, 1752.9], [1049.47, 1706.68], [1020.62, 1661.27], [964.66, 1567.8], [936.32, 1520.66], [905.4, 1473.08],
+    [875.42, 1426.69], [828.33, 1373.52], [784.49, 1338.09], [741.14, 1304.24], [683.7, 1259.17], [684.98, 1257.55],
+    [637.5, 1219.22], [636.49, 1220.44], [616.48, 1202.98], [580.37, 1186.09], [561.46, 1200.71], [560.2, 1202.29],
+    [557.65, 1203.65], [552.28, 1207.8], [533.23, 1223.93],
+]
 
 
 def goycoechea_sur() -> dict:
@@ -393,7 +479,7 @@ def goycoechea_sur() -> dict:
     _bulevar(q)
     este.armar(q)
     oeste.armar(q)
-    o_bar = _barcelo(q)
+    _barcelo(q)
 
     sendas = []
     for s_z in (510.0, 525.0, 789.0, 816.0, 1036.0):
@@ -403,7 +489,7 @@ def goycoechea_sur() -> dict:
     return {
         "aclarar": 0.62,
         "vereda_min": 3.0,
-        "zona": _zona_poly(o_bar),
+        "zona": [list(p) for p in ZONA],
         "veredas_auto": [],
         "quitar_edificios": QUITAR,
         "suelo": q.suelo,

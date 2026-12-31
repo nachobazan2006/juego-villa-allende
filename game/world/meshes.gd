@@ -615,6 +615,7 @@ static func tree_meshes(lamps: bool = true) -> Dictionary:
 	out["canaria"] = out["palm"]
 	out["washingtonia"] = out["palm"]
 	out["cipres"] = out["tall"]
+	out["sombrilla"] = out["ramificado"]
 	out["lapacho"] = out["jacaranda"]
 	if lamps:
 		# Farol: poste y brazo doble con la textura compartida + cabezal emisivo (segunda superficie).
