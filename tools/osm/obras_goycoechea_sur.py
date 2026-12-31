@@ -381,6 +381,37 @@ def _transformador(q: Sur, s: float, d: float) -> None:
     k.box(0.9, 1.25, 1.1, 1.8, 0.16, 0.34, "#c9ccca", "metal")
 
 
+def _semaforo(q: Sur, p, eje, giro: int, cabezas) -> list:
+    """Columna gris con cabezales gris claro; cabezas = [(z hacia la calzada, y de abajo)]. Las luces las prende el juego (traffic_lights.gd)."""
+    k = Obra(p, (eje[0] * giro, eje[1] * giro), q.bag)
+    alto = max(b for _, b in cabezas) + 1.05
+    brazo = max(a for a, _ in cabezas)
+    k.cyl(0, 0, 0, 0.09, alto, "#8d9297", "metal")
+    k.hit(-0.1, 0.1, 0, 3.0, -0.1, 0.1)
+    if brazo > 0:
+        k.box(-0.05, 0.05, alto - 0.1, alto, 0, brazo, "#8d9297", "metal")
+    for a, b in cabezas:
+        k.box(-0.16, 0.16, b, b + 0.95, a - 0.16, a + 0.16, "#b7bcbf")
+    return [round(p[0], 2), round(p[1], 2), giro, [list(c) for c in cabezas]]
+
+
+def _semaforos(q: Sur) -> list:
+    """Argentina / Lisandro de la Torre y Alem (decisión 92): columna de dos brazos en el cantero y postes en las veredas."""
+    cruces = []
+    # centro: a menos de 17 m del final de todos los carriles que llegan (TrafficLights.REACH). La columna de Alem va
+    # en la punta del cantero (s 793,5): en la 800 de la foto la pisa el carril de giro de la red.
+    for centro, s, desfase, otros in (
+            ((877.0, 1538.0), 514.0, 0.0, ((_med(510.0)[:2], 1), (G_sw(506.7, 5.2), -1), (G_ne(528.5, 4.2), 1))),
+            ((1026.6, 1791.87), 793.5, 26.4, ((G_ne(800.0, 4.4), 1),))):
+        eje = tuple(round(v, 4) for v in _tan(NB_LINE, s))
+        p = _med(s)[:2]
+        postes = [_semaforo(q, p, eje, 1, ((0.0, 2.6), (3.9, 4.7))), _semaforo(q, p, eje, -1, ((2.4, 4.7), (4.2, 4.7)))]
+        postes += [_semaforo(q, o, eje, giro, ((0.0, 2.6),)) for o, giro in otros]
+        cruces.append({"centro": list(centro), "eje": list(eje), "desfase": desfase, "postes": postes})
+    _farola(q, 512.0)
+    return cruces
+
+
 def _bulevar(q: Sur) -> None:
     for s0, s1 in CANTEROS:
         q.suelo.append({"k": "green", "borde": CORDON, "p": _franja(s0, s1)})
@@ -422,21 +453,6 @@ def _bulevar(q: Sur) -> None:
     _tendido(q, [G_sw(s, 4.95 if s < 518 else 3.95) for s in POSTES_SO], 8.6)
     for s, d in ((32.0, 5.4), (382.0, 6.6), (577.0, 4.3)):
         _transformador(q, s, d)
-
-    # Semáforos en los dos cruces principales (Lisandro de la Torre / Av. Argentina y Leandro N. Alem)
-    for s_sem, side in ((510.5, 1), (543.0, -1), (788.0, 1), (827.5, -1)):
-        pn, ps = G_ne(s_sem, -4.6), G_sw(s_sem, -4.6)
-        mx, mz = round((pn[0] + ps[0]) * 0.5, 2), round((pn[1] + ps[1]) * 0.5, 2)
-        ux, uz = _tan(NB_LINE, s_sem)
-        k = Obra((mx, mz), (ux * side, uz * side), q.bag)
-        k.cyl(0, 0, 0, 0.10, 5.7, "#585d63", "metal")
-        k.hit(-0.12, 0.12, 0, 3.0, -0.12, 0.12)
-        k.box(-0.05, 0.05, 5.55, 5.66, 0, 3.1, "#585d63", "metal")
-        for z_head, y_head in ((0.0, 2.5), (3.1, 4.65)):
-            k.box(-0.17, 0.17, y_head, y_head + 0.96, z_head - 0.17, z_head + 0.17, "#1b1d20")
-            for idx, c in enumerate(("#4cbf58", "#5a491c", "#5c1f1c")):
-                k.box(-0.20, 0.20, y_head + 0.10 + idx * 0.29, y_head + 0.28 + idx * 0.29,
-                      z_head - 0.09, z_head + 0.09, c, "luz" if idx == 0 else "plain")
 
     # Cartel vial verde elevado en Del Niágara -> Cementerio Parque (#004)
     pn, ps = G_ne(1032.0, -4.5), G_sw(1032.0, -4.5)
@@ -481,10 +497,12 @@ def goycoechea_sur() -> dict:
     oeste.armar(q)
     _barcelo(q)
 
-    sendas = []
-    for s_z in (510.0, 525.0, 789.0, 816.0, 1036.0):
-        sendas.append([list(G_ne(s_z, 3.0)), list(G_ne(s_z, -3.0)), 2.5])
-        sendas.append([list(G_sw(s_z, -3.0)), list(G_sw(s_z, 3.0)), 2.5])
+    # Monolito: parada con refugio en OSM, al lado de Barceló (forma: la del resto de la avenida)
+    parada(q.eje_ne(1099.0, 1107.0, 7.0)[2], 2.0, 0.2)
+    cruces = _semaforos(q)
+    # Alem no tiene vereda entre las dos manos: su cartel de esquina va en la vereda NE
+    esquina = [{"pos": [round(v, 2) for v in G_ne(804.0, 5.0)],
+                "blades": [{"text": "Avenida Goycoechea", "angle": 0.9921}, {"text": "Leandro N. Alem", "angle": -0.4241}]}]
 
     return {
         "aclarar": 0.62,
@@ -498,7 +516,12 @@ def goycoechea_sur() -> dict:
         "arboles": [(round(x, 2), round(z, 2), t) for x, z, t in q.trees],
         "arboles_fijos": True,
         "estacionados": q.autos,
-        "sendas": sendas,
+        "sendas": [],
+        "semaforos": cruces,
+        "sin_carteles": [_franja(s0, s1, 1.0) for s0, s1 in CORTES],
+        "carteles": esquina,
+        # bocas laterales con semáforo: un estacionado en la línea de detención traba al que dobla hacia adentro
+        "sin_estacionar": [[872.9, 1553.7, 26.0], [1013.6, 1801.1, 26.0]],
     }
 
 

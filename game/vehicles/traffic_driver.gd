@@ -24,6 +24,7 @@ var _spd := PackedFloat32Array()
 var _stops: Array[Vector2i] = []   ## (índice de la línea de pare, cruce)
 var _i := 0                 ## próximo punto del camino
 var _held := -1             ## cruce que tiene tomado
+var _inside := -1             # cruce con semáforo que ya empezó a pasar: la luz no lo frena más
 var _held_until := 0        ## índice donde lo suelta
 var _wait_t := 0.0          ## segundos esperando turno
 var _think_t := 0.0
@@ -93,6 +94,7 @@ func release() -> void:
 	if _held >= 0:
 		traffic.leave(_held, self)
 		_held = -1
+	_inside = -1
 
 
 ## Cada cuadro físico: deja listos `throttle` y `steer` para el auto.
@@ -199,18 +201,28 @@ func _think(pos: Vector2) -> void:
 				break
 	# cruce: pasa de a uno, por orden de llegada; con semáforo, según la luz
 	var red := false
-	if _held >= 0 and not _stops.is_empty() and _stops[0].y == _held:
+	if _held >= 0 and not _stops.is_empty() and _stops[0].y == _held and (_inside == _held or _light(_stops[0]) < 0):
 		_held_until = _stops[0].x + 4      # dos cruces pegados: sigue con el mismo turno
-	elif _held < 0 and stop_d < 8.0 + car.speed * 1.3 and _light(_stops[0]) >= 0:
+	elif stop_d < 8.0 + car.speed * 1.3 and (_held < 0 or _held == _stops[0].y) and _light(_stops[0]) >= 0:
 		# semáforo: el amarillo frena sólo al que llega con distancia; el que ya pisó la línea sigue
 		var l := _light(_stops[0])
 		var room := stop_d - nose - 0.6
 		if (l == TrafficLights.RED and room > -1.5) or (l == TrafficLights.YELLOW and room > car.speed * car.speed / (2.0 * COMFORT)):
 			v = minf(v, _vmax(0.0, room) if room > 0.3 else 0.0)
 			red = true
-		elif stop_d < 3.0:
+			_wait_t = 0.0
+			release()
+		elif traffic.enter(_stops[0].y, self, _wait_t > 12.0):
 			_held = _stops[0].y
 			_held_until = _stops[0].x + 4
+			if stop_d < 3.0:
+				_inside = _held
+				_wait_t = 0.0
+		else:
+			# en verde, pero alguien que ya cruza le corta el paso (dobla desde la otra mano)
+			v = minf(v, _vmax(0.0, room) if room > 0.3 else 0.0)
+			red = true
+			_wait_t += 0.1
 	elif _held < 0 and stop_d < 8.0 + car.speed * 1.3:
 		var n := _stops[0].y
 		if traffic.take(n, self, _wait_t > 7.0):
@@ -226,7 +238,9 @@ func _think(pos: Vector2) -> void:
 		v = minf(v, _vmax(0.0, nar_d - nose - 2.5) if nar_d - nose > 2.8 else 0.0)
 	limit = v
 	var other := _blocker as Car
-	if not red and other and other.ai and other.ai.waiting and _block_d < 9.0:
+	# en la fila del semáforo: el que viene de frente por esa calle no está en la fila
+	if not red and other and other.ai and other.ai.waiting and _block_d < 9.0 \
+			and other.global_basis.z.dot(car.global_basis.z) > 0.3:
 		red = true
 	waiting = red
 	if waiting:
@@ -236,6 +250,16 @@ func _think(pos: Vector2) -> void:
 		var left := other.ai == null and not other.driven and other.moving() < 0.3
 		if (left and _detour < _i) or still_t > 4.0:
 			_unstick(pos, other)
+
+
+## Lo que le falta recorrer del cruce con semáforo que tiene adelante o está pasando.
+func crossing_path(node: int) -> PackedVector2Array:
+	var to := _held_until if _held == node else _i
+	for s in _stops:
+		if s.y != node:
+			break
+		to = s.x + 4
+	return _pts.slice(maxi(_i - 1, 0), mini(to + 1, _pts.size()))
 
 
 ## Luz del cruce que viene (-1 = sin semáforo).
@@ -252,7 +276,7 @@ func in_narrow() -> bool:
 ## Detrás de un auto que no se mueve: si está abandonado lo rodea; si es otro del tráfico, al final se dejan pasar.
 func _unstick(pos: Vector2, other: Car) -> void:
 	if other.ai:
-		if still_t > 8.0 and other.ai.still_t > 5.0 and get_instance_id() < other.ai.get_instance_id():
+		if still_t > 8.0 and (other.ai.waiting or (other.ai.still_t > 5.0 and get_instance_id() < other.ai.get_instance_id())):
 			traffic.pass_through(car, other)
 		return
 	if other.driven and still_t < 6.0:

@@ -20,6 +20,7 @@ var _fails := 0
 var _shots := ""
 var _secs := 60
 var _seed := 7
+var _count := 0        ## autos del juego normal
 
 
 func _initialize() -> void:
@@ -59,6 +60,7 @@ func _run() -> void:
 	var t: Traffic = _main.get("traffic")
 	var player: Player = _main.get("player")
 	player.invulnerable = true
+	_count = t.count
 	(_main.get("rig") as Node).set_process_unhandled_input(false)
 	var net := t.net
 	_check(net.points.size() > 100, "hay carriles (%d)" % net.points.size())
@@ -242,30 +244,88 @@ func _signals(t: Traffic, player: Player) -> void:
 	li.set_physics_process(false)
 	for x: TrafficLights.Crossing in li.crossings:
 		for phase in 2:
-			var lane := -1
+			# todos los carriles que llegan: las dos manos de la avenida y cada lateral
+			var lanes: Array[int] = []
 			for l in t.net.points.size():
 				var p := t.net.points[l]
 				if li._by_node.get(t.net.node[l]) == x and p.size() > 6 and p[-1].distance_to(x.center) < TrafficLights.REACH \
 						and (absf((p[-1] - p[-2]).normalized().dot(x.axis)) > 0.7) == (phase == 0):
-					lane = l
-					break
-			var what := "%s de %s" % ["avenida" if phase == 0 else "transversal", x.center]
-			if lane < 0:
-				print("  sin carril que llegue por la ", what)
-				continue
-			t.clear()
-			(_main.get("people") as Pedestrians).clear()
-			player.global_position = Vector3(x.center.x, 0.1, x.center.y) + Vector3(-x.axis.y - x.axis.x, 0, x.axis.x - x.axis.y) * 14.0
-			t.count = 0
-			await _ticks(5)
-			li._t = fposmod(x.shift + (20.0 if phase == 0 else 5.0), TrafficLights.CYCLE)    # justo la otra en verde
-			var c := t.spawn_at(lane, maxi(1, t.net.points[lane].size() - 12))
-			await _ticks(900)
-			var line := t.net.points[lane][-1]
-			var d := Vector2(c.global_position.x, c.global_position.z).distance_to(line) if is_instance_valid(c) else -1.0
-			_check(is_instance_valid(c) and c.moving() < 0.3 and d > 0.5 and d < 7.0 and c.ai.waiting, "espera en rojo, %s (a %.1f m)" % [what, d])
-			li._t = fposmod(x.shift + (1.0 if phase == 0 else 21.0), TrafficLights.CYCLE)
-			await _ticks(300)
-			_check(not is_instance_valid(c) or Vector2(c.global_position.x, c.global_position.z).distance_to(line) > 8.0, "sale en verde")
+					lanes.append(l)
+			var side := "avenida" if phase == 0 else "transversal"
+			if lanes.is_empty():
+				print("  sin carril que llegue por la %s de %s" % [side, x.center])
+			for lane in lanes:
+				var what := "%s de %s, carril %d" % [side, x.center, lane]
+				t.clear()
+				(_main.get("people") as Pedestrians).clear()
+				player.global_position = _lugar(t, x)
+				t.count = 0
+				await _ticks(5)
+				li._t = fposmod(x.shift + (20.0 if phase == 0 else 5.0), TrafficLights.CYCLE)    # justo la otra en verde
+				var c := t.spawn_at(lane, maxi(1, t.net.points[lane].size() - 12))
+				await _ticks(900)
+				var line := t.net.points[lane][-1]
+				var d := Vector2(c.global_position.x, c.global_position.z).distance_to(line) if is_instance_valid(c) else -1.0
+				_check(is_instance_valid(c) and c.moving() < 0.3 and d > 0.5 and d < 7.0 and c.ai.waiting, "espera en rojo, %s (a %.1f m)" % [what, d])
+				li._t = fposmod(x.shift + (1.0 if phase == 0 else 21.0), TrafficLights.CYCLE)
+				await _ticks(300)
+				_check(not is_instance_valid(c) or Vector2(c.global_position.x, c.global_position.z).distance_to(line) > 8.0, "sale en verde")
 	li.set_physics_process(true)
+	for x: TrafficLights.Crossing in li.crossings:
+		await _cycles(t, player, x)
 	t.count = 0
+
+
+## Cuatro ciclos seguidos con tránsito en un cruce: pasan autos por las dos fases, sin choques y sin que nadie quede más de un ciclo y medio quieto.
+func _cycles(t: Traffic, player: Player, x: TrafficLights.Crossing) -> void:
+	t.clear()
+	(_main.get("people") as Pedestrians).clear()
+	player.global_position = _lugar(t, x)
+	t.count = _count
+	t.enabled = true
+	var crashes := [0]
+	var seen: Dictionary = {}
+	var still: Dictionary = {}
+	var inside: Dictionary = {}
+	var worst := 0.0
+	var worst_at := Vector3.ZERO
+	var passed := 0
+	for f in int(TrafficLights.CYCLE * 4.0 * 60.0):
+		await physics_frame
+		if f % 30 != 0:
+			continue
+		for c: Car in t.get_children():
+			if c.ai == null or c.is_queued_for_deletion():
+				continue
+			if not seen.has(c):
+				seen[c] = true
+				c.crashed.connect(func(i: float) -> void:
+					crashes[0] += 1
+					print("  choque %.1f m/s en %s" % [i, c.global_position]))
+			var d := Vector2(c.global_position.x, c.global_position.z).distance_to(x.center)
+			if d < TrafficLights.REACH:
+				inside[c] = true
+			elif inside.has(c) and d > TrafficLights.REACH + 8.0:
+				inside.erase(c)
+				passed += 1
+			still[c] = float(still.get(c, 0.0)) + 0.5 if d < 60.0 and c.moving() < 0.4 else 0.0
+			if still[c] > worst:
+				worst = still[c]
+				worst_at = c.global_position
+	_check(passed >= 4 and crashes[0] == 0 and worst < TrafficLights.CYCLE * 1.5,
+			"cuatro ciclos en %s: pasan %d autos, %d choques, el que más esperó %.0f s en %s" % [x.center, passed, crashes[0], worst, worst_at])
+
+
+## Lugar cerca del cruce donde el jugador no tapa ningún carril.
+func _lugar(t: Traffic, x: TrafficLights.Crossing) -> Vector3:
+	for r: float in [14.0, 18.0, 22.0, 26.0, 30.0]:
+		for k in 16:
+			var q := x.center + Vector2.from_angle(TAU * k / 16.0) * r
+			var free := true
+			for p in t.net.points:
+				for i in p.size() - 1:
+					if free and Geometry2D.get_closest_point_to_segment(q, p[i], p[i + 1]).distance_to(q) < 5.5:
+						free = false
+			if free:
+				return Vector3(q.x, 0.1, q.y)
+	return Vector3(x.center.x, 0.1, x.center.y)

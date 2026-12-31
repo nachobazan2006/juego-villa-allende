@@ -44,6 +44,7 @@ var _next_t := 0.0
 var _scan_t := 0.0
 var _around: Array[Obstacle] = []
 var _turns: Dictionary = {}      # cruce -> TrafficDriver
+var _crossing: Dictionary = {}   # cruce con semáforo -> [TrafficDriver] que lo están pasando
 var _through: Array = []         # [auto, auto, segundos]
 
 
@@ -104,6 +105,7 @@ func clear() -> void:
 		if c != keep:
 			_drop(c)
 	_turns.clear()
+	_crossing.clear()
 
 
 ## Saca los autos con conductor que estén a menos de `r` metros de esos lugares.
@@ -169,7 +171,46 @@ func take(node: int, who: TrafficDriver, force: bool) -> bool:
 	return true
 
 
+## Cruce con semáforo en verde: entran varios a la vez, mientras sus recorridos no se corten. `force` = esperó demasiado.
+func enter(node: int, who: TrafficDriver, force: bool) -> bool:
+	var there: Array = _crossing.get_or_add(node, [])
+	for k in range(there.size() - 1, -1, -1):
+		var d: TrafficDriver = there[k]
+		if not is_instance_valid(d.car) or d.car.is_queued_for_deletion() or d.car.ai != d:
+			there.remove_at(k)
+	if there.has(who):
+		return true
+	if not force:
+		var mine := who.crossing_path(node)
+		for d: TrafficDriver in there:
+			if _cross(mine, d.crossing_path(node)):
+				return false
+	there.append(who)
+	return true
+
+
+## ¿Se cortan esos dos recorridos? Si uno va detrás del otro por el mismo carril no cuenta: ya lo sigue a distancia.
+static func _cross(a: PackedVector2Array, b: PackedVector2Array) -> bool:
+	if a.size() < 2 or b.size() < 2:
+		return false
+	for pair: Array in [[a, b], [b, a]]:
+		var way: PackedVector2Array = pair[0]
+		var other: PackedVector2Array = pair[1]
+		for k in way.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(other[0], way[k], way[k + 1]).distance_to(other[0]) < 1.0 \
+					and (way[k + 1] - way[k]).normalized().dot((other[1] - other[0]).normalized()) > 0.8:
+				return false
+	for k in a.size() - 1:
+		for j in b.size() - 1:
+			var c := Geometry2D.get_closest_points_between_segments(a[k], a[k + 1], b[j], b[j + 1])
+			if c[0].distance_to(c[1]) < 2.3:
+				return true
+	return false
+
+
 func leave(node: int, who: TrafficDriver) -> void:
+	if _crossing.has(node):
+		(_crossing[node] as Array).erase(who)
 	if _turns.get(node) == who:
 		_turns.erase(node)
 

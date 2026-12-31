@@ -55,8 +55,8 @@ func _build(x: Crossing, posts: Array) -> void:
 				var o := Vector3(float(p[0]), Terrain.height_at(float(p[0]), float(p[1])), float(p[1])) - Vector3(x.center.x, 0.0, x.center.y)
 				var right := Vector3(r.x, 0.0, r.y)
 				var front := Vector3(f.x, 0.0, f.y)
-				# [z hacia la calzada, y de abajo]: caja de la columna y caja del brazo
-				for h: Array in [[0.0, 2.6], [3.0, 4.6]]:
+				# [z hacia la calzada, y de abajo]: caja de la columna y caja del brazo, o las que diga el poste
+				for h: Array in (p[3] if p.size() > 3 else [[0.0, 2.6], [3.0, 4.6]]):
 					if phase == 1 and float(h[0]) > 0.0:
 						continue       # la del brazo sólo mira a la avenida
 					var at := o + front * float(h[0]) + Vector3.UP * (float(h[1]) + 0.19 + k * 0.29)

@@ -699,8 +699,6 @@ def _(h):
 @sign("gs_aviso_azul", 640, 170, "#2a62b0")
 def _(h):
     h.poly([(0, 170), (0, 96), (320, 170)], "#3f7ccc", smooth=False)
-    h.tx(320, 66, "ESPACIO DISPONIBLE", "blk", 40, WH, w=540)
-    h.tx(320, 124, "ANUNCIE AQUÍ", "arial", 24, "#f2c81e", w=250)
 
 
 @sign("gs_aviso_claro", 640, 160, "#e9eef0")

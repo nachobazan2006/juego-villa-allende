@@ -334,6 +334,9 @@ def _build(rec: dict, zone: dict, types: dict, base_area, base_paved, base_solid
     free = sector.keeps([s for s, _, _ in secs])
     trees, parked = [t for t in trees if free(*t)], [p for p in parked if free(*p["pos"])]
     signs = [s for s in signs if free(*s["pos"])]
+    parked = [p for p in parked if not any(math.dist(p["pos"], q[:2]) < q[2] for s, _, _ in secs for q in s.get("sin_estacionar", []))]
+    asfalto = unary_union([Polygon(q) for s, _, _ in secs for q in s.get("sin_carteles", [])])     # cortes de cantero: ahí un poste queda en la calzada
+    signs = [s for s in signs if not asfalto.contains(Point(s["pos"]))] + [c for s, _, _ in secs for c in s.get("carteles", [])]
     fences = [f for f in fences if free((f[0] + f[2]) / 2, (f[1] + f[3]) / 2)]
     clear = unary_union([Polygon(q) for s, _, _ in secs for q in s.get("sin_arboles", [])])
     trees = [q for q in trees if not clear.contains(Point(q[0], q[1]))]
