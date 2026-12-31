@@ -2,7 +2,7 @@ class_name Pedestrian
 extends Sparring
 ## Vecino que camina por la red peatonal. Se corre de los autos, escapa de las peleas y, si es bravo, devuelve.
 
-enum Mode { WALK, IDLE, FLEE, FIGHT, SIT }
+enum Mode { WALK, IDLE, FLEE, FIGHT, SIT, YIELD }
 enum Sit { GO, UP, STAY, DOWN }
 
 const JAB := preload("res://combat/defs/1_jab.tres")
@@ -38,6 +38,8 @@ var _walk_t := 0.0            ## tras levantarse camina un rato antes de volver 
 var _sit_k := 0.0             ## 0 al pie de la terraza, 1 en su lugar
 var _anim_dt := 0.0
 var _frame := 0
+var _stare_t := 0.0           ## segundos que sigue mirando algo
+var _stare_at := Vector3.ZERO
 
 
 func start_at(node: int) -> void:
@@ -66,11 +68,15 @@ func _pick_next() -> void:
 
 
 func take_hit(hit: Hit) -> void:
-	if is_down() and not hit.ground:
+	if mode == Mode.YIELD or is_down() and not hit.ground:
 		return
 	_attack = null
 	_leave_seat()
 	super(hit)
+	_react(hit)
+
+
+func _react(hit: Hit) -> void:
 	if hit.source is Player and brave and health.ratio() > 0.3:
 		provoke(hit.source)
 	else:
@@ -84,6 +90,25 @@ func provoke(who: Node3D) -> void:
 	mode = Mode.FIGHT
 	_mode_t = 25.0
 	_rest_t = randf_range(0.35, 0.7)
+
+
+## Se rinde: sentado en el piso, no pelea, no escapa y ya no se le puede pegar.
+func surrender() -> void:
+	mode = Mode.YIELD
+	_threat = null
+	_attack = null
+	_visual.guard = false
+	_visual.sit = 0.04
+	collision_layer = 0
+
+
+## Se queda mirando un lugar.
+func stare(at: Vector3, seconds: float) -> void:
+	_stare_at = at
+	_stare_t = seconds
+	if seat == null and mode == Mode.WALK:
+		mode = Mode.IDLE
+		_mode_t = seconds
 
 
 ## Sale corriendo para el lado contrario.
@@ -236,6 +261,9 @@ func _physics_process(delta: float) -> void:
 
 ## Lejos de la cámara se anima cada varios cuadros.
 func _animate(delta: float, speed: float) -> void:
+	if _stare_t > 0.0:
+		_stare_t -= delta
+		_visual.gaze = _stare_at if _stare_t > 0.0 else Vector3.INF
 	_anim_dt += delta
 	_frame += 1
 	var every := crowd.anim_step(global_position) if crowd else 1
@@ -264,6 +292,11 @@ func _decide(delta: float) -> Vector3:
 		Mode.IDLE:
 			if _mode_t <= 0.0:
 				mode = Mode.WALK
+			if _stare_t > 0.0:
+				var to_it := _stare_at - global_position
+				rotation.y = lerp_angle(rotation.y, atan2(-to_it.x, -to_it.z), clampf(delta * 4.0, 0.0, 1.0))
+			return Vector3.ZERO
+		Mode.YIELD:
 			return Vector3.ZERO
 		Mode.FIGHT:
 			return _fight(delta)
@@ -329,9 +362,14 @@ func _follow(delta: float) -> Vector3:
 	return Vector3(dir.x, 0, dir.y) * (run_speed if mode == Mode.FLEE else walk_speed)
 
 
+func _give_up() -> void:
+	scare(_threat.global_position, 15.0)
+
+
 func _fight(delta: float) -> Vector3:
-	var foe := _threat as Player
-	if foe == null or not foe.visible or foe.health.is_dead() or _mode_t <= 0.0:
+	var foe := (_threat if is_instance_valid(_threat) else null) as CharacterBody3D      # el jugador u otra persona
+	var foe_hp := foe.get("health") as Health if foe else null
+	if foe_hp == null or not foe.visible or foe_hp.is_dead() or _mode_t <= 0.0:
 		_calm()
 		return Vector3.ZERO
 	var to := foe.global_position - global_position
@@ -341,14 +379,16 @@ func _fight(delta: float) -> Vector3:
 		_calm()
 		return Vector3.ZERO
 	if health.ratio() < 0.25:
-		scare(foe.global_position, 15.0)
+		_give_up()
 		return Vector3.ZERO
 	var dir := to / maxf(d, 0.01)
 	_visual.guard = d < 5.0
 	if _attack:
 		_attack_t += delta
 		if _attack_t >= _attack.windup and _attack_t < _attack.windup + _attack.active + delta:
-			for t in Melee.targets(self, dir, _attack, Player.PLAYER_LAYER, _already):
+			for t in Melee.targets(self, dir, _attack, foe.collision_layer, _already):
+				if t != foe:
+					continue
 				_already.append(t)
 				var hit := Hit.make(_attack.damage * 0.75, dir, _attack.knockback, self)
 				hit.kind = _visual.move()
@@ -359,7 +399,7 @@ func _fight(delta: float) -> Vector3:
 		return Vector3.ZERO
 	if d > FIGHT_DIST:
 		return dir * (run_speed if d > 3.0 else 2.2)
-	if _rest_t <= 0.0:
+	if _rest_t <= 0.0 and not (foe is Sparring and (foe as Sparring).is_down()):
 		_attack = JAB if randf() < 0.6 else DIRECTO
 		_attack_t = 0.0
 		_already.clear()

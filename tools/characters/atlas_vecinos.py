@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 SHOE = (.2, .66, .8, 1.0)
@@ -121,7 +121,10 @@ def body(c, t):
         out = skin_to(a, box(u, v, skin), c["piel"])
     if t["de"] == "f003":                    # vivos violetas del vestido original
         m = (a[..., 2] > a[..., 1] + 18) & (a[..., 0] > a[..., 1] + 18) & (a[..., 2] > a[..., 0] * .72)
-        out[blur(m.astype(np.float32), 2) > .2] = t["color"]
+        m = blur(m.astype(np.float32), 2) > .2
+        out[m] = t["color"]
+        if t.get("sin_munequeras"):
+            out[m & (v > .285) & (v < .53)] = np.array(c["piel"], np.float32) * .97
     d = np.zeros_like(a)
     for m in parts:
         d[m] = dye(a, t["color"], t.get("contraste", 1), 60, m)[m]
@@ -147,6 +150,22 @@ def body(c, t):
         sh = (np.abs(y) < 1) & (x < np.where(y > .1, np.sqrt(np.clip(1 - ((y - .1) / .9) ** 2, 0, 1)), 1))
         d[sh] = t["escudo"][0]
         d[sh & (np.abs(u - .565 - (v - .60) * .7) < .006)] = t["escudo"][1]
+    if t.get("logo"):                         # logo en el pecho: la bandera de la 18 o el nombre de la 19 (decisión 65)
+        im = Image.new("RGBA", (440, 130)); g = ImageDraw.Draw(im)
+        if t["logo"] == "bandera":
+            g.rectangle([0, 5, 440, 125], fill=(236, 236, 234, 255))
+            g.rectangle([130, 18, 310, 112], fill=(24, 34, 74, 255))
+            g.rectangle([130, 38, 220, 92], fill=(240, 240, 238, 255)); g.rectangle([220, 38, 310, 92], fill=(206, 36, 46, 255))
+        else:
+            for i in range(9):
+                x, y = 40 + (i % 3 - i // 3) * 13, 34 + (i % 3 + i // 3) * 13
+                g.polygon([(x, y - 11), (x + 11, y), (x, y + 11), (x - 11, y)], fill=(240, 234, 234, 255))
+            g.text((92, 64), t["logo"], (240, 234, 234, 255), ImageFont.truetype("georgiab.ttf", 72), "lm")
+        w, h = int(.17 * n), int(.05 * n)
+        im = np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32)
+        x, y = n // 2 - w // 2, int(t.get("logo_y", .60) * n) - h // 2
+        k = im[..., 3:] / 255 * .95
+        d[y:y + h, x:x + w] = d[y:y + h, x:x + w] * (1 - k) + im[..., :3] * k
     if t.get("estampa"):
         im = Image.fromarray(np.zeros((n, n), np.uint8)); g = ImageDraw.Draw(im)
         if t["estampa"] == "sol":
@@ -169,6 +188,13 @@ def body(c, t):
     if t.get("abierto"):                      # dos botones abiertos
         k = np.clip((1 - (np.abs(u - .5) / np.clip(.045 * (1 - (v - .52) / .14), .001, 1))) * 5, 0, 1) * (v > .5) * (v < .66)
         out = out * (1 - k[..., None]) + np.array(c["piel"], np.float32) * .93 * k[..., None]
+    if t.get("cierre"):                       # medio cierre abierto: asoma la camisa a cuadritos
+        e = .034 * (1 - (v - .47) / .13)
+        q = (np.abs(u - .5) < e) & (v > .44) & (v < .60)
+        sq = np.where(((u * 130) % 1 < .3) | ((v * 130) % 1 < .3), .62, 1.0)
+        out[q] = (np.array([226, 220, 208], np.float32) * sq[..., None])[q]
+        out[(np.abs(np.abs(u - .5) - e) < .003) & (v > .44) & (v < .60)] = np.array(t["color"]) * .55
+        out[(np.abs(u - .5) < .004) & (v > .60) & (v < .618)] = (176, 128, 74)
     if c.get("tatuaje") and t is c["torso"]:  # trazos abstractos en el antebrazo
         im = Image.fromarray(np.zeros((n, n), np.uint8)); g = ImageDraw.Draw(im)
         for x0, y0 in ((.07, .62), (.13, .66), (.09, .72), (.15, .75), (.06, .78)):
@@ -231,7 +257,7 @@ def head(c):
     return out
 
 
-SHOES = {"gris": [150, 155, 164], "blanco": [226, 226, 224], "crema": [222, 212, 190], "negro": [40, 40, 43], "oliva": [118, 110, 82], "camel": [186, 142, 92]}
+SHOES = {"gris": [150, 155, 164], "blanco": [226, 226, 224], "crema": [222, 212, 190], "negro": [40, 40, 43], "oliva": [118, 110, 82], "camel": [186, 142, 92], "marron": [128, 80, 48], "grafito": [72, 74, 80], "rojo": [186, 40, 46], "turquesa": [40, 158, 156]}
 
 
 def shoes(c):
@@ -243,7 +269,10 @@ def shoes(c):
         k = blur(np.clip((y - 70) / 50, 0, 1) * np.clip((165 - y) / 25, 0, 1), 3)[..., None] * .82
         return np.clip(g * 1.1, 0, 255) * (1 - k) + np.array([26, 27, 32]) * k
     ref = {"m024": 195, "m006": 175, "m012": 48, "m003": 70, "m017": 60}[s["de"]]
-    return np.clip(np.clip(y / ref, .25, 1.35)[..., None] ** .7 * np.array(SHOES[s["estilo"]], np.float32), 0, 250)
+    col = np.tile(np.array(SHOES[s["estilo"]], np.float32), (512, 1024, 1))
+    if s.get("estilo2"):                      # una zapatilla de cada color
+        col[:, 512:] = SHOES[s["estilo2"]]
+    return np.clip(np.clip(y / ref, .25, 1.35)[..., None] ** .7 * col, 0, 250)
 
 
 def low(c):
@@ -301,12 +330,16 @@ def plain(c):
     return np.clip(a, 0, 255)
 
 
-def strands(col, n=512):
+def strands(col, n=512, tips=None):
     """Mechones para el pelo modelado: u = a lo ancho, v = de arriba a abajo."""
     u = np.arange(n) / n
     s = sum(g * np.interp(u * f % f, np.arange(f + 1), rng.random(f + 1)) for f, g in ((14, .35), (50, .35), (170, .3)))
     k = .62 + .75 * s[None, :] * (1 + .12 * np.sin(np.arange(n) / n * 9)[:, None])
-    return np.clip(k[..., None] * np.array(col, np.float32), 0, 255)
+    c = np.array(col, np.float32)[None, None]
+    if tips:                                  # raíz oscura y puntas claras
+        q = np.clip(np.linspace(-.1, 1.5, n)[:, None] + .5 * (s[None, :] - .5), 0, 1)[..., None]
+        c = c * (1 - q) + np.array(tips, np.float32) * q
+    return np.clip(k[..., None] * c, 0, 255)
 
 
 def fabric(t, n=512):
@@ -319,6 +352,16 @@ def fabric(t, n=512):
         a[:, n // 2:] = a[:, :n // 2][:, ::-1]                       # simétrica: sin salto atrás ni adelante
         return a
     a = np.clip((.93 + .14 * noise(n, n, ((6, .6), (24, .4))))[..., None] * np.array(t["color"], np.float32), 0, 255)
+    v, u = np.mgrid[0:n, 0:n] / n
+    if t.get("canale"):
+        a *= (1 + .06 * np.sign(np.sin(u * 2 * np.pi * 64)))[..., None]
+    if t.get("estampa") == "albiceleste":     # bastones, escudo simple y marca
+        a = np.where((np.cos((u - .5) * 2 * np.pi * 5) > 0)[..., None], a * np.array([.46, .74, .95], np.float32), a)
+        x, y = (u - .583) / .026, (v - .34) / .062
+        sh = (np.abs(y) < 1) & (np.abs(x) < np.where(y > .1, np.sqrt(np.clip(1 - ((y - .1) / .9) ** 2, 0, 1)), 1))
+        a[sh] = (196, 160, 74); a[sh & (np.abs(x) < .6) & (np.abs(y) < .6)] = (236, 238, 240); a[sh & (np.abs(x) < .22) & (np.abs(y) < .6)] = (110, 172, 222)
+        for i in range(3):
+            a[(np.abs(u - .405 - i * .013 - (v - .32) * .12) < .004) & (v < .345) & (v > .33 - i * .018)] = (26, 32, 56)
     if t.get("estampa") == "sol":             # el cuadro da toda la vuelta: la estampa va angosta
         im = Image.new("L", (400, 400)); sun(ImageDraw.Draw(im), 200, 200, 95, 255)
         k = np.zeros((n, n), np.float32)
@@ -333,14 +376,28 @@ def paint(c):
     put(body(c, c["torso"]), 0, 0); put(head(c), 1024, 0); put(shoes(c), 0, 1024); put(low(c), 1024, 1024)
     if c.get("gorra"):
         put(cap(c["gorra"]), 0, 1536)
+    if c.get("paleta"):                       # colores lisos sueltos (ver _pal en build_vecinos.gd)
+        pal = np.zeros((512, 512, 3), np.float32)
+        for i, q in enumerate(c["paleta"]):
+            pal[:, i * 64:(i + 1) * 64] = q
+        put(pal, 0, 1536)
     sk = load("m017_body", 512, (.03, .60, .2, .68)); sk = sk * (np.array(c["piel"], np.float32) * .97 / sk.mean((0, 1)))
+    if c.get("tatuaje_piernas"):              # flores y hojas en el muslo
+        im = Image.new("L", (512, 512)); g = ImageDraw.Draw(im)
+        for x, y, r in ((420, 60, 26), (380, 100, 18), (430, 130, 20), (395, 165, 15)):
+            for i in range(5):
+                q = i * 2 * np.pi / 5
+                g.ellipse([x + r * .6 * np.cos(q) - r * .45, y + r * .6 * np.sin(q) - r * .45, x + r * .6 * np.cos(q) + r * .45, y + r * .6 * np.sin(q) + r * .45], outline=255, width=4)
+        g.line([(420, 60), (380, 100), (430, 130), (395, 165), (410, 200)], 255, 4, "curve")
+        k = np.asarray(im.filter(ImageFilter.GaussianBlur(1)))[..., None] / 255 * .65
+        sk = sk * (1 - k) + 48 * k
     put(sk, 512, 1536)
     v, u = np.mgrid[0:512, 0:512] / 512
     put(np.repeat((232 - 22 * (np.sin(u * 2 * np.pi * 44) > .3))[..., None], 3, 2), 1024, 1536)
     put(plain(c), 1536, 1536)
     if c.get("debajo"):
         put(body(c, c["debajo"]), 2048, 0)
-    put(strands(c.get("pelo", {}).get("color", [40, 32, 28])), 2048, 1024)
+    put(strands(c.get("pelo", {}).get("mechones", c.get("pelo", {}).get("color", [40, 32, 28])), tips=c.get("pelo", {}).get("puntas")), 2048, 1024)
     for i, k in enumerate(("tela", "tela2")):
         if c.get(k):
             put(fabric(c[k]), 2560, 1024 + 512 * i)

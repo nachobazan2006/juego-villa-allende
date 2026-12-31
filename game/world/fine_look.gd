@@ -193,8 +193,8 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	env.tonemap_exposure = 0.74
 	env.tonemap_white = 1.9
 	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.07
-	env.adjustment_saturation = 1.04
+	env.adjustment_contrast = 1.09
+	env.adjustment_saturation = 1.12
 	env.fog_light_color = Color(0.76, 0.81, 0.85)
 	env.fog_depth_begin = radius * 0.2
 	env.fog_depth_curve = 1.5
@@ -203,8 +203,8 @@ static func light(env: Environment, sun: DirectionalLight3D, radius: float) -> v
 	sun.light_energy = 1.4
 	sun.shadow_opacity = 0.92
 	sun.shadow_blur = 1.0
-	sun.directional_shadow_max_distance = 60.0
-	sun.directional_shadow_split_1 = 0.22
+	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_split_1 = 0.18
 	sun.directional_shadow_fade_start = 0.75
 
 

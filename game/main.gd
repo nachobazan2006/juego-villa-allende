@@ -1,7 +1,7 @@
 extends Node3D
 ## Escena principal: arma el mundo según config/game.json y la línea de comando.
 ## Controles: WASD mover/manejar, Shift correr, Espacio saltar/freno de mano, clic izquierdo o F pegar, E subir/bajar del auto, R otra canción, Q radio,
-## H bocina, M mapa, T adelantar una hora, Esc liberar/capturar mouse, F3 métricas.
+## H bocina, M mapa, W/S elegir una respuesta, X abandonar la misión, T adelantar una hora, Esc menú de pausa, F3 métricas.
 
 const KO_WAIT_S := 4.0
 const ENTER_M := 1.8   ## distancia a la carrocería para poder subirse
@@ -14,6 +14,7 @@ var car: Car
 var rig: CameraRig
 var missions: MissionRunner
 var hud: Hud
+var menu: StreetMenu
 var recorder: BenchRecorder
 var autopilot: Autopilot
 var driving := false
@@ -24,7 +25,15 @@ var traffic: Traffic
 var radio: CarRadio
 var sounds: Sounds
 var day: DayNight
+var wallet: Wallet
+var barks: Barks
+var places: Places
+var saves := false            ## guarda la partida (apagado en pruebas y mediciones)
+var _playing := false         ## ya se eligió seguir o empezar de nuevo
+var _save_due := false        ## hay que guardar apenas se pueda
+var _sleeping := false
 var _spawn_pos := Vector3.ZERO
+var _first_car: Car          ## el del principio: siempre existe
 var _ko_t := 0.0
 var _target: Node3D  ## último golpeado (su vida se ve arriba)
 var _target_t := 0.0
@@ -116,6 +125,8 @@ func _ready() -> void:
 			car.rotation.y = atan2(-curb[1].x, -curb[1].y)
 	car.position = Vector3(cp.x, Terrain.height_at(cp.x, cp.y) + 0.05, cp.y)
 
+	_first_car = car
+
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.set_target(player, 4.5, 1.6)
@@ -126,13 +137,14 @@ func _ready() -> void:
 	add_child(missions)
 	if zone:
 		missions.setup(zone.id)
+		missions.settle(player.position)
 
 	hud = Hud.new()
 	add_child(hud)
 	if zone:
 		hud.add_map(zone, missions)
-	hud.clock_label.text = day.clock()
-	day.minute_changed.connect(func(t: String) -> void: hud.clock_label.text = t)
+	hud.panel.clock = day.clock()
+	day.minute_changed.connect(func(t: String) -> void: hud.panel.clock = t)
 	if not cfg.bench and not _overview:
 		radio = CarRadio.new()
 		radio.name = "Radio"
@@ -164,13 +176,29 @@ func _ready() -> void:
 			add_child(traffic.lights)
 			traffic.lights.setup(zone.signals, zone.traffic)
 		traffic.setup(zone.traffic, player.position, people, player)
+	missions.connect_world(player, people, traffic, day, hud.dialog, rig)
+	wallet = missions.wallet
+	wallet.add(Wallet.price("inicial"))
+	hud.show_money(wallet.balance)
+	wallet.changed.connect(hud.show_money)
+	missions.finished.connect(func(_ok: bool) -> void: _save_due = true)
+	barks = Barks.new()
+	add_child(barks)
+	barks.setup(people, rig.camera)
+	if zone and cfg.world_mode == "real" and not cfg.bench:
+		_setup_places()
+	missions.status_changed.connect(hud.show_notice)
+	missions.car_leaving.connect(_on_car_leaving)
 	if not cfg.bench and not _overview:
 		sounds = Sounds.new()
 		sounds.name = "Sonidos"
 		add_child(sounds)
 		sounds.setup(player, day, traffic, missions)
 	player.hit_landed.connect(func(t: Node3D) -> void:
-		if people:
+		barks.near("pelea", t.global_position, 16.0, t)
+		if people and t is Actor:
+			people.gawk(t.global_position)
+		elif people:
 			people.alarm(t.global_position)
 		_target = t
 		_target_t = 4.0)
@@ -178,7 +206,9 @@ func _ready() -> void:
 	player.health.died.connect(func(_h: Hit) -> void:
 		_ko_t = KO_WAIT_S
 		if driving:
-			_set_driving(false))
+			_set_driving(false)
+		missions.knocked_out()
+		wallet.spend(wallet.ko_loss()))
 
 	if cfg.bench or _overview:
 		recorder = BenchRecorder.new()
@@ -202,7 +232,121 @@ func _ready() -> void:
 			rig.auto_follow = true
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	saves = not cfg.bench and not _overview and get_tree().get_script() == null
+	if zone and not cfg.bench and not _overview:
+		menu = StreetMenu.new()
+		menu.name = "Menu"
+		add_child(menu)
+		menu.setup(self)
+		menu.started.connect(_on_menu_start)
+	if saves and menu:
+		_show_menu()
+	else:
+		_playing = true
 	print("Inicio: zona=%s modo=%s carga inicial=%.0f ms" % [cfg.zone, cfg.world_mode, _initial_load_ms])
+
+
+const COUNTER := Vector3(44.66, 0.14, -71.87)      ## delante de la barra de Hoppiness
+const HOME := Vector2(-323.2, 389.0)             ## vereda de Rivadavia 254
+
+
+func _setup_places() -> void:
+	places = Places.new()
+	places.name = "Lugares"
+	add_child(places)
+	var col := Color(0.35, 0.75, 1.0)
+	places.add(COUNTER, Mark.make(col), func() -> String:
+		return "E: comprar una hamburguesa (%s)" % Wallet.text(Wallet.price("comida")), _eat)
+	places.add(Vector3(HOME.x, Terrain.height_at(HOME.x, HOME.y), HOME.y), Mark.make(col), func() -> String:
+		return "E: dormir y guardar", _sleep)
+
+
+func _eat() -> void:
+	if player.health.ratio() >= 1.0:
+		missions.last_result = "Estás entero: guardá la plata."
+	elif wallet.spend(Wallet.price("comida")):
+		player.health.revive()
+		missions.last_result = "¡Qué hamburguesa! Quedaste como nuevo."
+	else:
+		missions.last_result = "No te alcanza: sale %s." % Wallet.text(Wallet.price("comida"))
+
+
+func _sleep() -> void:
+	if _sleeping:
+		return
+	if missions.active:
+		hud.show_song("Primero terminá la misión (X: abandonar)")
+		return
+	_sleeping = true
+	player.controls_enabled = false
+	hud.fade(func() -> void:
+		day.skip(fposmod(8.0 - day.hour, 24.0))
+		player.health.revive()
+		player.controls_enabled = true
+		_sleeping = false
+		_save()
+		missions.last_result = "Dormiste como un tronco. Partida guardada.")
+
+
+## Menú del principio, según haya o no partida guardada.
+func _show_menu() -> void:
+	_playing = false
+	player.controls_enabled = false
+	menu.open_start(SaveGame.read())
+
+
+func _on_menu_start(fresh: bool) -> void:
+	if not fresh:
+		_restore(menu.save["data"])
+	elif int(menu.save["state"]) == SaveGame.BROKEN and SaveGame.set_aside() == "":
+		saves = false          # no se pudo apartar: mejor no guardar que pisarlo
+		hud.show_song("No se pudo apartar la partida dañada: esta vez no se guarda")
+	_playing = true
+	hud.show_credit()
+	player.controls_enabled = true
+	if fresh:
+		_save()
+
+
+## Guarda, salvo en medio de una misión o de un K.O. (queda pendiente).
+func _save() -> void:
+	_save_due = false
+	if not saves or not _playing or missions.active:
+		return
+	if player.health.is_dead():
+		_save_due = true
+		return
+	var p := _exit_spot() if driving else player.global_position
+	if not SaveGame.write({"plata": wallet.balance, "hechas": missions.won.keys(), "mejores": missions.best, "hora": day.hour,
+			"vida": player.health.ratio(), "pos": [p.x, p.y, p.z]}):
+		hud.show_song("No se pudo guardar la partida")
+
+
+func _restore(d: Dictionary) -> void:
+	var diff := int(d["plata"]) - wallet.balance
+	if diff >= 0:
+		wallet.add(diff)
+	else:
+		wallet.spend(-diff)
+	missions.won.clear()
+	for id: Variant in d["hechas"]:
+		missions.won[str(id)] = true
+	missions.best = (d["mejores"] as Dictionary).duplicate()
+	day.skip(fposmod(float(d["hora"]) - day.hour, 24.0))
+	player.health.hp = player.health.max_hp * clampf(float(d["vida"]), 0.05, 1.0)
+	var p := Vector3(float(d["pos"][0]), float(d["pos"][1]) + 0.1, float(d["pos"][2]))
+	if streamer:
+		streamer.load_sync(p)
+	player.global_position = p
+	missions.settle(p)
+	player.velocity = Vector3.ZERO
+	rig.global_position = p + Vector3.UP * 1.6
+	_last_pos = Vector3.INF
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _playing:
+		_save()
 
 
 func _setup_input() -> void:
@@ -210,7 +354,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "attack": [KEY_F], "radio_next": [KEY_R], "radio_toggle": [KEY_Q],
-		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T], "horn": [KEY_H], "map": [KEY_M],
+		"toggle_mouse": [KEY_ESCAPE], "toggle_stats": [KEY_F3], "skip_hour": [KEY_T], "horn": [KEY_H], "map": [KEY_M], "cancel_mission": [KEY_X],
 	}
 	if not InputMap.has_action("attack"):
 		InputMap.add_action("attack")
@@ -375,11 +519,22 @@ func _active_body() -> Node3D:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		if menu:
+			var look := -rig.global_basis.z
+			menu.open_pause(_active_body().global_position, Vector2(look.x, look.z))
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+	elif hud.dialog.choosing() and (event.is_action_pressed("move_forward") or event.is_action_pressed("move_back")):
+		hud.dialog.move(-1 if event.is_action_pressed("move_forward") else 1)
 	elif event.is_action_pressed("interact") and autopilot == null:
-		_toggle_car()
+		if not missions.interact() and not (places and not driving and places.interact(player)):
+			_toggle_car()
+	elif event.is_action_pressed("cancel_mission"):
+		missions.cancel()
 	elif event.is_action_pressed("skip_hour") and not cfg.bench:
 		day.skip(1.0)
+	elif driving and event.is_action_pressed("horn") and not event.is_echo():
+		barks.near("bocina", car.global_position - car.global_basis.z * 5.0, 13.0)
 	elif driving and radio and event.is_action_pressed("radio_next"):
 		if radio.muted:
 			radio.toggle()
@@ -432,6 +587,8 @@ func _near_car() -> Car:
 	var best_d := ENTER_M
 	for n in get_tree().get_nodes_in_group("cars"):
 		var c := n as Car
+		if c.is_in_group("mision"):       # las de los rivales no se tocan
+			continue
 		var d := c.gap_to(player.global_position)
 		if d < best_d and absf(c.speed) < 4.0:
 			best_d = d
@@ -458,6 +615,8 @@ func _exit_spot() -> Vector3:
 
 
 func _on_crash(impact: float) -> void:
+	if impact > 3.5:
+		barks.near("choque", car.global_position, 18.0)
 	# el cinturón aguanta los toques; un choque fuerte lastima
 	if driving and car.def.bike and impact > 7.0:
 		var v := car.velocity * 0.4 - car.global_basis.z * impact * 0.25
@@ -471,9 +630,22 @@ func _on_crash(impact: float) -> void:
 func _on_ran_over(t: Node3D) -> void:
 	if people:
 		people.alarm(t.global_position, 18.0)
+		barks.near("choque", t.global_position, 18.0, t)
 	if t.get("health") and t != player:
 		_target = t
 		_target_t = 4.0
+
+
+## La misión se lleva un vehículo: si es el que usa el jugador, lo baja y vuelve a contar el del principio.
+func _on_car_leaving(c: Car) -> void:
+	if c != car:
+		return
+	if jack:
+		jack.queue_free()
+		jack = null
+	if driving:
+		_set_driving(false)
+	car = _first_car
 
 
 func _set_driving(on: bool) -> void:
@@ -511,7 +683,28 @@ func _physics_process(delta: float) -> void:
 	if _ko_t > 0.0:
 		_ko_t -= delta
 		if _ko_t <= 0.0:
-			player.respawn(_spawn_pos)
+			player.respawn(missions.respawn_spot(_spawn_pos))
+			missions.settle(player.global_position)
+	if _save_due:
+		_save()
+	if not driving and people:
+		_chatter(delta)
+
+
+var _pass_t := 1.0
+
+
+## Lo que dicen los vecinos cuando los llevás por delante o les pasás al lado.
+func _chatter(delta: float) -> void:
+	for i in player.get_slide_collision_count():
+		var p := player.get_slide_collision(i).get_collider() as Pedestrian
+		if p and not p is Actor and not p.is_down():
+			barks.say("empujon", p)
+	_pass_t -= delta
+	if _pass_t <= 0.0:
+		_pass_t = 1.0
+		if randf() < 0.3:
+			barks.near("pasar", player.global_position, 2.8)
 
 
 func _drive_autopilot(delta: float) -> void:
@@ -553,19 +746,22 @@ func _process(delta: float) -> void:
 	_far_ground.global_position = Vector3(snappedf(pos.x, 50.0), _far_y, snappedf(pos.z, 50.0))
 	_backdrop.follow(rig.camera.global_position)
 	day.focus = pos
+	missions.car = car if driving else null
 	missions.tick(delta, pos, driving)
+	if not _overview and body != _active_body():      # la misión lo bajó
+		body = _active_body()
+		pos = body.global_position
 	if hud.map:
 		hud.map.parked = Vector2(car.global_position.x, car.global_position.z) if not driving else Vector2.INF
 		hud.map.follow(body, rig.yaw, absf(car.speed) if driving else 0.0, delta)
-	hud.mission_label.text = missions.hud_text(pos, rig.yaw)
+	hud.set_mission(missions.hud_text(pos, rig.yaw), missions.active != null, delta)
 	if _last_pos != Vector3.INF:
 		var step := Vector2(pos.x - _last_pos.x, pos.z - _last_pos.z).length()
 		if step < 20.0:
 			_distance_m += step
 	_last_pos = pos
 	_target_t -= delta
-	hud.set_health(player.health.ratio())
-	hud.set_car(car.health.ratio() if driving else -1.0)
+	hud.set_bars(player.health.ratio(), car.health.ratio() if driving else -1.0)
 	hud.ko_label.visible = player.health.is_dead()
 	if _target_t > 0.0 and is_instance_valid(_target):
 		hud.set_target(_target.get("display_name"), (_target.get("health") as Health).ratio())
@@ -574,20 +770,22 @@ func _process(delta: float) -> void:
 	if vis.on("hud_extra"):
 		hud.speed_label.visible = driving
 		hud.speed_label.text = "%d km/h" % roundi(car.kmh())
-		hud.distance_label.text = "Recorrido: %s" % (("%.0f m" % _distance_m) if _distance_m < 1000.0 else ("%.2f km" % (_distance_m / 1000.0)))
 	if driving:
-		var state := " · Motor fundido: buscate otro" if car.is_wrecked() else ""
-		hud.status_label.text = "%s%s\nE: bajar · Espacio: freno de mano · H: bocina · M: mapa%s" % [
-			car.display_name, state, " · R: otra canción · Q: radio" if radio and radio.has_songs() else ""]
+		hud.status_label.text = "Motor fundido: buscate otro  ·  E: bajar" if car.is_wrecked() else ("E: seguir" if hud.dialog.waiting() else "")
 	else:
 		var nc := _near_car() if jack == null else null
-		var near := (" · E: bajar al conductor (%s)" if nc.ai else " · E: subir (%s)") % nc.display_name if nc else ""
-		hud.status_label.text = "A pie%s\nWASD: mover · Shift: correr · Espacio: saltar · Clic/F: pegar · M: mapa · T: +1 hora" % near
+		var near := ("E: bajar al conductor (%s)" if nc.ai else "E: subir (%s)") % nc.display_name if nc else ""
+		var hint := missions.hint()
+		if hint == "" and places:
+			hint = places.hint(player)
+		if hint != "":
+			near = hint
+		hud.status_label.text = near
 	if hud.stats_label.visible:
-		hud.stats_label.text = "FPS %d · %.1f ms\nDraw calls %d · Prim %d\nCeldas %d (+%d) · Mem %.0f MB · Video %.0f MB\nPos %.0f, %.0f" % [
+		hud.stats_label.text = "FPS %d · %.1f ms\nDraw calls %d · Prim %d\nCeldas %d (+%d) · Mem %.0f MB · Video %.0f MB\nPos %.0f, %.0f · Recorrido %.2f km" % [
 			Engine.get_frames_per_second(), delta * 1000.0,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 			streamer.loaded_count() if streamer else 0, streamer.pending_count() if streamer else 0,
 			OS.get_static_memory_usage() / 1048576.0,
-			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, pos.x, pos.z]
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, pos.x, pos.z, _distance_m / 1000.0]

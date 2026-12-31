@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## HUD: misión (arriba izq.), estado y ayuda (abajo izq.), métricas F3 (arriba der.)
-## y crédito de OpenStreetMap SIEMPRE visible (abajo der.).
+## Pantalla de juego (decisión 86): hora y saldo arriba a la derecha, radar y dos barras abajo a la izquierda.
+## La misión, la tecla útil en ese momento, el velocímetro y el crédito del mapa aparecen sólo cuando hacen falta. F3: métricas.
 
 const CREDIT := "© OpenStreetMap contributors — openstreetmap.org/copyright · Medidas: IDECOR / CONAE"
 
@@ -10,43 +10,39 @@ var status_label: Label
 var stats_label: Label
 var credit_label: Label
 var speed_label: Label  ## velocímetro grande (sólo manejando)
-var distance_label: Label  ## distancia recorrida
+var panel: HudPanel
 var ko_label: Label
 var map: GameMap         ## radar y mapa grande (null si la zona no tiene plano)
-var clock_label: Label  ## hora del juego, arriba a la derecha
 var song_label: Label  ## canción de la radio, unos segundos al cambiar
+var dialog: DialogBox
+var notice_label: Label  ## cartel grande y corto de las misiones
+var _diff_label: Label   ## "+$" o "-$" que se desvanece
+var _diff_tw: Tween
+var _black: ColorRect
 var _song_tw: Tween
-var _health_fill: ColorRect
-var _car_box: Control
+var _notice_tw: Tween
+var _mission_t := 0.0
+var _credit_t := CREDIT_S
 var _target_box: Control
 var _target_fill: ColorRect
 var _target_name: Label
 var _flash: ColorRect
 
 const BAR_W := 220.0
+const MISSION_S := 7.0
+const CREDIT_S := 9.0
 
 
 func _ready() -> void:
 	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_flash = ColorRect.new()
 	_flash.color = Color(0.7, 0.05, 0.02, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_flash)
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# vida propia: abajo a la izquierda, arriba de la ayuda
-	var own := _bar(Color(0.35, 0.75, 0.35))
-	own.anchor_top = 1.0
-	own.anchor_bottom = 1.0
-	own.offset_left = 16
-	own.offset_top = -90
-	_health_fill = own.get_child(1)
-	# estado del auto: arriba de la vida, sólo manejando
-	_car_box = _bar(Color(0.8, 0.65, 0.25))
-	_car_box.anchor_top = 1.0
-	_car_box.anchor_bottom = 1.0
-	_car_box.offset_left = 16
-	_car_box.offset_top = -114
-	_car_box.visible = false
+	panel = HudPanel.new()
+	add_child(panel)
 	# vida del último golpeado: arriba al centro
 	_target_box = _bar(Color(0.85, 0.4, 0.25))
 	_target_box.anchor_left = 0.5
@@ -64,6 +60,16 @@ func _ready() -> void:
 	ko_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ko_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ko_label.visible = false
+	notice_label = _label(Vector2.ZERO, 84)
+	notice_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	notice_label.offset_bottom = -220
+	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	notice_label.add_theme_color_override("font_color", Color("ffd21f"))
+	notice_label.add_theme_constant_override("outline_size", 14)
+	notice_label.modulate.a = 0.0
+	dialog = DialogBox.new()
+	add_child(dialog)
 	song_label = _label(Vector2.ZERO, 24)
 	song_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	song_label.offset_top = 84
@@ -74,16 +80,11 @@ func _ready() -> void:
 	status_label = _label(Vector2(16, 0), 16)
 	status_label.anchor_top = 1.0
 	status_label.anchor_bottom = 1.0
-	status_label.offset_top = -64
-	clock_label = _label(Vector2.ZERO, 38)
-	clock_label.anchor_left = 1.0
-	clock_label.anchor_right = 1.0
-	clock_label.offset_left = -200
-	clock_label.offset_right = -18
-	clock_label.offset_top = 8
-	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	clock_label.add_theme_constant_override("outline_size", 9)
-	stats_label = _label(Vector2(0, 66), 14)
+	status_label.offset_left = 212
+	status_label.offset_top = -40
+	_diff_label = _corner(92, 18, Color.WHITE)
+	_diff_label.modulate.a = 0.0
+	stats_label = _label(Vector2(0, 128), 14)
 	stats_label.anchor_left = 1.0
 	stats_label.anchor_right = 1.0
 	stats_label.offset_left = -330
@@ -95,18 +96,9 @@ func _ready() -> void:
 	speed_label.anchor_bottom = 1.0
 	speed_label.offset_left = -260
 	speed_label.offset_right = -16
-	speed_label.offset_top = -96
+	speed_label.offset_top = -76
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	speed_label.visible = false
-	distance_label = _label(Vector2(0, 0), 16)
-	distance_label.anchor_left = 1.0
-	distance_label.anchor_right = 1.0
-	distance_label.anchor_top = 1.0
-	distance_label.anchor_bottom = 1.0
-	distance_label.offset_left = -260
-	distance_label.offset_right = -16
-	distance_label.offset_top = -50
-	distance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	credit_label = _label(Vector2(0, 0), 14)
 	credit_label.text = CREDIT
 	credit_label.anchor_left = 1.0
@@ -120,7 +112,51 @@ func _ready() -> void:
 	credit_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 
-## Radar y mapa. El crédito de OpenStreetMap queda siempre encima.
+## Texto a la derecha, arriba.
+func _corner(top: float, s: int, col: Color) -> Label:
+	var l := _label(Vector2.ZERO, s)
+	l.anchor_left = 1.0
+	l.anchor_right = 1.0
+	l.offset_left = -300
+	l.offset_right = -18
+	l.offset_top = top
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.add_theme_color_override("font_color", col)
+	return l
+
+
+## Saldo y, si cambió, cuánto entró o salió.
+func show_money(balance: int, diff := 0) -> void:
+	panel.balance = Wallet.text(balance)
+	if diff == 0:
+		return
+	if _diff_tw:
+		_diff_tw.kill()
+	_diff_label.text = ("+" if diff > 0 else "-") + Wallet.text(diff)
+	_diff_label.add_theme_color_override("font_color", Color("9be27a") if diff > 0 else Color("ff7b61"))
+	_diff_label.modulate.a = 1.0
+	_diff_tw = create_tween()
+	_diff_tw.tween_interval(1.8)
+	_diff_tw.tween_property(_diff_label, "modulate:a", 0.0, 0.8)
+
+
+## Funde a negro, hace algo y vuelve.
+func fade(between: Callable) -> void:
+	if _black == null:
+		_black = ColorRect.new()
+		_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_black.color = Color(0, 0, 0, 0)
+		add_child(_black)
+		_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		move_child(credit_label, -1)
+	var tw := create_tween()
+	tw.tween_property(_black, "color:a", 1.0, 0.7)
+	tw.tween_callback(between)
+	tw.tween_interval(0.5)
+	tw.tween_property(_black, "color:a", 0.0, 0.8)
+
+
+## Radar y mapa. El crédito de OpenStreetMap va encima.
 func add_map(z: ZoneData, m: MissionRunner) -> void:
 	map = GameMap.new()
 	add_child(map)
@@ -143,14 +179,30 @@ func _bar(col: Color) -> Control:
 	return box
 
 
-func set_health(ratio: float) -> void:
-	_health_fill.size.x = BAR_W * ratio
+## `car_state` negativo = a pie: la segunda barra queda llena (no hay cansancio, por pedido del usuario).
+func set_bars(health: float, car_state: float) -> void:
+	panel.health = health
+	panel.in_car = car_state >= 0.0
+	panel.second = car_state if panel.in_car else 1.0
 
 
-## Negativo = a pie, no se muestra.
-func set_car(ratio: float) -> void:
-	_car_box.visible = ratio >= 0.0
-	(_car_box.get_child(1) as ColorRect).size.x = BAR_W * maxf(ratio, 0.0)
+## Con misión queda fijo; sin misión, el último aviso se va solo.
+func set_mission(text: String, active: bool, delta: float) -> void:
+	if text != mission_label.text or active:
+		mission_label.text = text
+		_mission_t = MISSION_S
+	_mission_t -= delta
+	mission_label.modulate.a = clampf(_mission_t, 0.0, 1.0)
+
+
+## El crédito de OpenStreetMap: unos segundos al empezar a jugar, y siempre en el menú y en el mapa grande.
+func show_credit() -> void:
+	_credit_t = CREDIT_S
+
+
+func _process(delta: float) -> void:
+	_credit_t -= delta
+	credit_label.modulate.a = 1.0 if map and map.opened else clampf(_credit_t, 0.0, 1.0)
 
 
 ## Nombre vacío = ocultar.
@@ -164,6 +216,16 @@ func set_target(who: String, ratio: float) -> void:
 func flash() -> void:
 	_flash.color.a = 0.35
 	create_tween().tween_property(_flash, "color:a", 0.0, 0.4)
+
+
+func show_notice(text: String) -> void:
+	if _notice_tw:
+		_notice_tw.kill()
+	notice_label.text = text
+	notice_label.modulate.a = 1.0
+	_notice_tw = create_tween()
+	_notice_tw.tween_interval(0.7)
+	_notice_tw.tween_property(notice_label, "modulate:a", 0.0, 0.35)
 
 
 ## Nombre de la canción arriba al centro, estilo GTA. Vacío = ocultar.

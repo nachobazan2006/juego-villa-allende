@@ -3,13 +3,13 @@ extends Control
 ## Mapa: radar redondo abajo a la izquierda (gira con la cámara) y, con M, el plano grande con calles y lugares.
 ## El dibujo es mapa.dat (tools/osm/mapa.py), 1 píxel = 1 m; nombres y lugares vienen en zone.json.
 
-const R := 98.0                     ## radio del radar en píxeles
+const R := 77.0                     ## radio del radar en píxeles
 const SIDES := 48
 const KINDS := {
 	"comida": [Color("e8743b"), "Comida"], "compras": [Color("4f9be0"), "Compras"], "nafta": [Color("b05fd0"), "Nafta"],
 	"servicio": [Color("e05050"), "Servicios"], "deporte": [Color("56b84a"), "Deporte"], "casa": [Color("ffffff"), "Mi casa"],
 }
-const START := Color("ffd21f")
+const START := Color("ffc21a")
 const GOAL := Color("39e06a")
 
 var zone: ZoneData
@@ -106,7 +106,7 @@ func _draw() -> void:
 
 
 func _draw_radar() -> void:
-	var c := Vector2(18.0 + R, size.y - 128.0 - R)
+	var c := Vector2(105.0, size.y - 160.0)
 	draw_circle(c, R + 5.0, Color(0, 0, 0, 0.75), true, -1.0, true)
 	var box := _box()
 	var pts := PackedVector2Array()
@@ -116,21 +116,17 @@ func _draw_radar() -> void:
 		pts.append(c + v)
 		uvs.append((pos + v.rotated(-view) / _px - box.position) / box.size)
 	draw_colored_polygon(pts, Color(1, 1, 1, 0.94), uvs, _tex)
-	for p: Array in zone.places:
-		var s := _on_radar(Vector2(float(p[1]), float(p[2])))
-		if s.length() < R - 6.0:
-			_place(c + s, str(p[3]), 5.0)
 	if parked != Vector2.INF and parked.distance_to(pos) > 6.0:
 		var s := _on_radar(parked).limit_length(R - 4.0)
 		draw_rect(Rect2(c + s - Vector2(5, 5), Vector2(10, 10)), Color.BLACK)
 		draw_rect(Rect2(c + s - Vector2(3.5, 3.5), Vector2(7, 7)), Color.WHITE)
 	for m: Array in _marks():
-		_diamond(c + _on_radar(m[0]).limit_length(R - 2.0), 7.0, m[1])
-	_arrow(c, view - facing, 9.0)
+		_diamond(c + _on_radar(m[0]).limit_length(R - 2.0), 6.5, m[1])
+	_arrow(c, view - facing, 10.0)
 	draw_arc(c, R + 2.0, 0.0, TAU, 64, Color(0.05, 0.05, 0.05), 5.0, true)
 	var n := c + Vector2.UP.rotated(view) * (R + 2.0)
-	draw_circle(n, 9.0, Color.BLACK, true, -1.0, true)
-	draw_string(_font, n + Vector2(-12, 5), "N", HORIZONTAL_ALIGNMENT_CENTER, 24, 14, Color.WHITE)
+	draw_circle(n, 8.0, Color.BLACK, true, -1.0, true)
+	draw_string(_font, n + Vector2(-12, 4.5), "N", HORIZONTAL_ALIGNMENT_CENTER, 24, 12, Color.WHITE)
 
 
 func _on_radar(p: Vector2) -> Vector2:
@@ -139,9 +135,7 @@ func _on_radar(p: Vector2) -> Vector2:
 
 ## [lugar, color] de lo que marca la misión.
 func _marks() -> Array:
-	if missions.active:
-		return [[missions.active.target_xz, GOAL]]
-	return missions.missions.map(func(m: MissionDef) -> Array: return [m.start_xz, START])
+	return missions.map_marks().map(func(m: Array) -> Array: return [m[0], GOAL if m[1] else START])
 
 
 func _place(at: Vector2, kind: String, r: float) -> void:

@@ -13,7 +13,7 @@ Hace falta Windows (los carteles usan sus fuentes), Python 3.12 y Godot **4.8 es
 ```
 git clone https://github.com/nachobazan2006/juego-villa-allende
 cd juego-villa-allende
-git switch vida-semaforos-sonidos-mapa            # lo más nuevo de nachobazan2006, hasta que se integre a main
+git switch misiones                               # lo más nuevo de nachobazan2006, hasta que se integre a main
 git switch -c sector/<nombre-del-sector>
 python -m pip install -r tools/requirements.txt
 <godot 4.8> --headless --path game --import      # una vez, y después de cada clase o textura nueva

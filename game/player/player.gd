@@ -28,6 +28,7 @@ const FALL_DAMAGE := 9.0      ## vida perdida por cada m/s de más
 @export var gravity := 20.0
 var rig: CameraRig
 var controls_enabled := true
+var face := Vector3.INF    ## mientras habla, a quién mira (INF = nadie)
 var health: Health
 var invulnerable := false  ## recorrido automático de medición
 var _visual: Human
@@ -120,6 +121,8 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target_v.x, accel * speed * delta)
 	velocity.z = move_toward(velocity.z, target_v.z, accel * speed * delta)
 	var look := _attack_dir if _attack else dir
+	if face != Vector3.INF and not controls_enabled:
+		look = face - global_position
 	if look.length_squared() > 0.01:
 		var want := atan2(-look.x, -look.z)
 		rotation.y = lerp_angle(rotation.y, want, clampf(delta * (24.0 if _attack else 12.0), 0.0, 1.0))

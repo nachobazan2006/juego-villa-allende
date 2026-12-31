@@ -2,13 +2,18 @@ class_name Pedestrians
 extends Node3D
 ## Mantiene una cantidad fija de vecinos alrededor del jugador: aparecen fuera de la vista y se van al quedar lejos.
 
-## Elenco: se recorre en orden, así no salen dos iguales juntos. Marlon tiene cuatro versiones (gorra o rubio, remera blanca o negra).
+## Elenco (28): se recorre en orden, así no salen dos iguales juntos. Marlon tiene cuatro versiones (gorra o rubio, remera blanca o negra).
 const CAST := [
 	["vecino_02", "Vecino"], ["vecina_12", "Vecina"], ["marlon_garcia", "Marlon García"],
+	["vecino_16", "Vecino"], ["vecina_20", "Vecina"],
 	["vecino_06", "Vecino"], ["vecina_03", "Vecina"], ["vecino_09", "Vecino"],
+	["vecina_22", "Vecina"], ["vecino_18", "Vecino"],
 	["vecino_01", "Vecino"], ["vecina_14", "Vecina"], ["marlon_rubio_negra", "Marlon García"],
+	["vecina_24", "Vecina"], ["vecino_17", "Vecino"],
 	["vecino_04", "Vecino"], ["vecina_07", "Vecina"], ["vecino_08", "Vecino"],
+	["vecina_21", "Vecina"], ["vecino_19", "Vecino"],
 	["vecina_13", "Vecina"], ["gigante_15", "El Gigante"], ["marlon_negra", "Marlon García"],
+	["vecina_23", "Vecina"], ["vecina_25", "Vecina"],
 	["vecina_11", "Vecina"], ["vecino_05", "Vecino"], ["marlon_rubio", "Marlon García"],
 ]
 const BRAVE := 0.35          ## proporción que devuelve los golpes
@@ -181,6 +186,17 @@ func alarm(at: Vector3, radius := 13.0) -> void:
 	for p: Pedestrian in get_children():
 		if p.mode != Pedestrian.Mode.FIGHT and not p.is_down() and p.global_position.distance_to(at) < radius:
 			p.scare(at, randf_range(6.0, 11.0))
+
+
+## Pelea de una misión: los de alrededor miran y alguno se aparta un rato, pero nadie se va del todo.
+func gawk(at: Vector3, radius := 12.0) -> void:
+	for p: Pedestrian in get_children():
+		if p.mode == Pedestrian.Mode.FIGHT or p.is_down() or p.global_position.distance_to(at) > radius:
+			continue
+		if p.seat == null and p.mode == Pedestrian.Mode.WALK and randf() < 0.3:
+			p.scare(at, 2.5)
+		elif p.mode != Pedestrian.Mode.FLEE:
+			p.stare(at, 5.0)
 
 
 ## Cada cuántos cuadros animar según la distancia.

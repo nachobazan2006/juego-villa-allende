@@ -322,3 +322,24 @@ Opción `fluid` (en `Player`, `Sparring` y `Human`), **encendida para el jugador
 - **Estimado** con tres capturas de 2024 y una satelital: 12,4 × 38,5 m, tamaño y lugar de la pileta, chimenea y techos.
 - **Supuesto**, porque no se ve: contrafrente, pasillo lateral para llegar al patio, altura de las medianeras y muebles.
 - El suelo es plano: la pileta va en un solado de 30 cm y no se puede entrar al agua.
+
+## 83. Diez vecinos más (láminas del usuario)
+
+Se suman `vecino_16` a `vecino_19` y `vecina_20` a `vecina_25` a los 18 de la decisión 63, sin sacar ninguno; la cantidad en la calle no cambia. Salen de las mismas piezas de Rocketbox, con piezas nuevas en `build_vecinos.gd`: rulos, rodete, cola, trenzas, moño, ojotas, cinturón y pulseras.
+Las caras son las de Rocketbox: no son retratos. Simplificado: tatuajes abstractos, sin el rapado al costado de la 22 ni el logo chico de la chomba. Las láminas no van al repo.
+
+## 84. Misiones por pasos: el cumple y la picada
+
+`MissionDef` suma `steps`; vacío, sigue siendo "ir de A a B". Cada tipo de paso es un `MissionStep` en `missions/steps/`, y lo que crea lo anota en `MissionRunner` (`cast`, `vehicle`, `undo`), que lo borra por una única salida al ganar, fallar o abandonar (X). `Actor` cuelga de la misión y no de `Pedestrians`: no cuenta, no se recicla ni lo espanta `alarm()`.
+La picada va por los carriles de `TrafficNet` (`RaceRoute`, camino más corto) y no por puntos a mano, así aguanta que se regenere el mapa. `RaceDriver` extiende `TrafficDriver`; si se atasca avanza rozando y, como último recurso, reaparece unos metros más adelante. "Viaje en auto" corrió su marcador 8 m: compartía lugar con "Hasta el cartel" y no arrancaba nunca.
+
+## 85. Diálogos, plata y guardado
+
+Los diálogos son datos (`dialogs/*.json`, formato en `dialogs/LEEME.md`): condiciones, efectos y respuestas los resuelve `MissionRunner`, el cuadro sólo los muestra. Los montos viven en `config/economia.json` y sólo `Wallet` cambia el saldo. La inscripción de la picada se cobra en la largada, no al aceptar, así abandonar antes no necesita devolución.
+`SaveGame` escribe en `.tmp`, relee lo escrito y recién ahí reemplaza; si se corta entre los dos cambios de nombre queda el `.bak`. Un archivo dañado se aparta con otro nombre. Se guarda al terminar una misión, al dormir y al cerrar la ventana, nunca en medio de una misión. Las pruebas (`--script`) y mediciones no guardan ni muestran el menú.
+Las misiones de marcador ya no arrancan solas donde aparece el jugador: primero hay que alejarse 5 m. Un rival de la picada trabado contra un auto usa el mismo `pass_through` del tránsito.
+El menú es `StreetMenu`, pintado en el asfalto (parche del usuario): al empezar, frente al cartel, con "Seguir" y "Partida nueva" si hay partida; con Esc, en la calle más cercana. "Ir al inicio" guarda antes, salvo en medio de una misión, que pide confirmación.
+
+86. **Pantalla de juego limpia, según la imagen del usuario** (`ui/hud_panel.gd`, `ui/mark.gd`) — hora con sol o luna, saldo, radar chico y dos barras; en el piso, aro de luz y rombo. La segunda barra queda llena a pie (el usuario no quiere cansancio) y en auto es su estado. La ayuda fija de teclas pasó al menú; queda sólo la tecla útil en el momento. El crédito de OSM ya no está fijo: menú, primeros segundos y mapa grande, lugares que admite la guía de atribución de la OSMF para juegos. Los locales se ven en el mapa grande, no en el radar.
+
+87. **Luz de amanecer y atardecer rehecha** (`DayNight.KEYS`, `FineLook.light`) — cielo más azul, horizonte durazno, sol más fuerte y sombra lavanda en vez de marrón; algo más de color y contraste a toda hora. El mediodía y la noche casi no cambian. Sombras: borde más suave y hasta 80 m, cerca de +0,5 ms de placa — descartado, medido en la Radeon integrada a 1920×1009: sombras de 4096 con 4 tramos hasta 110 m (+4 a 7 ms, casi no se distinguen) y MSAA 2× (+3 a 5 ms más); el FXAA no existe en el renderizador Compatibility.

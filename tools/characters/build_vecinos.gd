@@ -392,9 +392,9 @@ func _chain(over: Array[V]) -> Array[V]:
 	for i in n:
 		var a := TAU * i / n
 		var d := Vector3(sin(a), 0, cos(a))
-		var y := lerpf(1.558, 1.43, pow(0.5 + 0.5 * cos(a), 2.6))
+		var y := lerpf(1.558, 1.43, pow(0.5 + 0.5 * cos(a), 2.6)) - (0.055 if _sex == "f" else 0.0)
 		var o := Vector3(0, y, -0.01)
-		pts.append(o + d * (maxf(_ray(over, o, d), 0.055) + 0.005))
+		pts.append(o + d * (clampf(_ray(over, o, d), 0.055, 0.2 if _sex == "m" else lerpf(0.082, 0.14, smoothstep(-0.3, 0.6, cos(a)))) + 0.005))
 	for pass_i in 2:                       # suaviza saltos entre cuello y remera
 		var q := pts.duplicate()
 		for i in n:
@@ -519,6 +519,23 @@ func _dup(t: Array[V]) -> Array[V]:
 	var out: Array[V] = []
 	for v in t:
 		out.append(v.dup())
+	return out
+
+
+## La misma pieza del otro lado del cuerpo.
+func _mirror(t: Array[V]) -> Array[V]:
+	var out: Array[V] = []
+	for i in range(0, t.size(), 3):
+		for k: int in [0, 2, 1]:
+			var v := t[i + k].dup()
+			v.p.x = -v.p.x
+			v.n.x = -v.n.x
+			v.w = {}
+			for b: int in t[i + k].w:
+				var nm := _names[b]
+				var other := nm.replace(" L ", " R ") if nm.contains(" L ") else nm.replace(" R ", " L ")
+				v.w[_names.find(other)] = t[i + k].w[b]
+			out.append(v)
 	return out
 
 
@@ -741,9 +758,9 @@ func _long_hair(over: Array[V], h: Dictionary) -> Array[V]:
 	return out
 
 
-func _bangs(head: Array[V]) -> Array[V]:
+func _bangs(head: Array[V], up := 0.075, wide := 0.95) -> Array[V]:
 	var y := _o("LEye").y
-	var out := _band(head, _steps(y + 0.075, y + 0.022, 4), 0.006, "pelo", -0.95, 0.95, 14, -0.03, 0.13)
+	var out := _band(head, _steps(y + up, y + 0.022, 4), 0.006, "pelo", -wide, wide, 14, -0.03, 0.13)
 	for v in out:
 		v.w = {_bone["Head"]: 1.0}
 	out.append_array(_back(out, 0.003))
@@ -795,6 +812,9 @@ func _top_f(c: Dictionary) -> Dictionary:
 	var top: Dictionary = c["top"]
 	var skin := _to_tile(_piece("f003", "brazos"), "torso")
 	var tunic := _piece("f003", "remera")
+	if top.get("sin_nudo", false):           # el vestido original trae un nudo a la derecha: se copia la otra mitad
+		var low := _cut(_cut(tunic, 1.06, false), 0.0, true, Vector3.RIGHT)
+		tunic = _join([_cut(tunic, 1.06), low, _mirror(low)])
 	var y0: float = float(top["desde"])
 	if c.has("cintura"):                     # va adentro del pantalón
 		y0 = maxf(y0, float(c["cintura"][1]) - 0.022)
@@ -831,9 +851,159 @@ func _top_f(c: Dictionary) -> Dictionary:
 	for v in shell:                          # manga un poco suelta
 		v.p += v.n * float(top.get("suelta", 0.0)) * smoothstep(0.15, 0.27, absf(v.p.x))
 	_wrap(shell, "tela", y0, 1.46)
+	if top.has("puno"):                      # borde de la manga de otro color
+		var len: float = float(top.get("manga", 0.285))
+		var rim := _join([_cut(shell, len - 0.016, true, X), _cut(shell, -len + 0.016, false, X)])
+		_puff(rim, 0.002)
+		for v in rim:
+			v.uv = _pal(int(top["puno"]))
+		shell = _join([shell, rim])
 	out.append_array(shell)
 	_puff(out, float(top.get("holgura", 0.0)))
 	return {"piel": skin, "prenda": out, "tunica": tunic}
+
+
+## Color liso propio de la ficha ("paleta", hasta 8): usa el cuadro de la gorra, así que no va junto con una gorra.
+func _pal(i: int) -> Vector2:
+	return _tile_uv("gorra", (i + 0.5) / 8.0, 0.5)
+
+
+## Bola achatada (rodete, rulo, moño); con uv fijo sale lisa, si no toma los mechones del pelo.
+func _blob(o: Vector3, r: Vector3, w: Dictionary, uv := Vector2(-1, -1), n := 8, rows := 5, lumps := 0.0) -> Array[V]:
+	var g: Array = []
+	for j in rows + 1:
+		var row: Array[V] = []
+		var el := lerpf(PI / 2, -PI / 2, j / float(rows))
+		for i in n + 1:
+			var a := TAU * i / n
+			var d := Vector3(sin(a) * cos(el), sin(el), cos(a) * cos(el))
+			var k := 1.0 + lumps * sin(a * 3.0 + el * 5.0)
+			row.append(V.new(o + d * r * k, (d / r).normalized(), uv if uv.x >= 0.0 else _tile_uv("pelo", fposmod(i / float(n) + o.x * 7.0 + o.z * 5.0, 1.0), j / float(rows)), w))
+		g.append(row)
+	return _sheet(g)
+
+
+## Rulos: motas de pelo sobre el cráneo, por encima del nacimiento del pelo.
+func _curls(size: float) -> Array[V]:
+	var out: Array[V] = []
+	var w := {_bone["Head"]: 1.0}
+	for i in 150:
+		var y := 1.0 - 2.0 * (i + 0.5) / 150.0
+		var a := i * 2.39996
+		var d := Vector3(sin(a) * sqrt(1.0 - y * y), y, cos(a) * sqrt(1.0 - y * y))
+		if y < lerpf(-0.42, 0.62, smoothstep(-0.25, 0.75, d.z)):
+			continue
+		var k := (0.021 + 0.005 * sin(i * 5.3)) * lerpf(0.7, 1.0, size)
+		out.append_array(_blob(SKULL + d * (_skull_r(d) + (0.012 + 0.006 * sin(i * 3.1)) * size), Vector3(k, k * 0.85, k), w, Vector2(-1, -1), 6, 4))
+	return out
+
+
+func _head_c() -> Vector3:
+	var e := _o("LEye")
+	return Vector3(0, e.y + 0.035, e.z - 0.095)
+
+
+## Rodete alto, medio deshecho, con dos mechones al costado de la cara.
+func _bun(head: Array[V]) -> Array[V]:
+	var w := {_bone["Head"]: 1.0}
+	var c := _head_c()
+	var d := Vector3(0, 0.75, -0.66).normalized()
+	var o := c + d * (_ray(head, c, d) + 0.028)
+	var out := _blob(o, Vector3(0.058, 0.044, 0.052), w, Vector2(-1, -1), 12, 7, 0.09)
+	for i in 5:
+		var a := TAU * i / 5.0
+		out.append_array(_blob(o + Vector3(sin(a) * 0.034, 0.012 * cos(a * 2.0), cos(a) * 0.03), Vector3(0.03, 0.026, 0.028), w, Vector2(-1, -1), 7, 5, 0.1))
+	return _join([out, _locks(head)])
+
+
+func _locks(head: Array[V]) -> Array[V]:
+	var out: Array[V] = []
+	var e := _o("LEye")
+	for s: float in [1.0, -1.0]:
+		var pts := []
+		for i in 7:
+			var y := lerpf(e.y + 0.055, e.y - 0.13, i / 6.0)
+			var from := Vector3(0, maxf(y, e.y - 0.07), e.z - 0.045)
+			pts.append(Vector3(s * (clampf(_ray(head, from, Vector3(s, 0, 0)), 0.05, 0.078) + 0.004), y, from.z + 0.006 * sin(i * 1.4)))
+		out.append_array(_cord(pts, [0.004, 0.007, 0.008, 0.008, 0.007, 0.005, 0.001], _tile_uv("pelo", 0.4, 0.85), {_bone["Head"]: 1.0}, 5))
+	return out
+
+
+## Cola corta atada atrás, con las puntas abiertas.
+func _tail(head: Array[V]) -> Array[V]:
+	var w := {_bone["Head"]: 1.0}
+	var c := _head_c()
+	var d := Vector3(0, 0.12, -1).normalized()
+	var o := c + d * (_ray(head, c, d) - 0.004)
+	var out := _blob(o + d * 0.008, Vector3(0.02, 0.02, 0.018), w)
+	for i in 13:
+		var a := i * 2.4
+		var f := Vector3(sin(a) * 0.045, cos(a) * 0.045 - 0.05, -0.075 - 0.012 * (i % 3))
+		out.append_array(_cord([o, o + Vector3(f.x * 0.4, 0.02 + f.y * 0.2, f.z * 0.5), o + f, o + f + Vector3(f.x * 0.3, -0.045, -0.004)], [0.012, 0.014, 0.01, 0.001], _tile_uv("pelo", 0.08 * i, 0.55 + 0.03 * i), w, 5))
+	return _join([out, _locks(head)])
+
+
+## Trenzas largas de colores que salen de una cola alta al costado; colores = lugares de la paleta.
+func _braids(over: Array[V], cols: Array) -> Array[V]:
+	var out: Array[V] = []
+	var c := _head_c()
+	var d := Vector3(0.3, 0.72, -0.62).normalized()
+	var o := c + d * (_ray(over, c, d) + 0.008)
+	for i in 14:
+		var x := lerpf(-0.03, 0.125, (i * 5 % 14) / 13.0)
+		var pts := []
+		var rad := []
+		var end := 0.98 + 0.05 * sin(i * 2.1)
+		for j in 21:
+			var k := j / 20.0
+			var y := lerpf(o.y, end, k)
+			var q := smoothstep(0.0, 0.2, k)
+			var from := Vector3(lerpf(o.x, x, q), y, -0.03)
+			var z := -(clampf(_ray(over, from, Vector3(0, 0, -1)), 0.075, 0.17) + 0.03 + 0.012 + 0.009 * (i % 2))
+			if j > 0:
+				z = minf(z, (pts[-1] as Vector3).z + 0.012)
+			pts.append(Vector3(from.x, y + 0.03 * sin(PI * minf(1.0, k * 6.0)), lerpf(o.z, z, smoothstep(0.0, 0.12, k))))
+			rad.append((0.0085 if j % 2 else 0.0062) * (1.0 if j < 20 else 0.3))
+		out.append_array(_cord(pts, rad, _pal(int(cols[i % cols.size()])), {_bone["Head"]: 1.0}, 5))
+	for v in out:
+		var kh := smoothstep(1.40, 1.55, v.p.y)
+		v.w = {_bone["Head"]: kh, _bone["Spine2"]: 1.0 - kh} if kh > 0.0 else {_bone["Spine2"]: 1.0}
+	return out
+
+
+## Moño y coronita sobre la cabeza.
+func _bow(head: Array[V], col: int) -> Array[V]:
+	var w := {_bone["Head"]: 1.0}
+	var c := _head_c()
+	var d := Vector3(0.12, 0.9, 0.3).normalized()
+	var o := c + d * (_ray(head, c, d) + 0.014)
+	var out := _blob(o, Vector3(0.016, 0.016, 0.016), w, _pal(col))
+	for s: float in [1.0, -1.0]:
+		out.append_array(_blob(o + Vector3(s * 0.04, 0.0, 0), Vector3(0.036, 0.019, 0.016), w, _pal(col), 8, 5, 0.08))
+	d = Vector3(0.34, 0.86, -0.35).normalized()
+	o = c + d * (_ray(head, c, d) + 0.004)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var p := o + Vector3(sin(a), 0, cos(a)) * 0.022
+		out.append_array(_cord([p, p + Vector3.UP * 0.018, p + Vector3(sin(a) * 0.006, 0.042, cos(a) * 0.006)], [0.012, 0.011, 0.001], _pal(col), w, 5))
+	return out
+
+
+## Ojota: pie desnudo (la horma de la zapatilla en color piel), suela y dos tiras.
+func _sandals(shoes: Array[V], col: int) -> Array[V]:
+	var out: Array[V] = []
+	for v in _to_tile(shoes, "piel"):
+		out.append(v)
+	for q: Array in [[0.035, 0.07], [0.085, 0.115]]:
+		for s: String in ["L", "R"]:
+			var z := _o(s + " Foot").z
+			var bit := _cut(_cut(_cut(_cut(shoes, z + float(q[0]), true, Vector3.BACK), z + float(q[1]), false, Vector3.BACK), 0.0, true, Vector3.RIGHT if s == "L" else Vector3.LEFT), 0.012)
+			_puff(bit, 0.005)
+			for v in bit:
+				v.uv = _pal(col)
+			out.append_array(bit)
+	out.append_array(_platform(shoes, 0.02, _pal(col)))
+	return out
 
 
 # ---------------------------------------------------------------- armado
@@ -904,7 +1074,7 @@ func _build(id: String, c: Dictionary) -> void:
 			v.p = Vector3(f.x + (v.p.x - f.x) * 0.9, v.p.y, f.z + (v.p.z - f.z) * 0.9)
 	if bare:
 		shoes = _cut(shoes, 0.13, false)
-	all.append_array(shoes)
+	all.append_array(_sandals(shoes, int(c["ojotas"])) if c.has("ojotas") else shoes)
 	if c.has("borcegos"):
 		for s: String in ["L", "R"]:
 			var f := _o(s + " Foot")
@@ -924,6 +1094,14 @@ func _build(id: String, c: Dictionary) -> void:
 			if not (raw[i].uv.y > 0.66 and raw[i].uv.x > 0.6):
 				keep.append_array([raw[i], raw[i + 1], raw[i + 2]])
 		raw = keep
+	if (c.get("pelo", {}) as Dictionary).get("sin_colitas", false):   # f001: fuera las dos colitas
+		var keep: Array[V] = []
+		var e := _o("LEye")
+		for i in range(0, raw.size(), 3):
+			var m := (raw[i].p + raw[i + 1].p + raw[i + 2].p) / 3.0
+			if not (absf(m.x) > 0.081 and m.z < e.z - 0.09 and m.y > 1.47) and not (m.z < e.z - 0.185 and m.y < e.y - 0.05):
+				keep.append_array([raw[i], raw[i + 1], raw[i + 2]])
+		raw = keep
 	var head := _copy(raw, "cabeza")
 	if fem and c["cabeza"] != "f003":          # las otras cabezas traen el pecho recortado por la camisa: se usa el de f003
 		var chest: Array[V] = []
@@ -936,7 +1114,7 @@ func _build(id: String, c: Dictionary) -> void:
 				fill.append_array([chest[i], chest[i + 1], chest[i + 2]])
 		var tail: Array[V] = []
 		for i in range(0, head.size(), 3):
-			if head[i].p.y < 1.478 and head[i].p.z < -0.125:
+			if head[i].p.y < 1.478 and head[i].p.z < -0.125 and not (c.get("pelo", {}) as Dictionary).get("sin_colitas", false):
 				tail.append_array([head[i], head[i + 1], head[i + 2]])
 		head = _join([_cut(head, 1.478), tail, _to_tile(fill, "piel")])
 	if c.has("gorra") or (c.get("pelo", {}) as Dictionary).has("rapado"):
@@ -970,7 +1148,18 @@ func _build(id: String, c: Dictionary) -> void:
 		if h.has("melena"):
 			all.append_array(_long_hair(_join([head, t["tunica"], _cut(_cut(t["piel"], 0.16, false, Vector3.RIGHT), -0.16, true, Vector3.RIGHT)]), h))
 		if h.get("flequillo", false):
-			all.append_array(_bangs(head))
+			all.append_array(_bangs(head, float(h.get("flequillo_alto", 0.075)), float(h.get("flequillo_ancho", 0.95))))
+		if h.get("rodete", false):
+			all.append_array(_bun(head))
+		if h.get("cola", false):
+			all.append_array(_tail(head))
+		if h.has("trenzas"):
+			all.append_array(_braids(_join([head, t["tunica"], _cut(_cut(t["piel"], 0.16, false, Vector3.RIGHT), -0.16, true, Vector3.RIGHT)]), h["trenzas"]))
+		if h.has("mono"):
+			all.append_array(_bow(head, int(h["mono"])))
+		if c.has("elastico"):                  # elástico que asoma por arriba del pantalón
+			var y: float = float(c["cintura"][1])
+			all.append_array(_flat(_band(_join([pants, _cut(t["tunica"], 0.93)]), _steps(y + 0.016, y - 0.012, 2), 0.004, "liso", -PI, PI, 28, -0.01, 0.18), "negro"))
 		if c.get("aros", false):
 			all.append_array(_hoops(head))
 		if c.has("cartera"):
@@ -983,9 +1172,22 @@ func _build(id: String, c: Dictionary) -> void:
 		all.append_array(_cap(c["gorra"]))
 	if c.has("anteojos"):
 		all.append_array(_glasses(not c["anteojos"] is String))
+	if (c.get("pelo", {}) as Dictionary).has("rulos"):
+		all.append_array(_curls(float(c["pelo"]["rulos"])))
+	for s: String in c.get("pulseras", []):
+		var ax := (_o(s + " Hand") - _o(s + " Forearm")).normalized()
+		var arm: Array[V] = []
+		for i in range(0, all.size(), 3):
+			if absf(all[i].p.x) > 0.25:
+				arm.append_array([all[i], all[i + 1], all[i + 2]])
+		all.append_array(_cuff(arm, _o(s + " Hand") - ax * 0.035, ax, 0.005, 0.003, s + " Forearm", _sw("cadena")))
 	if c.get("reloj", false):
 		var ax := (_o("L Hand") - _o("L Forearm")).normalized()
-		all.append_array(_cuff(all.filter(func(v: V) -> bool: return true), _o("L Hand") - ax * 0.03, ax, 0.011, 0.005, "L Forearm", _sw("negro")))
+		var arm: Array[V] = []
+		for i in range(0, all.size(), 3):
+			if absf(all[i].p.x) > 0.25:
+				arm.append_array([all[i], all[i + 1], all[i + 2]])
+		all.append_array(_cuff(arm, _o("L Hand") - ax * 0.03, ax, 0.011, 0.005, "L Forearm", _sw("cadena" if c["reloj"] is String else "negro")))
 	_shape(all, c.get("contextura", {}))
 	if c.has("cadena"):
 		var over: Array[V] = []
@@ -1047,6 +1249,19 @@ func _top_m(c: Dictionary, all: Array[V]) -> void:
 			arms = _to_tile(_piece(d["de"], "brazos"), "debajo")
 		_puff(under, float(d.get("holgura", 0.002)))
 		all.append_array(under)
+	if c.has("cinto"):                         # remera adentro del pantalón, con cinturón
+		shirt = _cut(shirt, 0.925)
+		var belt := _band(_join([shirt, _cut(_piece((c["abajo"] as Dictionary)["de"], "abajo"), 0.86)]), _steps(0.957, 0.912, 3), 0.007, "liso", -PI, PI, 32, -0.01, 0.2)
+		for v in belt:
+			v.uv = _pal(int(c["cinto"]))
+		all.append_array(belt)
+		all.append_array(_flat(_band(belt, _steps(0.955, 0.914, 2), 0.004, "liso", -0.13, 0.13, 4), "cadena"))
+	if c.get("cuello_piel", false):            # algunas cabezas dejan un hueco entre el cuello y la remera
+		var nk := _o("Neck")
+		var rings := []
+		for q: Array in [[1.56, 0.050, -0.004], [1.52, 0.056, -0.012], [1.47, 0.072, -0.02], [1.43, 0.085, -0.02]]:
+			rings.append([Vector3(0, q[0], nk.z + 0.012 + float(q[2])), Vector3.RIGHT, Vector3.BACK, q[1], q[1], (1.56 - float(q[0])) * 4.0, {_bone["Neck"]: 0.6, _bone["Spine2"]: 0.4}])
+		all.append_array(_loft(rings, 14, "piel"))
 	all.append_array(arms)
 	all.append_array(shirt)
 	if c.get("bolsillo", false):

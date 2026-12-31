@@ -8,7 +8,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 ## Estado (30/12/2026)
 
 - **MVP completo en sus 5 etapas** (piñas y vida, autos, peatones, mapa de 1 km, tráfico) más la pasada estética PS2 y los comercios relevados.
-- **Lo último está en la rama `vida-semaforos-sonidos-mapa`** (contiene la pelea nueva, los gráficos de la decisión 80, la iglesia y la casa del personaje). `main` va atrás: todavía no se integró. Commit, push o merge sólo si el usuario lo pide.
+- **Lo último está en la rama `misiones`** (sale de `vida-semaforos-sonidos-mapa`; suma misiones, diálogos, plata, guardado, menú y luz nueva a la pelea nueva, los gráficos de la decisión 80, la iglesia y la casa del personaje). `main` va atrás: todavía no se integró. Commit, push o merge sólo si el usuario lo pide.
 - Última corrida (30/12): 81 pruebas rápidas del mapa y `traffic_check` sin fallas. `test_build_real` y los otros chequeos pasaron antes de sumar la casa del personaje; con ella no se repitieron.
 - **Rendimiento medido** el 30/12 en la PC objetivo, sin la casa: 16 a 22 ms por cuadro en promedio y p95 de 25 a 33 ms en ocho lugares; unos 370 MB de video.
 - `docs/estado.md` quedó en la v12 (anterior al MVP): si contradice a este archivo, vale este.
@@ -17,7 +17,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - **A pie:** caminar, correr, saltar, pelea con golpes de cuerpo entero, patadas al que está en el piso (decisiones 78 y 79), vida con recuperación, K.O. y reaparición, sparring en el Poli.
 - **Autos:** catorce modelos y quince colores en estacionados y tráfico, manejables (E sube/baja), choques con abolladura y motor fundido, atropellos. Se les puede pegar y al conductor se lo saca con animación.
 - **Motos:** 110 y 250, en el tránsito y estacionadas, con el conductor a la vista (decisión 75).
-- **Peatones:** 16 vecinos (18 modelos propios, decisión 63) por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
+- **Peatones:** 16 vecinos (28 modelos propios, decisiones 63 y 83) por veredas y cruces, más 8 sentados en las terrazas del Poli; esquivan, escapan o pelean (35 %).
 - **Tráfico:** 14 autos (9 en calidad baja); frenan, ceden, rodean abandonados y se pueden robar. Respetan los semáforos de la Goycoechea (decisión 73).
 - **Sonidos y mapa:** motores, bocina (H), golpes, pasos y ambiente; radar y mapa grande (M).
 - **Misiones** A→B, HUD (F3 muestra métricas y posición) y borde del mapa cerrado.
@@ -42,7 +42,7 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 - Altura del terreno: sólo `Terrain.height_at()` (`game/core/terrain.gd`).
 - Nada sólido sobre calles, veredas ni senderos (`tools/osm/clean.py`). Sin árboles en las veredas de enfrente del Poli.
 - Fotos, Street View y videos: sólo mirar; no guardarlos en el repo ni usarlos de textura. Logos, escudos y letras de los carteles: permitidos y lo más fieles posible (decisión 65). No inventar lo que no se ve claro. No aplicar huellas de Overture en masa.
-- Crédito OSM visible siempre (`ui/hud.gd`). Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 82).
+- Crédito OSM: en el menú, unos segundos al empezar a jugar y en el mapa grande (`ui/hud.gd`, decisión 86); no sacarlo de ahí. Recurso nuevo → `LICENSES.md`. Decisión → `docs/decisiones.md` (breve; van 87).
 - Distinguir siempre medido / estimado / no probado. Metas: p95 ≤ 33 ms, < 1,5 GB, sin fugas.
 - Varios archivos usan CRLF: conservar el final de línea de cada uno.
 
@@ -90,6 +90,8 @@ Sin conexión, sin APIs pagas. Responder al usuario en español rioplatense y co
 | Peatones | `game/npc/` |
 | Dibujo del mapa | `game/world/`: `cell_builder.gd`, `props.gd`, `facades.gd`, `meshes.gd`, `maqueta_mesh.gd` |
 | Estilos de edificio, misiones | `game/buildings/styles/*.tres`, `game/missions/defs/*.tres` |
+| Misiones por pasos (decisión 84) | `game/missions/mission_runner.gd`, `steps/*.gd`, `npc/actor.gd`, `vehicles/race_driver.gd`, textos en `game/dialogs/*.json`, chequeo `bench/mission_check.gd` |
+| Diálogos, plata y guardado (decisión 85) | `game/ui/dialog_box.gd` y `game/dialogs/LEEME.md`, `core/wallet.gd` y `config/economia.json`, `core/save_game.gd`, `ui/street_menu.gd` (menú pintado en la calle), `ui/barks.gd`, `world/places.gd`; chequeo `bench/partida_check.gd` |
 | Texturas (arreglo 256×256) | `game/textures/layers.png` y `layers.json`; regenerar con `python tools/textures/make_textures.py` |
 | Personajes (Rocketbox, MIT) | `game/characters/`; regenerar con `tools/characters/build_characters.gd`; usar con `Human.model`. Vecinos propios: `tools/characters/vecinos.json` → `atlas_vecinos.py` → `build_vecinos.gd` |
 | Fachadas relevadas | `data/corrections/polideportivo/`: `comercios.json`, `rio_janeiro.json`, `alrededores.json` (`tools/osm/comercios.py`) |

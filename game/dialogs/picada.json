@@ -1,0 +1,30 @@
+{
+	"inicio": [
+		["El Chispa", "¿Con eso me va a correr vo? Wanchope te caga a palo nero"],
+		["El Chispa", "Hasta la rotonda. El último paga la coca."],
+		{"quien": "El Chispa", "texto": "Son {picada_inscripcion} la inscripción y el primero se lleva {picada_premio}. Se paga en la largada. ¿Entrás?", "opciones": [{"texto": "De una.", "si": {"plata": "picada_inscripcion"}, "ir": "entra"}, {"texto": "No me alcanza.", "si": {"sin_plata": "picada_inscripcion"}, "ir": "seco"}, {"texto": "Hoy no, Chispa.", "ir": "no"}]}
+	],
+	"otra_vez": [
+		["El Chispa", "¿Otra vez vos? Mirá que la coca ya la pagaste."],
+		["El Chispa", "Dale, a la largada. Hasta la rotonda, como siempre."],
+		{"quien": "El Chispa", "texto": "Son {picada_inscripcion} la inscripción y el primero se lleva {picada_premio}. Se paga en la largada. ¿Entrás?", "opciones": [{"texto": "De una.", "si": {"plata": "picada_inscripcion"}, "ir": "entra"}, {"texto": "No me alcanza.", "si": {"sin_plata": "picada_inscripcion"}, "ir": "seco"}, {"texto": "Hoy no, Chispa.", "ir": "no"}]}
+	],
+	"primero": [
+		["El Chispa", "Te dejé ganar porque te vi cara triste."]
+	],
+	"segundo": [
+		["El Chispa", "Segundo. Ni ganaste ni pagás la coca: un empate con la vida."]
+	],
+	"perdio": [
+		["El Chispa", "Tranqui, a todos nos pasa. A mí no, pero a todos."]
+	],
+	"entra": [
+		{"quien": "El Chispa", "texto": "Si viniste a pata, atrás de la largada tenés una 110. Me la devolvés entera, eh.", "gesto": "asentir"}
+	],
+	"seco": [
+		{"quien": "El Chispa", "texto": "Uh, estás más seco que lengua de loro. Juntá unos mangos y volvé.", "gesto": "negar", "efecto": {"cancelar": "Te falta plata para la inscripción."}}
+	],
+	"no": [
+		{"quien": "El Chispa", "texto": "Y bueno, otro día será. Yo de acá no me muevo.", "gesto": "manos3", "efecto": {"cancelar": "La picada queda para otra noche."}}
+	]
+}

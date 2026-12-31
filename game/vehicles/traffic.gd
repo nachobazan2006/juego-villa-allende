@@ -106,6 +106,18 @@ func clear() -> void:
 	_turns.clear()
 
 
+## Saca los autos con conductor que estén a menos de `r` metros de esos lugares.
+func clear_around(spots: PackedVector2Array, r: float) -> void:
+	for c: Car in get_children():
+		if c.ai == null or c.is_queued_for_deletion():
+			continue
+		for p in spots:
+			if Vector2(c.global_position.x, c.global_position.z).distance_to(p) < r:
+				c.ai.release()
+				_drop(c)
+				break
+
+
 ## Autos y personas cerca, en datos simples: se arma pocas veces por segundo y lo usan todos los conductores.
 func _scan() -> void:
 	_around.clear()

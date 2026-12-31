@@ -1,0 +1,32 @@
+{
+	"inicio": [
+		["La Pocha", "¡Ay, menos mal que viniste! ¡Se están cagando a palos por un choripán estos salames!"],
+		["La Pocha", "¡Uno solo quedaba! ¡Uno! ¿Y yo qué hago che culiau, lo parto con regla? Cla culia ja shompe la pelota"],
+		["La Pocha", "Entrá y separalos, que me rompen el salón y la seña no me la devuelve nadie."]
+	],
+	"otra_vez": [
+		["La Pocha", "¡Volviste! Siguen dale que dale, y el chori ya está frío."],
+		["La Pocha", "Entrá de nuevo, dale, que todavía falta la torta."]
+	],
+	"pelea": [
+		["El Tincho", "¡Ese chori tenía mi nombre, che aparato!"],
+		["El Rulo", "¡Qué va a tener tu nombre, si no sabés ni escribi vo shaja!"]
+	],
+	"rendidos": [
+		["El Tincho", "Bueno, ya está, ya está. Perdoname, primo."],
+		["El Rulo", "Perdoname vos. Lo partimos al medio y listo."]
+	],
+	"gracias": [
+		["La Pocha", "¡Sos un ángel! ¿Viste que al final se lo comió el perro?"],
+		{"quien": "La Pocha", "texto": "Tomá, {cumple}, lo que junté para el mago. Total, con estos dos no hizo falta.", "opciones": [{"texto": "Gracias, Pocha. Un placer.", "ir": "justo"}, {"texto": "Me ligué un par de piñas... ¿no hay un extra?", "ir": "extra", "efecto": {"extra": 1000}}, {"texto": "Guardate una parte para la torta.", "ir": "regalo", "efecto": {"extra": -4000}}]}
+	],
+	"justo": [
+		{"quien": "La Pocha", "texto": "Te debo una. Pasá cuando quieras, que siempre sobra ensalada rusa.", "gesto": "asentir"}
+	],
+	"extra": [
+		{"quien": "La Pocha", "texto": "¡Qué caradura! Bueno, tomá mil más y no le digas a nadie.", "gesto": "negar"}
+	],
+	"regalo": [
+		{"quien": "La Pocha", "texto": "¡Ay, me hacés llorar! Vos sí que sos familia, no como esos dos.", "gesto": "manos3"}
+	]
+}

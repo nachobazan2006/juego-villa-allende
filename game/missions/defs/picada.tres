@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://missions/mission_def.gd" id="def"]
+[ext_resource type="Script" path="res://missions/actor_spot.gd" id="spot"]
+[ext_resource type="Script" path="res://missions/steps/talk_step.gd" id="talk"]
+[ext_resource type="Script" path="res://missions/mission_step.gd" id="step"]
+[ext_resource type="Script" path="res://missions/steps/go_step.gd" id="go"]
+[ext_resource type="Script" path="res://missions/steps/race_step.gd" id="race"]
+[ext_resource type="Resource" path="res://vehicles/defs/moto110.tres" id="m110"]
+
+[sub_resource type="Resource" id="chispa"]
+script = ExtResource("spot")
+id = "chispa"
+display_name = "El Chispa"
+called = "el Chispa"
+model = "vecino_18"
+xz = Vector2(22.52, 145.11)
+lift = 0.12
+yaw_deg = -67.0
+bike = ExtResource("m110")
+
+[sub_resource type="Resource" id="tuti"]
+script = ExtResource("spot")
+id = "tuti"
+display_name = "El Tuti"
+called = "el Tuti"
+model = "vecino_02"
+xz = Vector2(0, 0)
+lift = 0.0
+yaw_deg = 0.0
+
+[sub_resource type="Resource" id="naza"]
+script = ExtResource("spot")
+id = "naza"
+display_name = "La Naza"
+called = "la Naza"
+model = "vecina_24"
+xz = Vector2(0, 0)
+lift = 0.0
+yaw_deg = 0.0
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("talk")
+text = "Hablá con el Chispa."
+actor = "chispa"
+dialog = "picada"
+part = "inicio"
+part_again = "otra_vez"
+at_once = true
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("go")
+text = "Ponete en la largada, arriba de una moto. Hay una 110 prestada atrás."
+radius = 3.0
+need = 3
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("race")
+text = "¡Preparados!"
+from_xz = Vector2(20.37, 127)
+to_xz = Vector2(475.5, 1006.8)
+rivals = Array[ExtResource("spot")]([SubResource("chispa"), SubResource("tuti"), SubResource("naza")])
+rival_bike = ExtResource("m110")
+loan = ExtResource("m110")
+fee = "picada_inscripcion"
+dialog = "picada"
+part_first = "primero"
+part_second = "segundo"
+part_lost = "perdio"
+
+[resource]
+script = ExtResource("def")
+title = "La picada nocturna"
+description = "Por Río de Janeiro, del Poli a la rotonda con Bodereau."
+steps = Array[ExtResource("step")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+giver = SubResource("chispa")
+pay = "picada_premio"
+hours = Vector2(23, 5)

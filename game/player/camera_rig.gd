@@ -9,6 +9,9 @@ var target_height := 1.6
 var yaw := 0.0
 var pitch := -0.25
 var auto_follow := false  ## en el auto y en el recorrido automático, la cámara se acomoda detrás
+var closeup: Node3D        ## con quién está hablando: la cámara se arrima a los dos
+var _close_k := 0.0
+var _close_at := Vector3.ZERO
 var _shake := 0.0          ## 0 a 1; baja sola
 var _arm: SpringArm3D
 var camera: Camera3D
@@ -53,9 +56,15 @@ func _physics_process(delta: float) -> void:
 		var fwd := -target.global_basis.z
 		var want := atan2(-fwd.x, -fwd.z)
 		yaw = lerp_angle(yaw, want, clampf(delta * 2.5, 0.0, 1.0))
-	global_position = global_position.lerp(target.global_position + Vector3.UP * target_height, clampf(delta * 12.0, 0.0, 1.0))
+	_close_k = move_toward(_close_k, 1.0 if is_instance_valid(closeup) else 0.0, delta * 1.5)
+	if is_instance_valid(closeup):
+		_close_at = closeup.global_position
+	var near := smoothstep(0.0, 1.0, _close_k)
+	var focus := target.global_position + Vector3.UP * target_height
+	focus = focus.lerp(_close_at + Vector3.UP * 1.45, 0.5 * near)
+	global_position = global_position.lerp(focus, clampf(delta * 12.0, 0.0, 1.0))
 	rotation = Vector3(pitch, yaw, 0)
-	_arm.spring_length = lerpf(_arm.spring_length, arm_length, clampf(delta * 4.0, 0.0, 1.0))
+	_arm.spring_length = lerpf(_arm.spring_length, arm_length * (1.0 - 0.36 * near), clampf(delta * 4.0, 0.0, 1.0))
 
 
 ## Sacudida de impacto (0 a 1).

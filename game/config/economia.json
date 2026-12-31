@@ -1,0 +1,15 @@
+{
+	"_doc": "Toda la plata del juego, en pesos. Los diálogos la nombran entre llaves: {picada_premio}.",
+	"inicial": 5000,
+	"cumple": 12000,
+	"picada_inscripcion": 5000,
+	"picada_premio": 20000,
+	"celular_robado": 15000,
+	"delivery_min": 3000,
+	"delivery_max": 8000,
+	"remis_min": 4000,
+	"remis_max": 12000,
+	"comida": 3500,
+	"ko_parte": 0.1,
+	"ko_tope": 5000
+}

@@ -17,6 +17,11 @@ var fluid := false            ## pelea nueva (HumanFight): golpes de cuerpo ente
 var down := false             ## tirado en el piso
 var sit := 0.0                ## alto del asiento sobre los pies (0 = de pie)
 var grab := Vector3.INF       ## punto del mundo que agarra con las dos manos (INF = nada)
+var gaze := Vector3.INF       ## punto del mundo que mira con la cabeza (INF = adelante)
+var _gaze_yaw := 0.0
+var _gest := ""               ## cómo acompaña lo que dice
+var _gest_t := 0.0            ## segundos que le quedan
+var _gest_age := 0.0
 var _grab_k := 0.0
 var _grab_at := Vector3.ZERO
 var _set := ""                ## prefijo de los clips: "f_" para mujeres
@@ -159,6 +164,8 @@ func animate(delta: float, hspeed: float, grounded: bool) -> void:
 	else:
 		_fight(delta)
 	_grab(delta)
+	_look(delta)
+	_gesture(delta)
 
 	position.y = seated
 	if _fall_t >= 0.0:
@@ -276,6 +283,59 @@ func _sit_pose(delta: float) -> float:
 func snap_sit(height: float) -> void:
 	sit = height
 	_sit_k = 1.0 if height > 0.0 else 0.0
+
+
+## La cabeza hacia `gaze`, hasta donde da el cuello.
+func _look(delta: float) -> void:
+	var want := 0.0
+	if gaze != Vector3.INF and _fall_t < 0.0:
+		var d := global_basis.inverse() * (gaze - global_position)
+		want = clampf(atan2(-d.x, -d.z), -1.1, 1.1)
+	elif _gaze_yaw == 0.0:
+		return
+	_gaze_yaw = move_toward(_gaze_yaw, want, delta * 3.0)
+	_turn("Head", Quaternion(Vector3.UP, _gaze_yaw))
+
+
+## Habla con el cuerpo: "manos", "manos2", "manos3" (se encoge de hombros), "asentir" o "negar".
+func gesture(kind: String, seconds: float) -> void:
+	_gest = kind
+	_gest_t = seconds
+	_gest_age = 0.0
+
+
+func _gesture(delta: float) -> void:
+	if _gest_t <= 0.0:
+		return
+	_gest_t -= delta
+	_gest_age += delta
+	var t := _gest_age
+	var w := smoothstep(0.0, 0.3, t) * smoothstep(0.0, 0.4, _gest_t) * (1.0 - _guard_k)
+	if w <= 0.0 or _fall_t >= 0.0:
+		return
+	match _gest:
+		"asentir":
+			_turn("Head", Quaternion(Vector3.RIGHT, (0.1 + 0.16 * sin(t * 8.0)) * w))
+		"negar":
+			_turn("Head", Quaternion(Vector3.UP, 0.36 * sin(t * 8.0) * w))
+		"manos":                 # las dos manos adelante, marcando
+			for i in 2:
+				var s := 1.0 if i == 0 else -1.0
+				_arm_to(i, Vector3(0.22 * s, -0.95, 0.25), Vector3(0.12 * s, 0.1 + 0.28 * sin(t * 6.0 + i * 1.3), 1.0), w)
+		"manos2":                # una sola, que sube y baja
+			_arm_to(1, Vector3(-0.3, -0.85, 0.4), Vector3(-0.05 + 0.2 * sin(t * 3.0), 0.55 + 0.3 * sin(t * 6.5), 0.8), w)
+			_turn("Head", Quaternion(Vector3.RIGHT, 0.06 * sin(t * 6.5) * w))
+		"manos3":                # palmas para afuera: qué querés que haga
+			for i in 2:
+				var s := 1.0 if i == 0 else -1.0
+				_arm_to(i, Vector3(0.38 * s, -0.9, 0.1), Vector3(0.75 * s, 0.25 + 0.1 * sin(t * 4.0), 0.65), w)
+			_turn("Head", Quaternion(Vector3.BACK, 0.12 * w))
+
+
+func _arm_to(i: int, upper: Vector3, fore: Vector3, w: float) -> void:
+	_aim(SIDES[i] + " UpperArm", upper, w)
+	_aim(SIDES[i] + " Forearm", fore, w)
+	_aim(SIDES[i] + " Hand", fore, w)
 
 
 ## Manos hacia `grab`, con el cuerpo un poco echado adelante.

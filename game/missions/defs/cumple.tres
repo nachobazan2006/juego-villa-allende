@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://missions/mission_def.gd" id="def"]
+[ext_resource type="Script" path="res://missions/actor_spot.gd" id="spot"]
+[ext_resource type="Script" path="res://missions/steps/talk_step.gd" id="talk"]
+[ext_resource type="Script" path="res://missions/mission_step.gd" id="step"]
+[ext_resource type="Script" path="res://missions/steps/go_step.gd" id="go"]
+[ext_resource type="Script" path="res://missions/steps/fight_step.gd" id="fight"]
+
+[sub_resource type="Resource" id="pocha"]
+script = ExtResource("spot")
+id = "pocha"
+display_name = "La Pocha"
+called = "la Pocha"
+model = "vecina_13"
+xz = Vector2(244.01, 755.63)
+lift = 0.0
+yaw_deg = 160.0
+
+[sub_resource type="Resource" id="tincho"]
+script = ExtResource("spot")
+id = "tincho"
+display_name = "El Tincho"
+called = "el Tincho"
+model = "vecino_17"
+xz = Vector2(245.03, 743.23)
+lift = 0.75
+yaw_deg = -110.0
+
+[sub_resource type="Resource" id="rulo"]
+script = ExtResource("spot")
+id = "rulo"
+display_name = "El Rulo"
+called = "el Rulo"
+model = "vecino_04"
+xz = Vector2(246.43, 743.74)
+lift = 0.75
+yaw_deg = 70.0
+
+[sub_resource type="Resource" id="g1"]
+script = ExtResource("spot")
+id = "invitada_1"
+display_name = "Invitada"
+called = ""
+model = "vecina_22"
+xz = Vector2(244.65, 739.89)
+lift = 0.75
+yaw_deg = 0.0
+
+[sub_resource type="Resource" id="g2"]
+script = ExtResource("spot")
+id = "invitado_2"
+display_name = "Invitado"
+called = ""
+model = "vecino_08"
+xz = Vector2(248.54, 740.89)
+lift = 0.75
+yaw_deg = 0.0
+
+[sub_resource type="Resource" id="g3"]
+script = ExtResource("spot")
+id = "invitada_3"
+display_name = "Invitada"
+called = ""
+model = "vecina_07"
+xz = Vector2(242.83, 746.04)
+lift = 0.75
+yaw_deg = 0.0
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("talk")
+text = "Hablá con la Pocha."
+actor = "pocha"
+dialog = "cumple"
+part = "inicio"
+part_again = "otra_vez"
+at_once = true
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("go")
+text = "Entrá al salón."
+target_xz = Vector2(245.86, 747.36)
+radius = 2.5
+need = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("fight")
+text = "Pegales hasta que se rindan"
+foes = Array[ExtResource("spot")]([SubResource("tincho"), SubResource("rulo")])
+guests = Array[ExtResource("spot")]([SubResource("g1"), SubResource("g2"), SubResource("g3")])
+dialog = "cumple"
+part_start = "pelea"
+part_end = "rendidos"
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("talk")
+text = "Avisale a la Pocha."
+actor = "pocha"
+dialog = "cumple"
+part = "gracias"
+
+[resource]
+script = ExtResource("def")
+title = "Se pudrió el cumple"
+description = "Dos primos se pelean por el último choripán en el salón de piedra."
+steps = Array[ExtResource("step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+giver = SubResource("pocha")
+pay = "cumple"
+hours = Vector2(21, 4)
+leash = 70.0
+ko_xz = Vector2(246.86, 760.08)
