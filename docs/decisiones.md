@@ -486,3 +486,7 @@ Ajuste de la 102: quedaba duro al doblar; `CORNER` pasó de 14 a 23 y el volante
 ## 105. Taller, lluvia, golpes y lomada (31/12/2026)
 
 `Workshop`: frente a la Gomería y a Taller Allocco (locales que ya estaban) la G arregla o pinta; pintarse sin que te vean borra la búsqueda; precio por debajo del real a propósito. `Weather`: llueve cada 5 a 14 h del juego, moja el asfalto y saca agarre sólo al jugador; en las pruebas (headless) no llueve solo. Golpes: polvo, sacudón al recibir, cámara lenta en el K.O. y pedazos de chapa al chocar. Los 67 lomos inventados no se dibujan más (`Street.SHOW_BUMPS`); los autos frenan en la única lomada relevada. Las medianeras de los locales suman humedad, bajada de agua, aire y ventiluz: son detalles genéricos, no relevados.
+
+## 106. Misión C: el celular robado (31/12/2026)
+
+`celular.tres`, de 9 a 21 en plaza Belgrano. Paso nuevo `ChaseStep` (a pie con `Runaway` sobre `WalkNet`, después en moto con `RaceDriver` por una de dos rutas) que sirve para cualquier persecución. Los diálogos suman `marca` y `borrar_marca`: el barrio recuerda si apretaste al Pulga. No hay modelo de señora mayor: Doña Nelly usa `vecina_21`. Quedaron afuera del plan el celular en la mano, levantarlo del piso y la animación de entregarlo. Prueba: `celular_check` con `pie`, `moto0` o `moto1`.

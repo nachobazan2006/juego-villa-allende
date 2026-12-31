@@ -274,6 +274,18 @@ func cast(s: ActorSpot) -> Actor:
 	return a
 
 
+## Suma un personaje armado aparte: se borra con la misión.
+func adopt(a: Actor) -> void:
+	add_child(a)
+	_made.append(a)
+
+
+## Saca algo antes de que termine.
+func discard(n: Node) -> void:
+	_made.erase(n)
+	_remove(n)
+
+
 ## Moto o auto de la misión, sin conductor.
 func vehicle(def: CarDef, paint: Color) -> Car:
 	var c := Car.new()
@@ -349,6 +361,8 @@ func _act(e: Dictionary) -> void:
 			"cobrar": wallet.spend(mini(_money(e[k]), wallet.balance))
 			"extra": _extra += _money(e[k])
 			"mision": _queued = str(e[k])
+			"marca": won[str(e[k])] = true            # algo que el barrio recuerda; se guarda con la partida
+			"borrar_marca": won.erase(str(e[k]))
 			"cancelar":
 				if active:
 					_finish(str(e[k]), false)

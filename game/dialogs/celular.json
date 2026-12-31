@@ -1,0 +1,42 @@
+{
+	"inicio": [
+		{"quien": "Doña Nelly", "texto": "¡Nene! ¡Vos, el de cara de vago! ¡Me robaron el teléfono!", "gesto": "manos2", "si": {"no_hecha": "celular"}},
+		{"quien": "Doña Nelly", "texto": "¡Nene! ¡Me lo afanaron DE NUEVO! ¡El mismo! ¿Vos podés creer?", "gesto": "manos2", "si": {"hecha": "celular"}},
+		{"quien": "Doña Nelly", "texto": "Y esta vez sin hacerte el vivo con el pibe, ¿eh? Que acá se sabe todo.", "gesto": "negar", "si": {"hecha": "pulga_apretado"}},
+		{"quien": "Doña Nelly", "texto": "¡Tengo todas las fotos del gato ahí! ¡TODAS!"},
+		{"quien": "Doña Nelly", "texto": "Es ese flaquito de allá, el Pulga. ¿Me lo recuperás? Te doy {celular_robado}.", "opciones": [{"texto": "Quédese tranquila, doña.", "ir": "va"}, {"texto": "Ahora no puedo, doña.", "ir": "no"}]}
+	],
+	"otra_vez": [
+		{"quien": "Doña Nelly", "texto": "¿Y? ¿Se te escapó? ¡Pero si corre como un pato!", "gesto": "manos3"},
+		{"quien": "Doña Nelly", "texto": "Volvió lo más pancho, miralo ahí. ¿Vas de nuevo?", "opciones": [{"texto": "Ahora sí lo agarro.", "ir": "va"}, {"texto": "Después vuelvo.", "ir": "no"}]}
+	],
+	"va": [
+		{"quien": "Doña Nelly", "texto": "¡Corré, corré! ¡Y si se sube a la moto, atrás hay otra!", "gesto": "asentir"}
+	],
+	"no": [
+		{"quien": "Doña Nelly", "texto": "Y bueno. El gato no se va a sacar fotos solo...", "gesto": "negar", "efecto": {"cancelar": "Doña Nelly se queda sin las fotos del gato."}}
+	],
+	"corre": [
+		["El Pulga", "¡No es lo que parece! ¡Bueno, sí es lo que parece!"]
+	],
+	"moto": [
+		["El Pulga", "¡Chau, picho! ¡Saludos a la doña!"]
+	],
+	"atrapado": [
+		["El Pulga", "¡Pará, pará! ¡Me rindo, animal!"]
+	],
+	"rendido": [
+		["El Pulga", "Tomá, tomá. Igual tenía la pantalla rota y catorce alarmas."],
+		{"quien": "El Pulga", "texto": "¿Ya está? ¿Me puedo ir?", "opciones": [{"texto": "Dame el celu y andate.", "ir": "suelta"}, {"texto": "Encima vaciá los bolsillos.", "ir": "aprieta"}]}
+	],
+	"suelta": [
+		{"quien": "El Pulga", "texto": "Sos un señor. Un señor violento, pero un señor.", "gesto": "asentir", "efecto": {"borrar_marca": "pulga_apretado"}}
+	],
+	"aprieta": [
+		{"quien": "El Pulga", "texto": "¡Eh! ¡Ahora el chorro sos vos! Cinco lucas tengo, tomá.", "gesto": "manos2", "efecto": {"dar": 5000, "extra": -4000, "marca": "pulga_apretado"}}
+	],
+	"final": [
+		{"quien": "Doña Nelly", "texto": "¡Mi teléfono! ¡Y el gato está entero! Sos un sol. Flaco, pero un sol.", "gesto": "manos2", "si": {"no_hecha": "pulga_apretado"}},
+		{"quien": "Doña Nelly", "texto": "Gracias... pero me contaron todo, ¿eh? En este barrio se sabe todo.", "gesto": "negar", "si": {"hecha": "pulga_apretado"}}
+	]
+}

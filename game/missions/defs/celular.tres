@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://missions/mission_def.gd" id="def"]
+[ext_resource type="Script" path="res://missions/actor_spot.gd" id="spot"]
+[ext_resource type="Script" path="res://missions/steps/talk_step.gd" id="talk"]
+[ext_resource type="Script" path="res://missions/mission_step.gd" id="step"]
+[ext_resource type="Script" path="res://missions/steps/chase_step.gd" id="chase"]
+[ext_resource type="Resource" path="res://vehicles/defs/moto110.tres" id="m110"]
+
+[sub_resource type="Resource" id="nelly"]
+script = ExtResource("spot")
+id = "nelly"
+display_name = "Doña Nelly"
+called = "Doña Nelly"
+model = "vecina_21"
+xz = Vector2(-380.92, 460.9)
+yaw_deg = 60.0
+
+[sub_resource type="Resource" id="pulga"]
+script = ExtResource("spot")
+id = "pulga"
+display_name = "El Pulga"
+called = "el Pulga"
+model = "vecino_02"
+xz = Vector2(-392.92, 440.9)
+yaw_deg = 120.0
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("talk")
+text = "Hablá con Doña Nelly."
+actor = "nelly"
+dialog = "celular"
+part = "inicio"
+part_again = "otra_vez"
+at_once = true
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("chase")
+text = "¡Agarrá al Pulga! Una piña alcanza para frenarlo."
+thief = SubResource("pulga")
+on_foot = PackedVector2Array(-420.92, 432.9)
+bike_def = ExtResource("m110")
+bike_xz = Vector2(-445, 440)
+ends = PackedVector2Array(20, 60, 33, 800)
+loan = ExtResource("m110")
+dialog = "celular"
+part_run = "corre"
+part_ride = "moto"
+part_caught = "atrapado"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("talk")
+text = "Sacale el celular al Pulga."
+actor = "pulga"
+dialog = "celular"
+part = "rendido"
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("talk")
+text = "Devolvele el celular a Doña Nelly."
+actor = "nelly"
+dialog = "celular"
+part = "final"
+
+[resource]
+script = ExtResource("def")
+title = "El celular robado"
+description = "Le robaron el teléfono a Doña Nelly, con todas las fotos del gato."
+steps = Array[ExtResource("step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+giver = SubResource("nelly")
+pay = "celular_robado"
+hours = Vector2(9, 21)
+ko_xz = Vector2(-384.92, 460.9)
